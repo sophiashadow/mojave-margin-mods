@@ -23,14 +23,14 @@ begin Function { }
 
 	let rAttacker := rTarget.GetHitAttacker
 	if rAttacker == Player && rTarget != Player
-		let rCond := BuildRef iEx 0x814
+		let rCond := BuildRef iEx 2068
 		if (GetGlobalValue rCond) == 1
 			let rWeap := rTarget.GetHitWeapon
 			if rWeap
 				let iSkill := GetWeaponSkill rWeap
 				if iSkill == 34 || iSkill == 41 || iSkill == 35
 					SetGlobalValue rCond 0
-					let rCondSpel := BuildRef iEx 0x838
+					let rCondSpel := BuildRef iEx 2104
 					if Player.HasSpell rCondSpel
 						Player.RemoveSpell rCondSpel
 					endif
@@ -41,12 +41,12 @@ begin Function { }
 	endif
 
 	if rTarget == Player && Player.GetDead == 0
-		let rCond := BuildRef iEx 0x814
+		let rCond := BuildRef iEx 2068
 		if (GetGlobalValue rCond) == 3
 			let rBody := Player.GetEqObj 2
 			if rBody
 				SetGlobalValue rCond 0
-				let rCondSpel := BuildRef iEx 0x83A
+				let rCondSpel := BuildRef iEx 2106
 				if Player.HasSpell rCondSpel
 					Player.RemoveSpell rCondSpel
 				endif
@@ -55,7 +55,7 @@ begin Function { }
 		endif
 
 		let fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
-		let rOath := BuildRef iEx 0x815
+		let rOath := BuildRef iEx 2069
 		if fPct <= 0.35 && (GetGlobalValue rOath) == 0
 			MessageExAlt 3.0 "#5|Oath-Burn Ready: Open Ledger [;] to survive this moment."
 		endif

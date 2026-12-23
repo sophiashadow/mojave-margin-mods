@@ -144,8 +144,8 @@ def main() -> None:
 \t; 1. Robots (creature type 4)
 \tif rDead.GetIsCreature
 \t\tif rDead.GetIsCreatureType 4
-\t\t\tlet rGlob := BuildRef iModIdx 0x801
-\t\t\tlet rPerk := BuildRef iModIdx 0x80A
+\t\t\tlet rGlob := BuildRef iModIdx 2049
+\t\t\tlet rPerk := BuildRef iModIdx 2058
 \t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\tSetGlobalValue rGlob fVal
 \t\t\tif fVal >= 15 && (Player.HasSpell rPerk) == 0
@@ -160,8 +160,8 @@ def main() -> None:
 \tlet rBody := rDead.GetEqObj 2
 \tif rBody
 \t\tif IsPowerArmor rBody
-\t\t\tlet rGlob := BuildRef iModIdx 0x802
-\t\t\tlet rPerk := BuildRef iModIdx 0x80B
+\t\t\tlet rGlob := BuildRef iModIdx 2050
+\t\t\tlet rPerk := BuildRef iModIdx 2059
 \t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\tSetGlobalValue rGlob fVal
 \t\t\tif fVal >= 5 && (Player.HasSpell rPerk) == 0
@@ -172,8 +172,8 @@ def main() -> None:
 \tendif
 
 \t; 3. All Humanoids (including NVB targets)
-\tlet rGlob := BuildRef iModIdx 0x803
-\tlet rPerk := BuildRef iModIdx 0x80C
+\tlet rGlob := BuildRef iModIdx 2051
+\tlet rPerk := BuildRef iModIdx 2060
 \tlet fVal := (GetGlobalValue rGlob) + 1
 \tSetGlobalValue rGlob fVal
 \tif fVal >= 25 && (Player.HasSpell rPerk) == 0

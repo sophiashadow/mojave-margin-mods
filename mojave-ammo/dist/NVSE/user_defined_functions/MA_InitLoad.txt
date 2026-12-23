@@ -6,14 +6,14 @@ begin Function { }
 	if iMa == 255
 		return
 	endif
-	let rInit := BuildRef iMa 0x801
+	let rInit := BuildRef iMa 2049
 	if (GetGlobalValue rInit) == 0
 		SetGlobalValue rInit 1
-		Player.AddItem (BuildRef iMa 0x80A) 10 1
-		Player.AddItem (BuildRef iMa 0x80B) 10 1
-		Player.AddItem (BuildRef iMa 0x80C) 10 1
-		Player.AddItem (BuildRef iMa 0x80D) 10 1
-		Player.AddItem (BuildRef iMa 0x80E) 10 1
+		Player.AddItem (BuildRef iMa 2058) 10 1
+		Player.AddItem (BuildRef iMa 2059) 10 1
+		Player.AddItem (BuildRef iMa 2060) 10 1
+		Player.AddItem (BuildRef iMa 2061) 10 1
+		Player.AddItem (BuildRef iMa 2062) 10 1
 		MessageExAlt 5.0 "#4|Mojave Ammo loaded: 10x sampler of 5 new ammo types added (cycle with [2])."
 	endif
 end

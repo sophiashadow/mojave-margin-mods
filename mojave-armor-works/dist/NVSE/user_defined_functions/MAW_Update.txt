@@ -14,10 +14,10 @@ begin Function { }
 		return
 	endif
 
-	let rLight := BuildRef iModIdx 0x801
-	let rMedium := BuildRef iModIdx 0x802
-	let rHeavy := BuildRef iModIdx 0x803
-	let rPower := BuildRef iModIdx 0x804
+	let rLight := BuildRef iModIdx 2049
+	let rMedium := BuildRef iModIdx 2050
+	let rHeavy := BuildRef iModIdx 2051
+	let rPower := BuildRef iModIdx 2052
 
 	let fDT := Player.GetAV DamageThreshold
 	let iIsPA := 0

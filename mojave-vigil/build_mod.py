@@ -104,8 +104,8 @@ def main() -> None:
 \t\treturn
 \tendif
 
-\tlet rNight := BuildRef iModIdx 0x801
-\tlet rNoon := BuildRef iModIdx 0x802
+\tlet rNight := BuildRef iModIdx 2049
+\tlet rNoon := BuildRef iModIdx 2050
 
 \tlet iOutdoors := 1
 \tif Player.IsInInterior

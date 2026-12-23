@@ -27,8 +27,8 @@ begin Function { }
 	let fCurHP := Player.GetAV Health
 	let fPct := fCurHP / fMaxHP
 
-	let rWind := BuildRef iModIdx 0x801
-	let rShock := BuildRef iModIdx 0x802
+	let rWind := BuildRef iModIdx 2049
+	let rShock := BuildRef iModIdx 2050
 
 	if fPct < 0.30 && (Player.HasSpell rWind) == 0 && (Player.HasSpell rShock) == 0
 		Player.AddSpell rWind

@@ -6,7 +6,7 @@ begin Function { }
 	if iModIdx == 255
 		return
 	endif
-	let rShock := BuildRef iModIdx 0x802
+	let rShock := BuildRef iModIdx 2050
 	if Player.HasSpell rShock
 		Player.RemoveSpell rShock
 	endif

@@ -10,8 +10,8 @@ begin Function { }
 		return
 	endif
 
-	let rNight := BuildRef iModIdx 0x801
-	let rNoon := BuildRef iModIdx 0x802
+	let rNight := BuildRef iModIdx 2049
+	let rNoon := BuildRef iModIdx 2050
 
 	let iOutdoors := 1
 	if Player.IsInInterior

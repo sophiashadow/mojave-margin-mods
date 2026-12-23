@@ -641,12 +641,12 @@ begin Function { }
 \t\treturn
 \tendif
 
-\tlet rInit := BuildRef iEx 0x801
+\tlet rInit := BuildRef iEx 2049
 \tif (GetGlobalValue rInit) == 0
 \t\tSetGlobalValue rInit 1
-\t\tlet rLedger := BuildRef iEx 0x820
-\t\tlet rLantern := BuildRef iEx 0x821
-\t\tlet rRubric := BuildRef iEx 0x860
+\t\tlet rLedger := BuildRef iEx 2080
+\t\tlet rLantern := BuildRef iEx 2081
+\t\tlet rRubric := BuildRef iEx 2144
 \t\tPlayer.AddItem rLedger 1 1
 \t\tPlayer.AddItem rLantern 1 1
 \t\tPlayer.AddItem rRubric 1 1
@@ -655,8 +655,8 @@ begin Function { }
 
 \tlet iUm := GetModIndex "UnwrittenMarginFNV.esp"
 \tif iUm != 255
-\t\tlet rEdge := BuildRef iUm 0x814
-\t\tlet rBioGlob := BuildRef iEx 0x817
+\t\tlet rEdge := BuildRef iUm 2068
+\t\tlet rBioGlob := BuildRef iEx 2071
 \t\tlet fKills := GetGlobalValue rBioGlob
 \t\tif fKills >= 30
 \t\t\tSetNameEx "Unwritten Edge (Witness)" rEdge
@@ -694,8 +694,8 @@ begin Function { ref rItem }
 \t\treturn
 \tendif
 
-\tlet rLedger := BuildRef iEx 0x820
-\tlet rLantern := BuildRef iEx 0x821
+\tlet rLedger := BuildRef iEx 2080
+\tlet rLantern := BuildRef iEx 2081
 
 \tif rItem == rLedger
 \t\tPlayer.AddItem rLedger 1 1
@@ -710,10 +710,10 @@ begin Function { ref rItem }
 \tendif
 
 \t; Conduct: Vow of Fasting (2) -- breaks if consuming aid items in combat
-\tlet rCond := BuildRef iEx 0x814
+\tlet rCond := BuildRef iEx 2068
 \tif (GetGlobalValue rCond) == 2 && Player.IsInCombat
 \t\tSetGlobalValue rCond 0
-\t\tlet rCondSpel := BuildRef iEx 0x839
+\t\tlet rCondSpel := BuildRef iEx 2105
 \t\tif Player.HasSpell rCondSpel
 \t\t\tPlayer.RemoveSpell rCondSpel
 \t\tendif
@@ -737,9 +737,9 @@ begin Function { ref rObj, ref rActor }
 \t\treturn
 \tendif
 
-\tlet rExit := BuildRef iEx 0x8E1
-\tlet rLectern := BuildRef iEx 0x8E2
-\tlet rChair := BuildRef iEx 0x8E3
+\tlet rExit := BuildRef iEx 2273
+\tlet rLectern := BuildRef iEx 2274
+\tlet rChair := BuildRef iEx 2275
 
 \tif rObj == rExit
 \t\tcall (CompileScript "EX_ToggleChapel.txt")
@@ -768,9 +768,9 @@ begin Function { }
 \t\treturn
 \tendif
 
-\tlet rInChapel := BuildRef iEx 0x818
-\tlet rAnchor := BuildRef iEx 0x8EF
-\tlet rArrival := BuildRef iEx 0x8E0
+\tlet rInChapel := BuildRef iEx 2072
+\tlet rAnchor := BuildRef iEx 2287
+\tlet rArrival := BuildRef iEx 2272
 
 \tif (GetGlobalValue rInChapel) == 0
 \t\trAnchor.MoveTo Player
@@ -795,19 +795,19 @@ begin Function { }
 \tif iEx == 255
 \t\treturn
 \tendif
-\tlet rSpel := BuildRef iEx 0x83B
+\tlet rSpel := BuildRef iEx 2107
 \tif Player.HasSpell rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
-\tlet rSpel := BuildRef iEx 0x830
+\tlet rSpel := BuildRef iEx 2096
 \tif Player.HasSpell rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
-\tlet rSpel := BuildRef iEx 0x831
+\tlet rSpel := BuildRef iEx 2097
 \tif Player.HasSpell rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
-\tlet rSpel := BuildRef iEx 0x832
+\tlet rSpel := BuildRef iEx 2098
 \tif Player.HasSpell rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
@@ -823,15 +823,15 @@ begin Function { }
 \tif iEx == 255
 \t\treturn
 \tendif
-\tlet rSpel := BuildRef iEx 0x83C
+\tlet rSpel := BuildRef iEx 2108
 \tif Player.HasSpell rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
-\tlet rSpel := BuildRef iEx 0x83D
+\tlet rSpel := BuildRef iEx 2109
 \tif Player.HasSpell rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
-\tlet rSpel := BuildRef iEx 0x83E
+\tlet rSpel := BuildRef iEx 2110
 \tif Player.HasSpell rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
@@ -864,14 +864,14 @@ begin Function { }
 
 \tlet rAttacker := rTarget.GetHitAttacker
 \tif rAttacker == Player && rTarget != Player
-\t\tlet rCond := BuildRef iEx 0x814
+\t\tlet rCond := BuildRef iEx 2068
 \t\tif (GetGlobalValue rCond) == 1
 \t\t\tlet rWeap := rTarget.GetHitWeapon
 \t\t\tif rWeap
 \t\t\t\tlet iSkill := GetWeaponSkill rWeap
 \t\t\t\tif iSkill == 34 || iSkill == 41 || iSkill == 35
 \t\t\t\t\tSetGlobalValue rCond 0
-\t\t\t\t\tlet rCondSpel := BuildRef iEx 0x838
+\t\t\t\t\tlet rCondSpel := BuildRef iEx 2104
 \t\t\t\t\tif Player.HasSpell rCondSpel
 \t\t\t\t\t\tPlayer.RemoveSpell rCondSpel
 \t\t\t\t\tendif
@@ -882,12 +882,12 @@ begin Function { }
 \tendif
 
 \tif rTarget == Player && Player.GetDead == 0
-\t\tlet rCond := BuildRef iEx 0x814
+\t\tlet rCond := BuildRef iEx 2068
 \t\tif (GetGlobalValue rCond) == 3
 \t\t\tlet rBody := Player.GetEqObj 2
 \t\t\tif rBody
 \t\t\t\tSetGlobalValue rCond 0
-\t\t\t\tlet rCondSpel := BuildRef iEx 0x83A
+\t\t\t\tlet rCondSpel := BuildRef iEx 2106
 \t\t\t\tif Player.HasSpell rCondSpel
 \t\t\t\t\tPlayer.RemoveSpell rCondSpel
 \t\t\t\tendif
@@ -896,7 +896,7 @@ begin Function { }
 \t\tendif
 
 \t\tlet fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
-\t\tlet rOath := BuildRef iEx 0x815
+\t\tlet rOath := BuildRef iEx 2069
 \t\tif fPct <= 0.35 && (GetGlobalValue rOath) == 0
 \t\t\tMessageExAlt 3.0 "#5|Oath-Burn Ready: Open Ledger [;] to survive this moment."
 \t\tendif
@@ -936,22 +936,22 @@ begin Function { ref rDead, ref rKiller }
 \t; Track Mask combat history (History, Not Icon)
 \tlet iUm := GetModIndex "UnwrittenMarginFNV.esp"
 \tif iUm != 255
-\t\tlet rMaskBare := BuildRef iUm 0x80A
-\t\tlet rMaskNyx := BuildRef iUm 0x80B
-\t\tlet rMaskEris := BuildRef iUm 0x80C
-\t\tlet rMaskLilith := BuildRef iUm 0x80D
-\t\tlet rEdge := BuildRef iUm 0x814
+\t\tlet rMaskBare := BuildRef iUm 2058
+\t\tlet rMaskNyx := BuildRef iUm 2059
+\t\tlet rMaskEris := BuildRef iUm 2060
+\t\tlet rMaskLilith := BuildRef iUm 2061
+\t\tlet rEdge := BuildRef iUm 2068
 \t\tif Player.GetEquipped rMaskNyx
-\t\t\tlet rGlob := BuildRef iEx 0x80B
+\t\t\tlet rGlob := BuildRef iEx 2059
 \t\t\tSetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
 \t\telseif Player.GetEquipped rMaskEris
-\t\t\tlet rGlob := BuildRef iEx 0x80C
+\t\t\tlet rGlob := BuildRef iEx 2060
 \t\t\tSetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
 \t\telseif Player.GetEquipped rMaskLilith
-\t\t\tlet rGlob := BuildRef iEx 0x80D
+\t\t\tlet rGlob := BuildRef iEx 2061
 \t\t\tSetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
 \t\telseif Player.GetEquipped rMaskBare
-\t\t\tlet rGlob := BuildRef iEx 0x80E
+\t\t\tlet rGlob := BuildRef iEx 2062
 \t\t\tSetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
 \t\tendif
 \tendif
@@ -961,25 +961,25 @@ begin Function { ref rDead, ref rKiller }
 \tif rWeap
 \t\tlet iSkill := GetWeaponSkill rWeap
 \t\tif iSkill == 38 || iSkill == 45 || (rEdge != 0 && rWeap == rEdge)
-\t\t\tlet rGlob := BuildRef iEx 0x817
+\t\t\tlet rGlob := BuildRef iEx 2071
 \t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\tSetGlobalValue rGlob fVal
 \t\t\tif fVal == 5
-\t\t\t\tlet rSpel := BuildRef iEx 0x83F
+\t\t\t\tlet rSpel := BuildRef iEx 2111
 \t\t\t\tPlayer.AddSpell rSpel
 \t\t\t\tif rEdge != 0
 \t\t\t\t\tSetNameEx "Unwritten Edge (Blooded)" rEdge
 \t\t\t\tendif
 \t\t\t\tMessageExAlt 4.5 "#4|Biography I: Blooded Edge (+5 Melee)"
 \t\t\telseif fVal == 15
-\t\t\t\tlet rSpel := BuildRef iEx 0x840
+\t\t\t\tlet rSpel := BuildRef iEx 2112
 \t\t\t\tPlayer.AddSpell rSpel
 \t\t\t\tif rEdge != 0
 \t\t\t\t\tSetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
 \t\t\t\tendif
 \t\t\t\tMessageExAlt 4.5 "#4|Biography II: Chain-Cutter (+10 Melee, +5% Crit)"
 \t\t\telseif fVal == 30
-\t\t\t\tlet rSpel := BuildRef iEx 0x841
+\t\t\t\tlet rSpel := BuildRef iEx 2113
 \t\t\t\tPlayer.AddSpell rSpel
 \t\t\t\tif rEdge != 0
 \t\t\t\t\tSetNameEx "Unwritten Edge (Witness)" rEdge
@@ -991,30 +991,30 @@ begin Function { ref rDead, ref rKiller }
 
 \t; Check if target is one of the 4 Exodus Adversaries
 \tlet rBase := rDead.GetBaseObject
-\tlet rAdv1 := BuildRef iEx 0x870
-\tlet rAdv2 := BuildRef iEx 0x871
-\tlet rAdv3 := BuildRef iEx 0x872
-\tlet rAdv4 := BuildRef iEx 0x873
+\tlet rAdv1 := BuildRef iEx 2160
+\tlet rAdv2 := BuildRef iEx 2161
+\tlet rAdv3 := BuildRef iEx 2162
+\tlet rAdv4 := BuildRef iEx 2163
 \tif rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
-\t\tlet rGlob := BuildRef iEx 0x819
+\t\tlet rGlob := BuildRef iEx 2073
 \t\tSetGlobalValue rGlob 1
-\t\tlet rGlob := BuildRef iEx 0x80A
+\t\tlet rGlob := BuildRef iEx 2058
 \t\tSetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
-\t\tlet rGlob := BuildRef iEx 0x804
+\t\tlet rGlob := BuildRef iEx 2052
 \t\tSetGlobalValue rGlob ((GetGlobalValue rGlob) + 2)
-\t\tlet rGlob := BuildRef iEx 0x807
+\t\tlet rGlob := BuildRef iEx 2055
 \t\tlet fVal := GetGlobalValue rGlob
 \t\tif fVal < 3
 \t\t\tSetGlobalValue rGlob (fVal + 1)
 \t\tendif
-\t\tlet rGlob := BuildRef iEx 0x809
+\t\tlet rGlob := BuildRef iEx 2057
 \t\tSetGlobalValue rGlob 0
 \t\tMessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
 \t\treturn
 \tendif
 
 \t; Advance Adversary Clock organically every kill
-\tlet rGlob := BuildRef iEx 0x809
+\tlet rGlob := BuildRef iEx 2057
 \tlet fVal := (GetGlobalValue rGlob) + 1
 \tif fVal > 8
 \t\tlet fVal := 8
@@ -1022,7 +1022,7 @@ begin Function { ref rDead, ref rKiller }
 \tSetGlobalValue rGlob fVal
 
 \t; Trigger Auditor-Hunter ambush outdoors if Burn Oath is owed
-\tlet rGlob := BuildRef iEx 0x816
+\tlet rGlob := BuildRef iEx 2070
 \tif (GetGlobalValue rGlob) == 1 && Player.IsInInterior == 0
 \t\tSetGlobalValue rGlob 0
 \t\tMessageExAlt 5.0 "#2|The Debt Arrives: A Tithe-House Auditor-Hunter has found you!"
@@ -1063,45 +1063,45 @@ begin Function { int iForceAuditor }
 \t\treturn
 \tendif
 
-\tlet rAct := BuildRef iEx 0x802
-\tlet rRoad := BuildRef iEx 0x803
-\tlet rClock := BuildRef iEx 0x809
-\tlet rUntag := BuildRef iEx 0x805
+\tlet rAct := BuildRef iEx 2050
+\tlet rRoad := BuildRef iEx 2051
+\tlet rClock := BuildRef iEx 2057
+\tlet rUntag := BuildRef iEx 2053
 
 \tif iForceAuditor == 1
-\t\tlet rEnemy := BuildRef iEx 0x871
+\t\tlet rEnemy := BuildRef iEx 2161
 \telseif (GetGlobalValue rAct) == 1
-\t\tlet rEnemy := BuildRef iEx 0x870
+\t\tlet rEnemy := BuildRef iEx 2160
 \telseif (GetGlobalValue rRoad) == 1
-\t\tlet rEnemy := BuildRef iEx 0x872
+\t\tlet rEnemy := BuildRef iEx 2162
 \telseif (GetGlobalValue rRoad) == 2
-\t\tlet rEnemy := BuildRef iEx 0x871
+\t\tlet rEnemy := BuildRef iEx 2161
 \telse
-\t\tlet rEnemy := BuildRef iEx 0x873
+\t\tlet rEnemy := BuildRef iEx 2163
 \tendif
 
 \t; History, Not Icon check
-\tlet rH1 := BuildRef iEx 0x80B
-\tlet rH2 := BuildRef iEx 0x80C
-\tlet rH3 := BuildRef iEx 0x80D
-\tlet rHB := BuildRef iEx 0x80E
+\tlet rH1 := BuildRef iEx 2059
+\tlet rH2 := BuildRef iEx 2060
+\tlet rH3 := BuildRef iEx 2061
+\tlet rHB := BuildRef iEx 2062
 \tlet fN := GetGlobalValue rH1
 \tlet fE := GetGlobalValue rH2
 \tlet fL := GetGlobalValue rH3
 \tlet fTot := fN + fE + fL + (GetGlobalValue rHB)
 \tif fTot >= 5
 \t\tif fN > (fTot * 0.60)
-\t\t\tlet rCnt := BuildRef iEx 0x83C
+\t\t\tlet rCnt := BuildRef iEx 2108
 \t\t\tPlayer.AddSpell rCnt
 \t\t\tMessageExAlt 5.0 "#2|They read your Veil: Mask of Nyx countered for 60s."
 \t\t\tCallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
 \t\telseif fE > (fTot * 0.60)
-\t\t\tlet rCnt := BuildRef iEx 0x83D
+\t\t\tlet rCnt := BuildRef iEx 2109
 \t\t\tPlayer.AddSpell rCnt
 \t\t\tMessageExAlt 5.0 "#2|They measured your Blade: Mask of Eris countered for 60s."
 \t\t\tCallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
 \t\telseif fL > (fTot * 0.60)
-\t\t\tlet rCnt := BuildRef iEx 0x83E
+\t\t\tlet rCnt := BuildRef iEx 2110
 \t\t\tPlayer.AddSpell rCnt
 \t\t\tMessageExAlt 5.0 "#2|They shielded against your Eye: Mask of Lilith countered for 60s."
 \t\t\tCallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
@@ -1146,14 +1146,14 @@ begin Function { }
 \t\treturn
 \tendif
 
-\tlet fAct := GetGlobalValue (BuildRef iEx 0x802)
-\tlet fGnosis := GetGlobalValue (BuildRef iEx 0x804)
-\tlet fUntag := GetGlobalValue (BuildRef iEx 0x805)
-\tlet fPull := GetGlobalValue (BuildRef iEx 0x806)
-\tlet fNamed := GetGlobalValue (BuildRef iEx 0x807)
-\tlet fGilt := GetGlobalValue (BuildRef iEx 0x808)
-\tlet fClock := GetGlobalValue (BuildRef iEx 0x809)
-\tlet fEdge := GetGlobalValue (BuildRef iEx 0x817)
+\tlet fAct := GetGlobalValue (BuildRef iEx 2050)
+\tlet fGnosis := GetGlobalValue (BuildRef iEx 2052)
+\tlet fUntag := GetGlobalValue (BuildRef iEx 2053)
+\tlet fPull := GetGlobalValue (BuildRef iEx 2054)
+\tlet fNamed := GetGlobalValue (BuildRef iEx 2055)
+\tlet fGilt := GetGlobalValue (BuildRef iEx 2056)
+\tlet fClock := GetGlobalValue (BuildRef iEx 2057)
+\tlet fEdge := GetGlobalValue (BuildRef iEx 2071)
 
 \tMessageBoxExAlt (CompileScript "EX_MenuMain.txt") "^The Poisoner's Ledger^Act %g | Gnosis %g | Untaggable %g%rThe Pull %g/6 | Named %g/3 | Clock %g/8%rGilt %g | Blade Bio %g kills|Relics (Work/Transmute)|Voluntary Conducts|Invoke Burn Oath (<=35%% HP)|Confront Adversary (Outdoors)|Chapel Prepare / Advance Act|Enter/Leave Tolerant Chapel|Close" fAct fGnosis fUntag fPull fNamed fClock fGilt fEdge
 end
@@ -1178,7 +1178,7 @@ begin Function { int iBtn }
 \telseif iBtn == 1
 \t\tcall (CompileScript "EX_OpenConducts.txt")
 \telseif iBtn == 2
-\t\tlet rOath := BuildRef iEx 0x815
+\t\tlet rOath := BuildRef iEx 2069
 \t\tlet fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
 \t\tif (GetGlobalValue rOath) != 0
 \t\t\tMessageExAlt 3.5 "#0|Your Oath is already burned for this Act."
@@ -1186,12 +1186,12 @@ begin Function { int iBtn }
 \t\t\tMessageExAlt 3.5 "#3|Burn Oath requires 35%% HP or lower."
 \t\telse
 \t\t\tSetGlobalValue rOath 1
-\t\t\tlet rPull := BuildRef iEx 0x806
+\t\t\tlet rPull := BuildRef iEx 2054
 \t\t\tSetGlobalValue rPull ((GetGlobalValue rPull) + 1)
-\t\t\tlet rHunter := BuildRef iEx 0x816
+\t\t\tlet rHunter := BuildRef iEx 2070
 \t\t\tSetGlobalValue rHunter 1
 \t\t\tPlayer.RestoreAV Health 999
-\t\t\tlet rBuff := BuildRef iEx 0x83B
+\t\t\tlet rBuff := BuildRef iEx 2107
 \t\t\tPlayer.AddSpell rBuff
 \t\t\tCallAfterSeconds 20 (CompileScript "EX_ClearBuff.txt")
 \t\t\tMessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull +1. An Auditor hunts you."
@@ -1220,11 +1220,11 @@ begin Function { }
 \t\treturn
 \tendif
 
-\tlet f1 := GetGlobalValue (BuildRef iEx 0x80F)
-\tlet f2 := GetGlobalValue (BuildRef iEx 0x810)
-\tlet f3 := GetGlobalValue (BuildRef iEx 0x811)
-\tlet f4 := GetGlobalValue (BuildRef iEx 0x812)
-\tlet f5 := GetGlobalValue (BuildRef iEx 0x813)
+\tlet f1 := GetGlobalValue (BuildRef iEx 2063)
+\tlet f2 := GetGlobalValue (BuildRef iEx 2064)
+\tlet f3 := GetGlobalValue (BuildRef iEx 2065)
+\tlet f4 := GetGlobalValue (BuildRef iEx 2066)
+\tlet f5 := GetGlobalValue (BuildRef iEx 2067)
 
 \tMessageBoxExAlt (CompileScript "EX_MenuRelics.txt") "^EXODUS Relics^State: 1=Ready, 0=Spent (recharge at Chapel), -1=Transmuted%rOphite Key (%g) | Broken Halo (%g) | Severed Crown (%g)%rWard-Keeper's Lamp (%g) | Almoner's Purse (%g)|Work Ophite Key|Transmute Ophite Key|Work Broken Halo|Transmute Broken Halo|Work Severed Crown|Transmute Severed Crown|Work Ward-Keeper's Lamp|Transmute Ward-Keeper's Lamp|Work Almoner's Purse|Transmute Almoner's Purse|Back" f1 f2 f3 f4 f5
 end
@@ -1252,37 +1252,37 @@ begin Function { int iBtn }
 \tif iEx == 255
 \t\treturn
 \tendif
-\tlet rGnosis := BuildRef iEx 0x804
-\tlet rUntag := BuildRef iEx 0x805
-\tlet rPull := BuildRef iEx 0x806
-\tlet rGilt := BuildRef iEx 0x808
-\tlet rClock := BuildRef iEx 0x809
+\tlet rGnosis := BuildRef iEx 2052
+\tlet rUntag := BuildRef iEx 2053
+\tlet rPull := BuildRef iEx 2054
+\tlet rGilt := BuildRef iEx 2056
+\tlet rClock := BuildRef iEx 2057
 
 \t; Ophite Key (0=Work, 1=Transmute)
 \tif iBtn == 0 || iBtn == 1
-\t\tlet rG := BuildRef iEx 0x80F
-\t\tlet rItem := BuildRef iEx 0x825
+\t\tlet rG := BuildRef iEx 2063
+\t\tlet rItem := BuildRef iEx 2085
 \t\tif (Player.GetItemCount rItem) == 0
 \t\t\tMessageExAlt 3.5 "#3|Claim The Ophite Key from the Chapel Reliquary first."
 \t\t\treturn
 \t\tendif
 \t\tif iBtn == 0 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue rG 0
-\t\t\tPlayer.AddSpell (BuildRef iEx 0x830)
+\t\t\tPlayer.AddSpell (BuildRef iEx 2096)
 \t\t\tCallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt")
 \t\t\tMessageExAlt 4.5 "#1|Worked Ophite Key: +20 Science, +20 Sneak, +2 PER (120s)."
 \t\telseif iBtn == 1 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue rG -1
 \t\t\tPlayer.RemoveItem rItem 1 1
-\t\t\tPlayer.AddSpell (BuildRef iEx 0x833)
+\t\t\tPlayer.AddSpell (BuildRef iEx 2099)
 \t\t\tSetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
 \t\t\tSetGlobalValue rUntag ((GetGlobalValue rUntag) + 2)
 \t\t\tMessageExAlt 4.5 "#4|Transmuted Ophite Key: Permanent +8 Science/Sneak, Gnosis +1, Untaggable +2."
 \t\tendif
 \t; Broken Halo (2=Work, 3=Transmute)
 \telseif iBtn == 2 || iBtn == 3
-\t\tlet rG := BuildRef iEx 0x810
-\t\tlet rItem := BuildRef iEx 0x826
+\t\tlet rG := BuildRef iEx 2064
+\t\tlet rItem := BuildRef iEx 2086
 \t\tif (Player.GetItemCount rItem) == 0
 \t\t\tMessageExAlt 3.5 "#3|Claim The Broken Halo from the Chapel Reliquary first."
 \t\t\treturn
@@ -1299,7 +1299,7 @@ begin Function { int iBtn }
 \t\telseif iBtn == 3 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue rG -1
 \t\t\tPlayer.RemoveItem rItem 1 1
-\t\t\tPlayer.AddSpell (BuildRef iEx 0x834)
+\t\t\tPlayer.AddSpell (BuildRef iEx 2100)
 \t\t\tSetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
 \t\t\tif (GetGlobalValue rPull) >= 2
 \t\t\t\tSetGlobalValue rPull ((GetGlobalValue rPull) - 2)
@@ -1310,8 +1310,8 @@ begin Function { int iBtn }
 \t\tendif
 \t; Severed Crown (4=Work, 5=Transmute)
 \telseif iBtn == 4 || iBtn == 5
-\t\tlet rG := BuildRef iEx 0x811
-\t\tlet rItem := BuildRef iEx 0x827
+\t\tlet rG := BuildRef iEx 2065
+\t\tlet rItem := BuildRef iEx 2087
 \t\tif (Player.GetItemCount rItem) == 0
 \t\t\tMessageExAlt 3.5 "#3|Claim The Severed Crown from the Chapel Reliquary first."
 \t\t\treturn
@@ -1319,13 +1319,13 @@ begin Function { int iBtn }
 \t\tif iBtn == 4 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue rG 0
 \t\t\tSetGlobalValue rPull ((GetGlobalValue rPull) + 2)
-\t\t\tPlayer.AddSpell (BuildRef iEx 0x831)
+\t\t\tPlayer.AddSpell (BuildRef iEx 2097)
 \t\t\tCallAfterSeconds 45 (CompileScript "EX_ClearBuff.txt")
 \t\t\tMessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
 \t\telseif iBtn == 5 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue rG -1
 \t\t\tPlayer.RemoveItem rItem 1 1
-\t\t\tPlayer.AddSpell (BuildRef iEx 0x835)
+\t\t\tPlayer.AddSpell (BuildRef iEx 2101)
 \t\t\tSetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
 \t\t\tif (GetGlobalValue rPull) >= 1
 \t\t\t\tSetGlobalValue rPull ((GetGlobalValue rPull) - 1)
@@ -1334,23 +1334,23 @@ begin Function { int iBtn }
 \t\tendif
 \t; Ward-Keeper's Lamp (6=Work, 7=Transmute)
 \telseif iBtn == 6 || iBtn == 7
-\t\tlet rG := BuildRef iEx 0x812
-\t\tlet rItem := BuildRef iEx 0x828
+\t\tlet rG := BuildRef iEx 2066
+\t\tlet rItem := BuildRef iEx 2088
 \t\tif (Player.GetItemCount rItem) == 0
 \t\t\tMessageExAlt 3.5 "#3|Claim The Ward-Keeper's Lamp from the Chapel Reliquary first."
 \t\t\treturn
 \t\tendif
 \t\tif iBtn == 6 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue rG 0
-\t\t\tPlayer.AddSpell (BuildRef iEx 0x832)
+\t\t\tPlayer.AddSpell (BuildRef iEx 2098)
 \t\t\tCallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt")
 \t\t\tMessageExAlt 4.5 "#1|Worked Ward-Keeper's Lamp: +2 PER, +15 Medicine (120s)."
 \t\telseif iBtn == 7 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue rG -1
 \t\t\tPlayer.RemoveItem rItem 1 1
-\t\t\tPlayer.AddSpell (BuildRef iEx 0x836)
+\t\t\tPlayer.AddSpell (BuildRef iEx 2102)
 \t\t\tSetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
-\t\t\tlet rNamed := BuildRef iEx 0x807
+\t\t\tlet rNamed := BuildRef iEx 2055
 \t\t\tif (GetGlobalValue rNamed) < 3
 \t\t\t\tSetGlobalValue rNamed ((GetGlobalValue rNamed) + 1)
 \t\t\tendif
@@ -1358,21 +1358,21 @@ begin Function { int iBtn }
 \t\tendif
 \t; Almoner's Purse (8=Work, 9=Transmute)
 \telseif iBtn == 8 || iBtn == 9
-\t\tlet rG := BuildRef iEx 0x813
-\t\tlet rItem := BuildRef iEx 0x829
+\t\tlet rG := BuildRef iEx 2067
+\t\tlet rItem := BuildRef iEx 2089
 \t\tif (Player.GetItemCount rItem) == 0
 \t\t\tMessageExAlt 3.5 "#3|Claim The Almoner's Purse from the Chapel Reliquary first."
 \t\t\treturn
 \t\tendif
 \t\tif iBtn == 8 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue rG 0
-\t\t\tPlayer.AddItem (BuildRef 0 0xF) 300 0
+\t\t\tPlayer.AddItem (BuildRef 0 15) 300 0
 \t\t\tSetGlobalValue rGilt ((GetGlobalValue rGilt) + 3)
 \t\t\tMessageExAlt 4.5 "#1|Worked Almoner's Purse: +300 Caps. Gilt owed +3."
 \t\telseif iBtn == 9 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue rG -1
 \t\t\tPlayer.RemoveItem rItem 1 1
-\t\t\tPlayer.AddSpell (BuildRef iEx 0x837)
+\t\t\tPlayer.AddSpell (BuildRef iEx 2103)
 \t\t\tSetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
 \t\t\tSetGlobalValue rGilt 0
 \t\t\tMessageExAlt 4.5 "#4|Transmuted Purse: +10 Barter/Speech, Gnosis +1, all Gilt cleared."
@@ -1404,10 +1404,10 @@ begin Function { int iBtn }
 \t\treturn
 \tendif
 
-\tlet rCond := BuildRef iEx 0x814
-\tlet rS1 := BuildRef iEx 0x838
-\tlet rS2 := BuildRef iEx 0x839
-\tlet rS3 := BuildRef iEx 0x83A
+\tlet rCond := BuildRef iEx 2068
+\tlet rS1 := BuildRef iEx 2104
+\tlet rS2 := BuildRef iEx 2105
+\tlet rS3 := BuildRef iEx 2106
 \tif Player.HasSpell rS1
 \t\tPlayer.RemoveSpell rS1
 \tendif
@@ -1447,13 +1447,13 @@ begin Function { }
 \tif iEx == 255
 \t\treturn
 \tendif
-\tif (GetGlobalValue (BuildRef iEx 0x818)) == 0
+\tif (GetGlobalValue (BuildRef iEx 2072)) == 0
 \t\tMessageExAlt 4.0 "#3|Cross into The Tolerant Chapel to Prepare and advance Acts."
 \t\treturn
 \tendif
 
-\tlet fAct := GetGlobalValue (BuildRef iEx 0x802)
-\tlet fSlain := GetGlobalValue (BuildRef iEx 0x819)
+\tlet fAct := GetGlobalValue (BuildRef iEx 2050)
+\tlet fSlain := GetGlobalValue (BuildRef iEx 2073)
 \tMessageBoxExAlt (CompileScript "EX_MenuChapel.txt") "^The Tolerant Chapel^Prepare restores spent Relic charges (never Transmuted ones).%rAct: %g | Current Adversary Broken: %g|Prepare (Recharge Relics & Clear Counters)|Act II Road: Chapter House (False Shepherd)|Act II Road: Tithe-Houses (The Ledger)|Act II Road: Measured Gate (Geometry Sentinel)|Advance to Act III: Temperance|Back" fAct fSlain
 end
 """)
@@ -1475,29 +1475,29 @@ begin Function { int iBtn }
 \tif iEx == 255
 \t\treturn
 \tendif
-\tlet rAct := BuildRef iEx 0x802
-\tlet rRoad := BuildRef iEx 0x803
-\tlet rSlain := BuildRef iEx 0x819
-\tlet rOath := BuildRef iEx 0x815
+\tlet rAct := BuildRef iEx 2050
+\tlet rRoad := BuildRef iEx 2051
+\tlet rSlain := BuildRef iEx 2073
+\tlet rOath := BuildRef iEx 2069
 
 \tif iBtn == 0
-\t\tlet rG := BuildRef iEx 0x80F
+\t\tlet rG := BuildRef iEx 2063
 \t\tif (GetGlobalValue rG) == 0
 \t\t\tSetGlobalValue rG 1
 \t\tendif
-\t\tlet rG := BuildRef iEx 0x810
+\t\tlet rG := BuildRef iEx 2064
 \t\tif (GetGlobalValue rG) == 0
 \t\t\tSetGlobalValue rG 1
 \t\tendif
-\t\tlet rG := BuildRef iEx 0x811
+\t\tlet rG := BuildRef iEx 2065
 \t\tif (GetGlobalValue rG) == 0
 \t\t\tSetGlobalValue rG 1
 \t\tendif
-\t\tlet rG := BuildRef iEx 0x812
+\t\tlet rG := BuildRef iEx 2066
 \t\tif (GetGlobalValue rG) == 0
 \t\t\tSetGlobalValue rG 1
 \t\tendif
-\t\tlet rG := BuildRef iEx 0x813
+\t\tlet rG := BuildRef iEx 2067
 \t\tif (GetGlobalValue rG) == 0
 \t\t\tSetGlobalValue rG 1
 \t\tendif
@@ -1542,17 +1542,17 @@ begin Function { }
 \tif iEx == 255
 \t\treturn
 \tendif
-\tlet fAct := GetGlobalValue (BuildRef iEx 0x802)
+\tlet fAct := GetGlobalValue (BuildRef iEx 2050)
 \tif fAct == 4
 \t\tMessageExAlt 4.0 "#1|Your Way Out is already sealed. The Chair remains silent."
 \t\treturn
 \tendif
 
-\tlet fGnosis := GetGlobalValue (BuildRef iEx 0x804)
-\tlet fUntag := GetGlobalValue (BuildRef iEx 0x805)
-\tlet fPull := GetGlobalValue (BuildRef iEx 0x806)
-\tlet fNamed := GetGlobalValue (BuildRef iEx 0x807)
-\tlet fChains := GetGlobalValue (BuildRef iEx 0x80A)
+\tlet fGnosis := GetGlobalValue (BuildRef iEx 2052)
+\tlet fUntag := GetGlobalValue (BuildRef iEx 2053)
+\tlet fPull := GetGlobalValue (BuildRef iEx 2054)
+\tlet fNamed := GetGlobalValue (BuildRef iEx 2055)
+\tlet fChains := GetGlobalValue (BuildRef iEx 2058)
 
 \tMessageBoxExAlt (CompileScript "EX_MenuChair.txt") "^The Empty Chair^Act %g | Gnosis %g | Untaggable %g | Pull %g | Named %g | Chains Cut %g%rIn Act III, choose how the Unmaking ends.|The Return (Gnosis>=5, Pull<=1, Named>=1)|The Open Gate (Named>=2, Pull<=3)|A Door They Can't Close (Untaggable>=3)|The Sun Flickers (Chains>=2, Pull<=2)|Ordinary Time (Named>=3 or early quiet exit)|By Decree: Sit in the Chair (Always open)|Step Back" fAct fGnosis fUntag fPull fNamed fChains
 end
@@ -1577,18 +1577,18 @@ begin Function { int iBtn }
 \t\treturn
 \tendif
 
-\tlet rAct := BuildRef iEx 0x802
+\tlet rAct := BuildRef iEx 2050
 \tlet fAct := GetGlobalValue rAct
-\tlet fGnosis := GetGlobalValue (BuildRef iEx 0x804)
-\tlet fUntag := GetGlobalValue (BuildRef iEx 0x805)
-\tlet fPull := GetGlobalValue (BuildRef iEx 0x806)
-\tlet fNamed := GetGlobalValue (BuildRef iEx 0x807)
-\tlet fChains := GetGlobalValue (BuildRef iEx 0x80A)
+\tlet fGnosis := GetGlobalValue (BuildRef iEx 2052)
+\tlet fUntag := GetGlobalValue (BuildRef iEx 2053)
+\tlet fPull := GetGlobalValue (BuildRef iEx 2054)
+\tlet fNamed := GetGlobalValue (BuildRef iEx 2055)
+\tlet fChains := GetGlobalValue (BuildRef iEx 2058)
 
 \tif iBtn == 4 && fNamed >= 3
 \t\tSetGlobalValue rAct 4
-\t\tPlayer.AddSpell (BuildRef iEx 0x846)
-\t\tPlayer.AddItem (BuildRef iEx 0x867) 1 0
+\t\tPlayer.AddSpell (BuildRef iEx 2118)
+\t\tPlayer.AddItem (BuildRef iEx 2151) 1 0
 \t\tMessageExAlt 6.0 "#4|Way Out Sealed: Ordinary Time."
 \t\treturn
 \tendif
@@ -1600,33 +1600,33 @@ begin Function { int iBtn }
 
 \tif iBtn == 0 && fGnosis >= 5 && fPull <= 1 && fNamed >= 1
 \t\tSetGlobalValue rAct 4
-\t\tPlayer.AddSpell (BuildRef iEx 0x842)
-\t\tPlayer.AddItem (BuildRef iEx 0x863) 1 0
+\t\tPlayer.AddSpell (BuildRef iEx 2114)
+\t\tPlayer.AddItem (BuildRef iEx 2147) 1 0
 \t\tMessageExAlt 6.0 "#4|Way Out Sealed: The Return. The Chair stays empty."
 \telseif iBtn == 1 && fNamed >= 2 && fPull <= 3
 \t\tSetGlobalValue rAct 4
-\t\tPlayer.AddSpell (BuildRef iEx 0x843)
-\t\tPlayer.AddItem (BuildRef iEx 0x864) 1 0
+\t\tPlayer.AddSpell (BuildRef iEx 2115)
+\t\tPlayer.AddItem (BuildRef iEx 2148) 1 0
 \t\tMessageExAlt 6.0 "#4|Way Out Sealed: The Open Gate."
 \telseif iBtn == 2 && fUntag >= 3
 \t\tSetGlobalValue rAct 4
-\t\tPlayer.AddSpell (BuildRef iEx 0x844)
-\t\tPlayer.AddItem (BuildRef iEx 0x865) 1 0
+\t\tPlayer.AddSpell (BuildRef iEx 2116)
+\t\tPlayer.AddItem (BuildRef iEx 2149) 1 0
 \t\tMessageExAlt 6.0 "#4|Way Out Sealed: A Door They Can't Close."
 \telseif iBtn == 3 && fChains >= 2 && fPull <= 2
 \t\tSetGlobalValue rAct 4
-\t\tPlayer.AddSpell (BuildRef iEx 0x845)
-\t\tPlayer.AddItem (BuildRef iEx 0x866) 1 0
+\t\tPlayer.AddSpell (BuildRef iEx 2117)
+\t\tPlayer.AddItem (BuildRef iEx 2150) 1 0
 \t\tMessageExAlt 6.0 "#4|Way Out Sealed: The Sun Flickers."
 \telseif iBtn == 4
 \t\tSetGlobalValue rAct 4
-\t\tPlayer.AddSpell (BuildRef iEx 0x846)
-\t\tPlayer.AddItem (BuildRef iEx 0x867) 1 0
+\t\tPlayer.AddSpell (BuildRef iEx 2118)
+\t\tPlayer.AddItem (BuildRef iEx 2151) 1 0
 \t\tMessageExAlt 6.0 "#4|Way Out Sealed: Ordinary Time."
 \telseif iBtn == 5
 \t\tSetGlobalValue rAct 4
-\t\tPlayer.AddSpell (BuildRef iEx 0x847)
-\t\tPlayer.AddItem (BuildRef iEx 0x868) 1 0
+\t\tPlayer.AddSpell (BuildRef iEx 2119)
+\t\tPlayer.AddItem (BuildRef iEx 2152) 1 0
 \t\tMessageExAlt 6.0 "#2|By Decree: You won. That is the problem."
 \telse
 \t\tMessageExAlt 4.0 "#3|That Way Out's requirements are not yet met."

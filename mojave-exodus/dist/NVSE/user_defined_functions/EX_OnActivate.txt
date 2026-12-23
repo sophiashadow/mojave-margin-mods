@@ -12,9 +12,9 @@ begin Function { ref rObj, ref rActor }
 		return
 	endif
 
-	let rExit := BuildRef iEx 0x8E1
-	let rLectern := BuildRef iEx 0x8E2
-	let rChair := BuildRef iEx 0x8E3
+	let rExit := BuildRef iEx 2273
+	let rLectern := BuildRef iEx 2274
+	let rChair := BuildRef iEx 2275
 
 	if rObj == rExit
 		call (CompileScript "EX_ToggleChapel.txt")

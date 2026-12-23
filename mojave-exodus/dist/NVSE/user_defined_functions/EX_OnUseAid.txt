@@ -10,8 +10,8 @@ begin Function { ref rItem }
 		return
 	endif
 
-	let rLedger := BuildRef iEx 0x820
-	let rLantern := BuildRef iEx 0x821
+	let rLedger := BuildRef iEx 2080
+	let rLantern := BuildRef iEx 2081
 
 	if rItem == rLedger
 		Player.AddItem rLedger 1 1
@@ -26,10 +26,10 @@ begin Function { ref rItem }
 	endif
 
 	; Conduct: Vow of Fasting (2) -- breaks if consuming aid items in combat
-	let rCond := BuildRef iEx 0x814
+	let rCond := BuildRef iEx 2068
 	if (GetGlobalValue rCond) == 2 && Player.IsInCombat
 		SetGlobalValue rCond 0
-		let rCondSpel := BuildRef iEx 0x839
+		let rCondSpel := BuildRef iEx 2105
 		if Player.HasSpell rCondSpel
 			Player.RemoveSpell rCondSpel
 		endif

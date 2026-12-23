@@ -7,12 +7,12 @@ begin Function { }
 	if iEx == 255
 		return
 	endif
-	if (GetGlobalValue (BuildRef iEx 0x818)) == 0
+	if (GetGlobalValue (BuildRef iEx 2072)) == 0
 		MessageExAlt 4.0 "#3|Cross into The Tolerant Chapel to Prepare and advance Acts."
 		return
 	endif
 
-	let fAct := GetGlobalValue (BuildRef iEx 0x802)
-	let fSlain := GetGlobalValue (BuildRef iEx 0x819)
+	let fAct := GetGlobalValue (BuildRef iEx 2050)
+	let fSlain := GetGlobalValue (BuildRef iEx 2073)
 	MessageBoxExAlt (CompileScript "EX_MenuChapel.txt") "^The Tolerant Chapel^Prepare restores spent Relic charges (never Transmuted ones).%rAct: %g | Current Adversary Broken: %g|Prepare (Recharge Relics & Clear Counters)|Act II Road: Chapter House (False Shepherd)|Act II Road: Tithe-Houses (The Ledger)|Act II Road: Measured Gate (Geometry Sentinel)|Advance to Act III: Temperance|Back" fAct fSlain
 end

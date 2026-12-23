@@ -20,8 +20,8 @@ begin Function { ref rDead, ref rKiller }
 	; 1. Robots (creature type 4)
 	if rDead.GetIsCreature
 		if rDead.GetIsCreatureType 4
-			let rGlob := BuildRef iModIdx 0x801
-			let rPerk := BuildRef iModIdx 0x80A
+			let rGlob := BuildRef iModIdx 2049
+			let rPerk := BuildRef iModIdx 2058
 			let fVal := (GetGlobalValue rGlob) + 1
 			SetGlobalValue rGlob fVal
 			if fVal >= 15 && (Player.HasSpell rPerk) == 0
@@ -36,8 +36,8 @@ begin Function { ref rDead, ref rKiller }
 	let rBody := rDead.GetEqObj 2
 	if rBody
 		if IsPowerArmor rBody
-			let rGlob := BuildRef iModIdx 0x802
-			let rPerk := BuildRef iModIdx 0x80B
+			let rGlob := BuildRef iModIdx 2050
+			let rPerk := BuildRef iModIdx 2059
 			let fVal := (GetGlobalValue rGlob) + 1
 			SetGlobalValue rGlob fVal
 			if fVal >= 5 && (Player.HasSpell rPerk) == 0
@@ -48,8 +48,8 @@ begin Function { ref rDead, ref rKiller }
 	endif
 
 	; 3. All Humanoids (including NVB targets)
-	let rGlob := BuildRef iModIdx 0x803
-	let rPerk := BuildRef iModIdx 0x80C
+	let rGlob := BuildRef iModIdx 2051
+	let rPerk := BuildRef iModIdx 2060
 	let fVal := (GetGlobalValue rGlob) + 1
 	SetGlobalValue rGlob fVal
 	if fVal >= 25 && (Player.HasSpell rPerk) == 0

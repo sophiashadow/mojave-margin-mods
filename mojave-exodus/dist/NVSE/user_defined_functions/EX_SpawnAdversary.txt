@@ -29,45 +29,45 @@ begin Function { int iForceAuditor }
 		return
 	endif
 
-	let rAct := BuildRef iEx 0x802
-	let rRoad := BuildRef iEx 0x803
-	let rClock := BuildRef iEx 0x809
-	let rUntag := BuildRef iEx 0x805
+	let rAct := BuildRef iEx 2050
+	let rRoad := BuildRef iEx 2051
+	let rClock := BuildRef iEx 2057
+	let rUntag := BuildRef iEx 2053
 
 	if iForceAuditor == 1
-		let rEnemy := BuildRef iEx 0x871
+		let rEnemy := BuildRef iEx 2161
 	elseif (GetGlobalValue rAct) == 1
-		let rEnemy := BuildRef iEx 0x870
+		let rEnemy := BuildRef iEx 2160
 	elseif (GetGlobalValue rRoad) == 1
-		let rEnemy := BuildRef iEx 0x872
+		let rEnemy := BuildRef iEx 2162
 	elseif (GetGlobalValue rRoad) == 2
-		let rEnemy := BuildRef iEx 0x871
+		let rEnemy := BuildRef iEx 2161
 	else
-		let rEnemy := BuildRef iEx 0x873
+		let rEnemy := BuildRef iEx 2163
 	endif
 
 	; History, Not Icon check
-	let rH1 := BuildRef iEx 0x80B
-	let rH2 := BuildRef iEx 0x80C
-	let rH3 := BuildRef iEx 0x80D
-	let rHB := BuildRef iEx 0x80E
+	let rH1 := BuildRef iEx 2059
+	let rH2 := BuildRef iEx 2060
+	let rH3 := BuildRef iEx 2061
+	let rHB := BuildRef iEx 2062
 	let fN := GetGlobalValue rH1
 	let fE := GetGlobalValue rH2
 	let fL := GetGlobalValue rH3
 	let fTot := fN + fE + fL + (GetGlobalValue rHB)
 	if fTot >= 5
 		if fN > (fTot * 0.60)
-			let rCnt := BuildRef iEx 0x83C
+			let rCnt := BuildRef iEx 2108
 			Player.AddSpell rCnt
 			MessageExAlt 5.0 "#2|They read your Veil: Mask of Nyx countered for 60s."
 			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
 		elseif fE > (fTot * 0.60)
-			let rCnt := BuildRef iEx 0x83D
+			let rCnt := BuildRef iEx 2109
 			Player.AddSpell rCnt
 			MessageExAlt 5.0 "#2|They measured your Blade: Mask of Eris countered for 60s."
 			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
 		elseif fL > (fTot * 0.60)
-			let rCnt := BuildRef iEx 0x83E
+			let rCnt := BuildRef iEx 2110
 			Player.AddSpell rCnt
 			MessageExAlt 5.0 "#2|They shielded against your Eye: Mask of Lilith countered for 60s."
 			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")

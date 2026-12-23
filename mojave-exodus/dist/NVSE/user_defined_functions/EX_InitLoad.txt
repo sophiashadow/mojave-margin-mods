@@ -14,12 +14,12 @@ begin Function { }
 		return
 	endif
 
-	let rInit := BuildRef iEx 0x801
+	let rInit := BuildRef iEx 2049
 	if (GetGlobalValue rInit) == 0
 		SetGlobalValue rInit 1
-		let rLedger := BuildRef iEx 0x820
-		let rLantern := BuildRef iEx 0x821
-		let rRubric := BuildRef iEx 0x860
+		let rLedger := BuildRef iEx 2080
+		let rLantern := BuildRef iEx 2081
+		let rRubric := BuildRef iEx 2144
 		Player.AddItem rLedger 1 1
 		Player.AddItem rLantern 1 1
 		Player.AddItem rRubric 1 1
@@ -28,8 +28,8 @@ begin Function { }
 
 	let iUm := GetModIndex "UnwrittenMarginFNV.esp"
 	if iUm != 255
-		let rEdge := BuildRef iUm 0x814
-		let rBioGlob := BuildRef iEx 0x817
+		let rEdge := BuildRef iUm 2068
+		let rBioGlob := BuildRef iEx 2071
 		let fKills := GetGlobalValue rBioGlob
 		if fKills >= 30
 			SetNameEx "Unwritten Edge (Witness)" rEdge

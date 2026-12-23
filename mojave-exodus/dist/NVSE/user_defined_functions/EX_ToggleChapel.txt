@@ -13,9 +13,9 @@ begin Function { }
 		return
 	endif
 
-	let rInChapel := BuildRef iEx 0x818
-	let rAnchor := BuildRef iEx 0x8EF
-	let rArrival := BuildRef iEx 0x8E0
+	let rInChapel := BuildRef iEx 2072
+	let rAnchor := BuildRef iEx 2287
+	let rArrival := BuildRef iEx 2272
 
 	if (GetGlobalValue rInChapel) == 0
 		rAnchor.MoveTo Player

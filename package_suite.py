@@ -9,7 +9,7 @@ import pathlib
 import struct
 import zipfile
 
-VERSION = "v2.1.0"
+VERSION = "v2.1.1"
 ROOT = pathlib.Path(__file__).resolve().parent
 RELEASES = ROOT / "releases"
 

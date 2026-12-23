@@ -8,8 +8,8 @@ begin Function { }
 	if iModIdx == 255
 		return
 	endif
-	let rWind := BuildRef iModIdx 0x801
-	let rShock := BuildRef iModIdx 0x802
+	let rWind := BuildRef iModIdx 2049
+	let rShock := BuildRef iModIdx 2050
 	if Player.HasSpell rWind
 		Player.RemoveSpell rWind
 	endif

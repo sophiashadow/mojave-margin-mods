@@ -16,17 +16,17 @@ begin Function { }
 		return
 	endif
 
-	let rA1 := BuildRef iMa 0x80A
-	let rA2 := BuildRef iMa 0x80B
-	let rA3 := BuildRef iMa 0x80C
-	let rA4 := BuildRef iMa 0x80D
-	let rA5 := BuildRef iMa 0x80E
+	let rA1 := BuildRef iMa 2058
+	let rA2 := BuildRef iMa 2059
+	let rA3 := BuildRef iMa 2060
+	let rA4 := BuildRef iMa 2061
+	let rA5 := BuildRef iMa 2062
 
-	let rL1 := BuildRef 0 0x1537EA
-	let rL2 := BuildRef 0 0x1537E9
-	let rL3 := BuildRef 0 0x15367F
-	let rL4 := BuildRef 0 0x158319
-	let rL5 := BuildRef 0 0x15831A
+	let rL1 := BuildRef 0 1390570
+	let rL2 := BuildRef 0 1390569
+	let rL3 := BuildRef 0 1390207
+	let rL4 := BuildRef 0 1409817
+	let rL5 := BuildRef 0 1409818
 
 	if (IsInList rL1 rA1) == 0
 		ListAddForm rL1 rA1

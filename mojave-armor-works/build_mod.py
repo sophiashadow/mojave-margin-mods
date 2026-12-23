@@ -108,10 +108,10 @@ def main() -> None:
 \t\treturn
 \tendif
 
-\tlet rLight := BuildRef iModIdx 0x801
-\tlet rMedium := BuildRef iModIdx 0x802
-\tlet rHeavy := BuildRef iModIdx 0x803
-\tlet rPower := BuildRef iModIdx 0x804
+\tlet rLight := BuildRef iModIdx 2049
+\tlet rMedium := BuildRef iModIdx 2050
+\tlet rHeavy := BuildRef iModIdx 2051
+\tlet rPower := BuildRef iModIdx 2052
 
 \tlet fDT := Player.GetAV DamageThreshold
 \tlet iIsPA := 0

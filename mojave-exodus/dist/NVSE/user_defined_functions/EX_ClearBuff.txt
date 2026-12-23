@@ -6,19 +6,19 @@ begin Function { }
 	if iEx == 255
 		return
 	endif
-	let rSpel := BuildRef iEx 0x83B
+	let rSpel := BuildRef iEx 2107
 	if Player.HasSpell rSpel
 		Player.RemoveSpell rSpel
 	endif
-	let rSpel := BuildRef iEx 0x830
+	let rSpel := BuildRef iEx 2096
 	if Player.HasSpell rSpel
 		Player.RemoveSpell rSpel
 	endif
-	let rSpel := BuildRef iEx 0x831
+	let rSpel := BuildRef iEx 2097
 	if Player.HasSpell rSpel
 		Player.RemoveSpell rSpel
 	endif
-	let rSpel := BuildRef iEx 0x832
+	let rSpel := BuildRef iEx 2098
 	if Player.HasSpell rSpel
 		Player.RemoveSpell rSpel
 	endif

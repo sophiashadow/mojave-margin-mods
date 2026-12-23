@@ -50,43 +50,43 @@ begin Function { }
 	endif
 
 	let fMult := 1.0
-	if rAmmo == (BuildRef iMa 0x80A)
+	if rAmmo == (BuildRef iMa 2058)
 		; 5.56mm Margin Cold-Load
 		if iIsPA || fDT >= 15
 			let fMult := 1.25
 		elseif fDT < 6
 			let fMult := 0.90
 		endif
-	elseif rAmmo == (BuildRef iMa 0x80B)
+	elseif rAmmo == (BuildRef iMa 2059)
 		; .308 Hunter-Killer (JSP)
 		if iIsPA
 			let fMult := 0.85
 		elseif fDT < 12 && iIsRobot == 0
 			let fMult := 1.25
 		endif
-	elseif rAmmo == (BuildRef iMa 0x80C)
+	elseif rAmmo == (BuildRef iMa 2060)
 		; 12 Gauge Flechette Breacher
 		if iIsPA || fDT >= 10
 			let fMult := 1.20
 		endif
-	elseif rAmmo == (BuildRef iMa 0x80D)
+	elseif rAmmo == (BuildRef iMa 2061)
 		; Energy Cell Thermal Core
 		if iIsRobot || iIsPA
 			let fMult := 1.25
 		endif
-	elseif rAmmo == (BuildRef iMa 0x80E)
+	elseif rAmmo == (BuildRef iMa 2062)
 		; Microfusion Cell Arc-Pulse
 		if iIsRobot
 			let fMult := 1.35
 		elseif iIsPA
 			let fMult := 1.25
 		endif
-	elseif rAmmo == (BuildRef 0 0x1582DF) || rAmmo == (BuildRef 0 0x15830B)
+	elseif rAmmo == (BuildRef 0 1409759) || rAmmo == (BuildRef 0 1409803)
 		; Vanilla Over Charge cells
 		if iIsRobot || iIsPA
 			let fMult := 1.15
 		endif
-	elseif rAmmo == (BuildRef 0 0x1582E0) || rAmmo == (BuildRef 0 0x15830C)
+	elseif rAmmo == (BuildRef 0 1409760) || rAmmo == (BuildRef 0 1409804)
 		; Vanilla Max Charge cells
 		if iIsRobot || iIsPA
 			let fMult := 1.25

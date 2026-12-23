@@ -266,17 +266,17 @@ begin Function { }
 \t\treturn
 \tendif
 
-\tlet rA1 := BuildRef iMa 0x80A
-\tlet rA2 := BuildRef iMa 0x80B
-\tlet rA3 := BuildRef iMa 0x80C
-\tlet rA4 := BuildRef iMa 0x80D
-\tlet rA5 := BuildRef iMa 0x80E
+\tlet rA1 := BuildRef iMa 2058
+\tlet rA2 := BuildRef iMa 2059
+\tlet rA3 := BuildRef iMa 2060
+\tlet rA4 := BuildRef iMa 2061
+\tlet rA5 := BuildRef iMa 2062
 
-\tlet rL1 := BuildRef 0 0x1537EA
-\tlet rL2 := BuildRef 0 0x1537E9
-\tlet rL3 := BuildRef 0 0x15367F
-\tlet rL4 := BuildRef 0 0x158319
-\tlet rL5 := BuildRef 0 0x15831A
+\tlet rL1 := BuildRef 0 1390570
+\tlet rL2 := BuildRef 0 1390569
+\tlet rL3 := BuildRef 0 1390207
+\tlet rL4 := BuildRef 0 1409817
+\tlet rL5 := BuildRef 0 1409818
 
 \tif (IsInList rL1 rA1) == 0
 \t\tListAddForm rL1 rA1
@@ -306,14 +306,14 @@ begin Function { }
 \tif iMa == 255
 \t\treturn
 \tendif
-\tlet rInit := BuildRef iMa 0x801
+\tlet rInit := BuildRef iMa 2049
 \tif (GetGlobalValue rInit) == 0
 \t\tSetGlobalValue rInit 1
-\t\tPlayer.AddItem (BuildRef iMa 0x80A) 10 1
-\t\tPlayer.AddItem (BuildRef iMa 0x80B) 10 1
-\t\tPlayer.AddItem (BuildRef iMa 0x80C) 10 1
-\t\tPlayer.AddItem (BuildRef iMa 0x80D) 10 1
-\t\tPlayer.AddItem (BuildRef iMa 0x80E) 10 1
+\t\tPlayer.AddItem (BuildRef iMa 2058) 10 1
+\t\tPlayer.AddItem (BuildRef iMa 2059) 10 1
+\t\tPlayer.AddItem (BuildRef iMa 2060) 10 1
+\t\tPlayer.AddItem (BuildRef iMa 2061) 10 1
+\t\tPlayer.AddItem (BuildRef iMa 2062) 10 1
 \t\tMessageExAlt 5.0 "#4|Mojave Ammo loaded: 10x sampler of 5 new ammo types added (cycle with [2])."
 \tendif
 end
@@ -373,43 +373,43 @@ begin Function { }
 \tendif
 
 \tlet fMult := 1.0
-\tif rAmmo == (BuildRef iMa 0x80A)
+\tif rAmmo == (BuildRef iMa 2058)
 \t\t; 5.56mm Margin Cold-Load
 \t\tif iIsPA || fDT >= 15
 \t\t\tlet fMult := 1.25
 \t\telseif fDT < 6
 \t\t\tlet fMult := 0.90
 \t\tendif
-\telseif rAmmo == (BuildRef iMa 0x80B)
+\telseif rAmmo == (BuildRef iMa 2059)
 \t\t; .308 Hunter-Killer (JSP)
 \t\tif iIsPA
 \t\t\tlet fMult := 0.85
 \t\telseif fDT < 12 && iIsRobot == 0
 \t\t\tlet fMult := 1.25
 \t\tendif
-\telseif rAmmo == (BuildRef iMa 0x80C)
+\telseif rAmmo == (BuildRef iMa 2060)
 \t\t; 12 Gauge Flechette Breacher
 \t\tif iIsPA || fDT >= 10
 \t\t\tlet fMult := 1.20
 \t\tendif
-\telseif rAmmo == (BuildRef iMa 0x80D)
+\telseif rAmmo == (BuildRef iMa 2061)
 \t\t; Energy Cell Thermal Core
 \t\tif iIsRobot || iIsPA
 \t\t\tlet fMult := 1.25
 \t\tendif
-\telseif rAmmo == (BuildRef iMa 0x80E)
+\telseif rAmmo == (BuildRef iMa 2062)
 \t\t; Microfusion Cell Arc-Pulse
 \t\tif iIsRobot
 \t\t\tlet fMult := 1.35
 \t\telseif iIsPA
 \t\t\tlet fMult := 1.25
 \t\tendif
-\telseif rAmmo == (BuildRef 0 0x1582DF) || rAmmo == (BuildRef 0 0x15830B)
+\telseif rAmmo == (BuildRef 0 1409759) || rAmmo == (BuildRef 0 1409803)
 \t\t; Vanilla Over Charge cells
 \t\tif iIsRobot || iIsPA
 \t\t\tlet fMult := 1.15
 \t\tendif
-\telseif rAmmo == (BuildRef 0 0x1582E0) || rAmmo == (BuildRef 0 0x15830C)
+\telseif rAmmo == (BuildRef 0 1409760) || rAmmo == (BuildRef 0 1409804)
 \t\t; Vanilla Max Charge cells
 \t\tif iIsRobot || iIsPA
 \t\t\tlet fMult := 1.25

@@ -16,18 +16,18 @@ begin Function { int iBtn }
 		return
 	endif
 
-	let rAct := BuildRef iEx 0x802
+	let rAct := BuildRef iEx 2050
 	let fAct := GetGlobalValue rAct
-	let fGnosis := GetGlobalValue (BuildRef iEx 0x804)
-	let fUntag := GetGlobalValue (BuildRef iEx 0x805)
-	let fPull := GetGlobalValue (BuildRef iEx 0x806)
-	let fNamed := GetGlobalValue (BuildRef iEx 0x807)
-	let fChains := GetGlobalValue (BuildRef iEx 0x80A)
+	let fGnosis := GetGlobalValue (BuildRef iEx 2052)
+	let fUntag := GetGlobalValue (BuildRef iEx 2053)
+	let fPull := GetGlobalValue (BuildRef iEx 2054)
+	let fNamed := GetGlobalValue (BuildRef iEx 2055)
+	let fChains := GetGlobalValue (BuildRef iEx 2058)
 
 	if iBtn == 4 && fNamed >= 3
 		SetGlobalValue rAct 4
-		Player.AddSpell (BuildRef iEx 0x846)
-		Player.AddItem (BuildRef iEx 0x867) 1 0
+		Player.AddSpell (BuildRef iEx 2118)
+		Player.AddItem (BuildRef iEx 2151) 1 0
 		MessageExAlt 6.0 "#4|Way Out Sealed: Ordinary Time."
 		return
 	endif
@@ -39,33 +39,33 @@ begin Function { int iBtn }
 
 	if iBtn == 0 && fGnosis >= 5 && fPull <= 1 && fNamed >= 1
 		SetGlobalValue rAct 4
-		Player.AddSpell (BuildRef iEx 0x842)
-		Player.AddItem (BuildRef iEx 0x863) 1 0
+		Player.AddSpell (BuildRef iEx 2114)
+		Player.AddItem (BuildRef iEx 2147) 1 0
 		MessageExAlt 6.0 "#4|Way Out Sealed: The Return. The Chair stays empty."
 	elseif iBtn == 1 && fNamed >= 2 && fPull <= 3
 		SetGlobalValue rAct 4
-		Player.AddSpell (BuildRef iEx 0x843)
-		Player.AddItem (BuildRef iEx 0x864) 1 0
+		Player.AddSpell (BuildRef iEx 2115)
+		Player.AddItem (BuildRef iEx 2148) 1 0
 		MessageExAlt 6.0 "#4|Way Out Sealed: The Open Gate."
 	elseif iBtn == 2 && fUntag >= 3
 		SetGlobalValue rAct 4
-		Player.AddSpell (BuildRef iEx 0x844)
-		Player.AddItem (BuildRef iEx 0x865) 1 0
+		Player.AddSpell (BuildRef iEx 2116)
+		Player.AddItem (BuildRef iEx 2149) 1 0
 		MessageExAlt 6.0 "#4|Way Out Sealed: A Door They Can't Close."
 	elseif iBtn == 3 && fChains >= 2 && fPull <= 2
 		SetGlobalValue rAct 4
-		Player.AddSpell (BuildRef iEx 0x845)
-		Player.AddItem (BuildRef iEx 0x866) 1 0
+		Player.AddSpell (BuildRef iEx 2117)
+		Player.AddItem (BuildRef iEx 2150) 1 0
 		MessageExAlt 6.0 "#4|Way Out Sealed: The Sun Flickers."
 	elseif iBtn == 4
 		SetGlobalValue rAct 4
-		Player.AddSpell (BuildRef iEx 0x846)
-		Player.AddItem (BuildRef iEx 0x867) 1 0
+		Player.AddSpell (BuildRef iEx 2118)
+		Player.AddItem (BuildRef iEx 2151) 1 0
 		MessageExAlt 6.0 "#4|Way Out Sealed: Ordinary Time."
 	elseif iBtn == 5
 		SetGlobalValue rAct 4
-		Player.AddSpell (BuildRef iEx 0x847)
-		Player.AddItem (BuildRef iEx 0x868) 1 0
+		Player.AddSpell (BuildRef iEx 2119)
+		Player.AddItem (BuildRef iEx 2152) 1 0
 		MessageExAlt 6.0 "#2|By Decree: You won. That is the problem."
 	else
 		MessageExAlt 4.0 "#3|That Way Out's requirements are not yet met."

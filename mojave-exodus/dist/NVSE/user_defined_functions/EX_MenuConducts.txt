@@ -14,10 +14,10 @@ begin Function { int iBtn }
 		return
 	endif
 
-	let rCond := BuildRef iEx 0x814
-	let rS1 := BuildRef iEx 0x838
-	let rS2 := BuildRef iEx 0x839
-	let rS3 := BuildRef iEx 0x83A
+	let rCond := BuildRef iEx 2068
+	let rS1 := BuildRef iEx 2104
+	let rS2 := BuildRef iEx 2105
+	let rS3 := BuildRef iEx 2106
 	if Player.HasSpell rS1
 		Player.RemoveSpell rS1
 	endif

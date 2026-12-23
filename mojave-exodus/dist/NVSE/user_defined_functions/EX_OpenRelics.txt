@@ -11,11 +11,11 @@ begin Function { }
 		return
 	endif
 
-	let f1 := GetGlobalValue (BuildRef iEx 0x80F)
-	let f2 := GetGlobalValue (BuildRef iEx 0x810)
-	let f3 := GetGlobalValue (BuildRef iEx 0x811)
-	let f4 := GetGlobalValue (BuildRef iEx 0x812)
-	let f5 := GetGlobalValue (BuildRef iEx 0x813)
+	let f1 := GetGlobalValue (BuildRef iEx 2063)
+	let f2 := GetGlobalValue (BuildRef iEx 2064)
+	let f3 := GetGlobalValue (BuildRef iEx 2065)
+	let f4 := GetGlobalValue (BuildRef iEx 2066)
+	let f5 := GetGlobalValue (BuildRef iEx 2067)
 
 	MessageBoxExAlt (CompileScript "EX_MenuRelics.txt") "^EXODUS Relics^State: 1=Ready, 0=Spent (recharge at Chapel), -1=Transmuted%rOphite Key (%g) | Broken Halo (%g) | Severed Crown (%g)%rWard-Keeper's Lamp (%g) | Almoner's Purse (%g)|Work Ophite Key|Transmute Ophite Key|Work Broken Halo|Transmute Broken Halo|Work Severed Crown|Transmute Severed Crown|Work Ward-Keeper's Lamp|Transmute Ward-Keeper's Lamp|Work Almoner's Purse|Transmute Almoner's Purse|Back" f1 f2 f3 f4 f5
 end

@@ -161,7 +161,7 @@ def main() -> None:
 \tif iModIdx == 255
 \t\treturn
 \tendif
-\tlet rShock := BuildRef iModIdx 0x802
+\tlet rShock := BuildRef iModIdx 2050
 \tif Player.HasSpell rShock
 \t\tPlayer.RemoveSpell rShock
 \tendif
@@ -179,8 +179,8 @@ end
 \tif iModIdx == 255
 \t\treturn
 \tendif
-\tlet rWind := BuildRef iModIdx 0x801
-\tlet rShock := BuildRef iModIdx 0x802
+\tlet rWind := BuildRef iModIdx 2049
+\tlet rShock := BuildRef iModIdx 2050
 \tif Player.HasSpell rWind
 \t\tPlayer.RemoveSpell rWind
 \tendif
@@ -223,8 +223,8 @@ end
 \tlet fCurHP := Player.GetAV Health
 \tlet fPct := fCurHP / fMaxHP
 
-\tlet rWind := BuildRef iModIdx 0x801
-\tlet rShock := BuildRef iModIdx 0x802
+\tlet rWind := BuildRef iModIdx 2049
+\tlet rShock := BuildRef iModIdx 2050
 
 \tif fPct < 0.30 && (Player.HasSpell rWind) == 0 && (Player.HasSpell rShock) == 0
 \t\tPlayer.AddSpell rWind

@@ -14,29 +14,29 @@ begin Function { int iBtn }
 	if iEx == 255
 		return
 	endif
-	let rAct := BuildRef iEx 0x802
-	let rRoad := BuildRef iEx 0x803
-	let rSlain := BuildRef iEx 0x819
-	let rOath := BuildRef iEx 0x815
+	let rAct := BuildRef iEx 2050
+	let rRoad := BuildRef iEx 2051
+	let rSlain := BuildRef iEx 2073
+	let rOath := BuildRef iEx 2069
 
 	if iBtn == 0
-		let rG := BuildRef iEx 0x80F
+		let rG := BuildRef iEx 2063
 		if (GetGlobalValue rG) == 0
 			SetGlobalValue rG 1
 		endif
-		let rG := BuildRef iEx 0x810
+		let rG := BuildRef iEx 2064
 		if (GetGlobalValue rG) == 0
 			SetGlobalValue rG 1
 		endif
-		let rG := BuildRef iEx 0x811
+		let rG := BuildRef iEx 2065
 		if (GetGlobalValue rG) == 0
 			SetGlobalValue rG 1
 		endif
-		let rG := BuildRef iEx 0x812
+		let rG := BuildRef iEx 2066
 		if (GetGlobalValue rG) == 0
 			SetGlobalValue rG 1
 		endif
-		let rG := BuildRef iEx 0x813
+		let rG := BuildRef iEx 2067
 		if (GetGlobalValue rG) == 0
 			SetGlobalValue rG 1
 		endif

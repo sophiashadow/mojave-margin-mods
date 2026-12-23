@@ -60,6 +60,8 @@ def lint_mod(mod_dir: pathlib.Path) -> list[str]:
         for idx, line in enumerate(lines, 1):
             if re.search(r'\bShowMessage\s+"', line, re.IGNORECASE):
                 errors.append(f"{rel}:{idx}: ShowMessage takes a MESG FormID, not a string literal")
+            if re.search(r'\b0x[0-9a-fA-F]+\b', line):
+                errors.append(f"{rel}:{idx}: xNVSE CompileScript rejects 0x hex literals; use decimal integer")
 
         # 4. Balanced if / endif
         if_count = sum(1 for l in nonempty if re.match(r"^if\b", l, re.IGNORECASE))
