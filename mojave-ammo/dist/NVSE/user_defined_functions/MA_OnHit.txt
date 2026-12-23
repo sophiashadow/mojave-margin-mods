@@ -1,0 +1,110 @@
+begin Function { }
+	int iMa
+	int iIsPA
+	int iIsRobot
+	ref rTarget
+	ref rAttacker
+	ref rAmmo
+	ref rBody
+	float fDT
+	float fDmg
+	float fMult
+	float fDelta
+	float fCurHP
+
+	let rTarget := GetSelf
+	if rTarget == 0 || rTarget.GetDead
+		return
+	endif
+	let rAttacker := rTarget.GetHitAttacker
+	if rAttacker == 0
+		return
+	endif
+	let fDmg := rTarget.GetHitHealthDamage
+	if fDmg <= 0.5
+		return
+	endif
+
+	let iMa := GetModIndex "MojaveAmmo.esp"
+	if iMa == 255
+		return
+	endif
+	let rAmmo := rAttacker.GetCurrentAmmo
+	if rAmmo == 0
+		return
+	endif
+
+	let fDT := rTarget.GetAV DamageThreshold
+	let iIsPA := 0
+	let rBody := rTarget.GetEqObj 2
+	if rBody
+		if IsPowerArmor rBody
+			let iIsPA := 1
+		endif
+	endif
+	let iIsRobot := 0
+	if rTarget.GetIsCreature
+		if rTarget.GetIsCreatureType 4
+			let iIsRobot := 1
+		endif
+	endif
+
+	let fMult := 1.0
+	if rAmmo == (BuildRef iMa 0x80A)
+		; 5.56mm Margin Cold-Load
+		if iIsPA || fDT >= 15
+			let fMult := 1.25
+		elseif fDT < 6
+			let fMult := 0.90
+		endif
+	elseif rAmmo == (BuildRef iMa 0x80B)
+		; .308 Hunter-Killer (JSP)
+		if iIsPA
+			let fMult := 0.85
+		elseif fDT < 12 && iIsRobot == 0
+			let fMult := 1.25
+		endif
+	elseif rAmmo == (BuildRef iMa 0x80C)
+		; 12 Gauge Flechette Breacher
+		if iIsPA || fDT >= 10
+			let fMult := 1.20
+		endif
+	elseif rAmmo == (BuildRef iMa 0x80D)
+		; Energy Cell Thermal Core
+		if iIsRobot || iIsPA
+			let fMult := 1.25
+		endif
+	elseif rAmmo == (BuildRef iMa 0x80E)
+		; Microfusion Cell Arc-Pulse
+		if iIsRobot
+			let fMult := 1.35
+		elseif iIsPA
+			let fMult := 1.25
+		endif
+	elseif rAmmo == (BuildRef 0 0x1582DF) || rAmmo == (BuildRef 0 0x15830B)
+		; Vanilla Over Charge cells
+		if iIsRobot || iIsPA
+			let fMult := 1.15
+		endif
+	elseif rAmmo == (BuildRef 0 0x1582E0) || rAmmo == (BuildRef 0 0x15830C)
+		; Vanilla Max Charge cells
+		if iIsRobot || iIsPA
+			let fMult := 1.25
+		endif
+	endif
+
+	if fMult == 1.0
+		return
+	endif
+	let fDelta := fDmg * (fMult - 1.0)
+	if fDelta > 0.25
+		let fCurHP := rTarget.GetAV Health
+		if fCurHP > fDelta + 0.5
+			rTarget.DamageAV Health fDelta
+		else
+			rTarget.DamageAV Health (fCurHP - 0.1)
+		endif
+	elseif fDelta < -0.25
+		rTarget.RestoreAV Health (-fDelta)
+	endif
+end

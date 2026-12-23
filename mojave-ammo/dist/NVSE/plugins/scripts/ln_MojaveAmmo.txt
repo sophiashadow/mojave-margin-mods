@@ -1,0 +1,2 @@
+; Mojave Ammo & Ballistic Chemistry -- Grant 10x sampler pack on first load
+CallAfterSeconds 1.5 (CompileScript "MA_InitLoad.txt")

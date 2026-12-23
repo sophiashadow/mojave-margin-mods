@@ -1,0 +1,46 @@
+begin Function { }
+	int iMa
+	ref rA1
+	ref rA2
+	ref rA3
+	ref rA4
+	ref rA5
+	ref rL1
+	ref rL2
+	ref rL3
+	ref rL4
+	ref rL5
+
+	let iMa := GetModIndex "MojaveAmmo.esp"
+	if iMa == 255
+		return
+	endif
+
+	let rA1 := BuildRef iMa 0x80A
+	let rA2 := BuildRef iMa 0x80B
+	let rA3 := BuildRef iMa 0x80C
+	let rA4 := BuildRef iMa 0x80D
+	let rA5 := BuildRef iMa 0x80E
+
+	let rL1 := BuildRef 0 0x1537EA
+	let rL2 := BuildRef 0 0x1537E9
+	let rL3 := BuildRef 0 0x15367F
+	let rL4 := BuildRef 0 0x158319
+	let rL5 := BuildRef 0 0x15831A
+
+	if (IsInList rL1 rA1) == 0
+		ListAddForm rL1 rA1
+	endif
+	if (IsInList rL2 rA2) == 0
+		ListAddForm rL2 rA2
+	endif
+	if (IsInList rL3 rA3) == 0
+		ListAddForm rL3 rA3
+	endif
+	if (IsInList rL4 rA4) == 0
+		ListAddForm rL4 rA4
+	endif
+	if (IsInList rL5 rA5) == 0
+		ListAddForm rL5 rA5
+	endif
+end
