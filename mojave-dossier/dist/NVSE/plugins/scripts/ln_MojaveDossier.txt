@@ -1,0 +1,2 @@
+; Mojave Dossier & Mastery -- Event-driven OnDeath tracker (zero polling)
+SetEventHandler "OnDeath" (CompileScript "MD_OnDeath.txt")

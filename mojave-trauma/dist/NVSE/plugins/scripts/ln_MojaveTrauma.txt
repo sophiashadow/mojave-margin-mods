@@ -1,0 +1,2 @@
+; Mojave Trauma & Recovery -- Event-driven OnHit (Player only)
+SetEventHandler "OnHit" (CompileScript "MT_OnHit.txt") "first"::Player

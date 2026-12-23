@@ -1,0 +1,24 @@
+scn MTEndWind
+
+ref rWind
+ref rShock
+int iModIdx
+float fPct
+
+begin Function { }
+	let iModIdx := GetModIndex "MojaveTrauma.esp"
+	if iModIdx == 255
+		return
+	endif
+	let rWind := BuildRef iModIdx 0x801
+	let rShock := BuildRef iModIdx 0x802
+	if Player.HasSpell rWind
+		Player.RemoveSpell rWind
+	endif
+	let fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
+	if fPct < 0.65 && (Player.HasSpell rShock) == 0
+		Player.AddSpell rShock
+		ShowMessage "Adrenaline faded: Wounded Shock (-1 PER, -10 AP). Patch up."
+		CallAfterSeconds 45 (CompileScript "MT_ClearShock.txt")
+	endif
+end

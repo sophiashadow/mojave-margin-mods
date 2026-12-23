@@ -1,0 +1,15 @@
+scn MTClearShock
+
+ref rShock
+int iModIdx
+
+begin Function { }
+	let iModIdx := GetModIndex "MojaveTrauma.esp"
+	if iModIdx == 255
+		return
+	endif
+	let rShock := BuildRef iModIdx 0x802
+	if Player.HasSpell rShock
+		Player.RemoveSpell rShock
+	endif
+end
