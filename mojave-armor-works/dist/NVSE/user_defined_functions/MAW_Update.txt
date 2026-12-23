@@ -1,0 +1,67 @@
+scn MAWUpdate
+
+ref rLight
+ref rMedium
+ref rHeavy
+ref rPower
+ref rBody
+float fDT
+int iIsPA
+int iTier
+int iModIdx
+
+begin Function { }
+	let iModIdx := GetModIndex "MojaveArmorWorks.esp"
+	if iModIdx == 255
+		return
+	endif
+
+	let rLight := BuildRef iModIdx 0x801
+	let rMedium := BuildRef iModIdx 0x802
+	let rHeavy := BuildRef iModIdx 0x803
+	let rPower := BuildRef iModIdx 0x804
+
+	let fDT := Player.GetAV DamageThreshold
+	let iIsPA := 0
+	let rBody := Player.GetEqObj 2
+	if rBody
+		if IsPowerArmor rBody
+			let iIsPA := 1
+		endif
+	endif
+
+	if iIsPA == 1 || fDT >= 22
+		let iTier := 4
+	elseif fDT >= 15
+		let iTier := 3
+	elseif fDT >= 9
+		let iTier := 2
+	elseif fDT >= 3
+		let iTier := 1
+	else
+		let iTier := 0
+	endif
+
+	if iTier != 1 && Player.HasSpell rLight
+		Player.RemoveSpell rLight
+	endif
+	if iTier != 2 && Player.HasSpell rMedium
+		Player.RemoveSpell rMedium
+	endif
+	if iTier != 3 && Player.HasSpell rHeavy
+		Player.RemoveSpell rHeavy
+	endif
+	if iTier != 4 && Player.HasSpell rPower
+		Player.RemoveSpell rPower
+	endif
+
+	if iTier == 1 && (Player.HasSpell rLight) == 0
+		Player.AddSpell rLight
+	elseif iTier == 2 && (Player.HasSpell rMedium) == 0
+		Player.AddSpell rMedium
+	elseif iTier == 3 && (Player.HasSpell rHeavy) == 0
+		Player.AddSpell rHeavy
+	elseif iTier == 4 && (Player.HasSpell rPower) == 0
+		Player.AddSpell rPower
+	endif
+end

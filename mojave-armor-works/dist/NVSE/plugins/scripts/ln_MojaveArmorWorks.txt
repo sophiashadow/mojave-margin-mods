@@ -1,0 +1,11 @@
+; Mojave Armor Works -- zero ARMO edits, zero polling loops
+; Lower minimum bleedthrough damage from 20% to 5% so armor & Power Armor
+; actually stop small-caliber rounds as in lore.
+SetNumericGameSetting "fMinDamMultiplier" 0.05
+
+; Bind equip/unequip handlers (Player only)
+SetEventHandler "OnEquip" (CompileScript "MAW_OnEquipChange.txt") "first"::Player
+SetEventHandler "OnUnequip" (CompileScript "MAW_OnEquipChange.txt") "first"::Player
+
+; Apply immediately on save load
+CallAfterSeconds 0.25 (CompileScript "MAW_Update.txt")

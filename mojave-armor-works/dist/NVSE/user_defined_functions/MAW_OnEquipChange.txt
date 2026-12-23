@@ -1,0 +1,7 @@
+scn MAWOnEquipChange
+
+ref rItem
+
+begin Function { rItem }
+	CallAfterSeconds 0.05 (CompileScript "MAW_Update.txt")
+end

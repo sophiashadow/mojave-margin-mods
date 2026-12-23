@@ -1,0 +1,117 @@
+scn MBOOnHit
+
+ref rTarget
+ref rAttacker
+ref rWeapon
+ref rBody
+int iSkill
+int iIsPA
+int iIsRobot
+int iIsCreature
+float fDT
+float fHitDmg
+float fMult
+float fDelta
+float fDR
+float fCurHP
+
+begin Function { rTarget rAttacker }
+	if rTarget == 0 || rAttacker == 0
+		return
+	endif
+	if rTarget.GetDead
+		return
+	endif
+
+	let fHitDmg := rTarget.GetHitHealthDamage
+	if fHitDmg <= 0.5
+		return
+	endif
+
+	let rWeapon := rTarget.GetHitWeapon
+	let iSkill := 0
+	if rWeapon
+		let iSkill := GetWeaponSkill rWeapon
+	endif
+
+	let fDT := rTarget.GetAV DamageThreshold
+	let iIsPA := 0
+	let rBody := rTarget.GetEqObj 2
+	if rBody
+		if IsPowerArmor rBody
+			let iIsPA := 1
+		endif
+	endif
+
+	let iIsCreature := rTarget.GetIsCreature
+	let iIsRobot := 0
+	if iIsCreature
+		if rTarget.GetIsCreatureType 4
+			let iIsRobot := 1
+		endif
+	endif
+
+	; --- 1. UNIVERSAL DAMAGE-TYPE MATRIX ---
+	; FNV Skill AVs: 34=EnergyWeapons, 35=Explosives, 38=MeleeWeapons, 41=Guns, 45=Unarmed
+	let fMult := 1.0
+
+	if iSkill == 34
+		; Energy Weapons: punish Power Armor, Robots & heavy hide
+		if iIsRobot
+			let fMult := 1.30
+		elseif iIsPA
+			let fMult := 1.25
+		elseif fDT >= 12
+			let fMult := 1.15
+		endif
+	elseif iSkill == 41
+		; Ballistic Guns: shred unarmored/light flesh; weak vs Power Armor & Robots
+		if iIsRobot
+			let fMult := 0.85
+		elseif iIsPA
+			let fMult := 0.80
+		elseif fDT < 9
+			let fMult := 1.15
+		endif
+	elseif iSkill == 38 || iSkill == 45
+		; Melee & Unarmed: high reward vs light/medium, kinetic shock vs PA
+		if iIsPA
+			let fMult := 1.10
+		elseif fDT < 15 && iIsRobot == 0
+			let fMult := 1.15
+		endif
+	elseif iSkill == 35
+		; Explosives: universal anti-armor
+		if iIsPA || iIsRobot || fDT >= 15
+			let fMult := 1.25
+		endif
+	endif
+
+	; --- 2. UNIVERSAL NPC ARMOR-CLASS DR% SCALING ---
+	; Skip Player because MojaveArmorWorks.esp already applies Player DR% via Ability.
+	let fDR := 0.0
+	if rTarget != Player
+		if iIsPA == 1 || fDT >= 22
+			let fDR := 0.40
+		elseif fDT >= 15
+			let fDR := 0.25
+		elseif fDT >= 9
+			let fDR := 0.16
+		elseif fDT >= 3
+			let fDR := 0.08
+		endif
+	endif
+
+	; Combined effective multiplier delta relative to raw post-engine hit
+	let fDelta := fHitDmg * ((fMult * (1.0 - fDR)) - 1.0)
+	if fDelta > 0.25
+		let fCurHP := rTarget.GetAV Health
+		if fCurHP > fDelta + 0.5
+			rTarget.DamageAV Health fDelta
+		else
+			rTarget.DamageAV Health (fCurHP - 0.1)
+		endif
+	elseif fDelta < -0.25
+		rTarget.RestoreAV Health (-fDelta)
+	endif
+end
