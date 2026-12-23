@@ -1,22 +1,25 @@
-scn MBOOnHit
+begin Function { }
+	ref rTarget
+	ref rAttacker
+	ref rWeapon
+	ref rBody
+	int iSkill
+	int iIsPA
+	int iIsRobot
+	int iIsCreature
+	float fDT
+	float fHitDmg
+	float fMult
+	float fDelta
+	float fDR
+	float fCurHP
 
-ref rTarget
-ref rAttacker
-ref rWeapon
-ref rBody
-int iSkill
-int iIsPA
-int iIsRobot
-int iIsCreature
-float fDT
-float fHitDmg
-float fMult
-float fDelta
-float fDR
-float fCurHP
-
-begin Function { rTarget rAttacker }
-	if rTarget == 0 || rAttacker == 0
+	let rTarget := GetSelf
+	if rTarget == 0
+		return
+	endif
+	let rAttacker := rTarget.GetHitAttacker
+	if rAttacker == 0
 		return
 	endif
 	if rTarget.GetDead

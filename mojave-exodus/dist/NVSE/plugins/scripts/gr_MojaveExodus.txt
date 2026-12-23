@@ -1,0 +1,4 @@
+; EXODUS: The Mojave Unmaking -- Process-persistent JIP handlers
+SetOnUseAidItemEventHandler (CompileScript "EX_OnUseAid.txt") 1
+SetOnKeyDownEventHandler (CompileScript "EX_OnKey.txt") 1 39
+SetOnHitEventHandler (CompileScript "EX_OnHit.txt") 1

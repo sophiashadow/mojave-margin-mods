@@ -1,12 +1,10 @@
-scn MVTick
-
-ref rNight
-ref rNoon
-int iModIdx
-int iOutdoors
-float fHour
-
 begin Function { }
+	ref rNight
+	ref rNoon
+	int iModIdx
+	int iOutdoors
+	float fHour
+
 	let iModIdx := GetModIndex "MojaveVigil.esp"
 	if iModIdx == 255
 		return

@@ -1,0 +1,9 @@
+begin Function { int iKey }
+	if iKey != 39
+		return
+	endif
+	if MenuMode
+		return
+	endif
+	call (CompileScript "EX_OpenLedger.txt")
+end

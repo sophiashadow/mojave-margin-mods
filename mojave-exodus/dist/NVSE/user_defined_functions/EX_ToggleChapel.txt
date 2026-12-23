@@ -1,0 +1,30 @@
+begin Function { }
+	int iEx
+	ref rInChapel
+	ref rAnchor
+	ref rArrival
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	if Player.IsInCombat
+		MessageExAlt 3.5 "#2|The threshold refuses to open during combat."
+		return
+	endif
+
+	let rInChapel := BuildRef iEx 0x818
+	let rAnchor := BuildRef iEx 0x8EF
+	let rArrival := BuildRef iEx 0x8E0
+
+	if (GetGlobalValue rInChapel) == 0
+		rAnchor.MoveTo Player
+		SetGlobalValue rInChapel 1
+		Player.MoveTo rArrival
+		MessageExAlt 4.0 "#1|You step across into The Tolerant Chapel."
+	else
+		SetGlobalValue rInChapel 0
+		Player.MoveTo rAnchor
+		MessageExAlt 3.5 "#1|You return to the Mojave."
+	endif
+end

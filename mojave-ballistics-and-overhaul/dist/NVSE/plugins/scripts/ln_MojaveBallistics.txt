@@ -1,4 +1,0 @@
-; Mojave Ballistics & Overhaul -- Universal OnHit matrix + NPC armor DR%
-; Zero WEAP / ARMO / NPC_ record edits; zero polling loops.
-SetNumericGameSetting "fMinDamMultiplier" 0.05
-SetEventHandler "OnHit" (CompileScript "MBO_OnHit.txt")

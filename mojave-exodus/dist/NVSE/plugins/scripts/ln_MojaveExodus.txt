@@ -1,0 +1,4 @@
+; EXODUS: The Mojave Unmaking -- Save-load xNVSE handlers & init
+SetEventHandler "OnActivate" (CompileScript "EX_OnActivate.txt")
+SetEventHandler "OnDeath" (CompileScript "EX_OnDeath.txt")
+CallAfterSeconds 1.0 (CompileScript "EX_InitLoad.txt")

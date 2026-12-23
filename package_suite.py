@@ -9,7 +9,7 @@ import pathlib
 import struct
 import zipfile
 
-VERSION = "v1.1.0"
+VERSION = "v2.0.0"
 ROOT = pathlib.Path(__file__).resolve().parent
 RELEASES = ROOT / "releases"
 
@@ -22,6 +22,7 @@ MODS = [
     ("mojave-dossier", f"MojaveDossier-{VERSION}.zip"),
     ("mojave-vigil", f"MojaveVigil-{VERSION}.zip"),
     ("mojave-ordnance", f"MojaveOrdnance-{VERSION}.zip"),
+    ("mojave-exodus", f"MojaveExodus-{VERSION}.zip"),
 ]
 
 

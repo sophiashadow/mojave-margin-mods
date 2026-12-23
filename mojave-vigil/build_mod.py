@@ -92,15 +92,13 @@ def main() -> None:
     ESP_PATH.write_bytes(esp)
     print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {len(spel_recs)} records)")
 
-    mv_tick = """scn MVTick
+    mv_tick = """begin Function { }
+\tref rNight
+\tref rNoon
+\tint iModIdx
+\tint iOutdoors
+\tfloat fHour
 
-ref rNight
-ref rNoon
-int iModIdx
-int iOutdoors
-float fHour
-
-begin Function { }
 \tlet iModIdx := GetModIndex "MojaveVigil.esp"
 \tif iModIdx == 255
 \t\treturn

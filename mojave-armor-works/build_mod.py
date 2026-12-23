@@ -15,8 +15,7 @@ from __future__ import annotations
 import pathlib
 import struct
 
-HOME = pathlib.Path.home()
-MOD_DIR = HOME / "Games/fallout-nv/mo2/mods/Mojave Armor Works"
+MOD_DIR = pathlib.Path(__file__).resolve().parent / "dist"
 ESP_PATH = MOD_DIR / "MojaveArmorWorks.esp"
 SCRIPTS_DIR = MOD_DIR / "NVSE/plugins/scripts"
 UDF_DIR = MOD_DIR / "NVSE/user_defined_functions"
@@ -93,19 +92,17 @@ def main() -> None:
     print(f"Wrote {ESP_PATH} ({len(esp_bytes)} bytes, {len(spel_recs)} SPEL records)")
 
     # UDF: computes active tier from Player DT and equipped UpperBody Power Armor flag
-    udf_text = """scn MAWUpdate
+    udf_text = """begin Function { }
+\tref rLight
+\tref rMedium
+\tref rHeavy
+\tref rPower
+\tref rBody
+\tfloat fDT
+\tint iIsPA
+\tint iTier
+\tint iModIdx
 
-ref rLight
-ref rMedium
-ref rHeavy
-ref rPower
-ref rBody
-float fDT
-int iIsPA
-int iTier
-int iModIdx
-
-begin Function { }
 \tlet iModIdx := GetModIndex "MojaveArmorWorks.esp"
 \tif iModIdx == 255
 \t\treturn
@@ -164,11 +161,10 @@ end
     (UDF_DIR / "MAW_Update.txt").write_text(udf_text.replace("\n", "\r\n"), encoding="latin-1")
 
     # Event handler wrapper (deferred 0.05s so engine finishes updating DT on equip/unequip)
-    defer_text = """scn MAWOnEquipChange
-
-ref rItem
-
-begin Function { rItem }
+    defer_text = """begin Function { ref rActor, ref rItem }
+\tif rActor != Player
+\t\treturn
+\tendif
 \tCallAfterSeconds 0.05 (CompileScript "MAW_Update.txt")
 end
 """
@@ -181,9 +177,9 @@ end
 ; actually stop small-caliber rounds as in lore.
 SetNumericGameSetting "fMinDamMultiplier" 0.05
 
-; Bind equip/unequip handlers (Player only)
-SetEventHandler "OnEquip" (CompileScript "MAW_OnEquipChange.txt") "first"::Player
-SetEventHandler "OnUnequip" (CompileScript "MAW_OnEquipChange.txt") "first"::Player
+; Bind equip/unequip handlers (filtered to Player inside UDF)
+SetEventHandler "OnEquip" (CompileScript "MAW_OnEquipChange.txt")
+SetEventHandler "OnUnequip" (CompileScript "MAW_OnEquipChange.txt")
 
 ; Apply immediately on save load
 CallAfterSeconds 0.25 (CompileScript "MAW_Update.txt")

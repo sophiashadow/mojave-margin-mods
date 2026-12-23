@@ -1,0 +1,148 @@
+begin Function { int iBtn }
+	int iEx
+	ref rG
+	ref rItem
+	ref rSpel
+	ref rGnosis
+	ref rUntag
+	ref rPull
+	ref rGilt
+	ref rClock
+	ref rNamed
+
+	if iBtn == 10
+		call (CompileScript "EX_OpenLedger.txt")
+		return
+	endif
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	let rGnosis := BuildRef iEx 0x804
+	let rUntag := BuildRef iEx 0x805
+	let rPull := BuildRef iEx 0x806
+	let rGilt := BuildRef iEx 0x808
+	let rClock := BuildRef iEx 0x809
+
+	; Ophite Key (0=Work, 1=Transmute)
+	if iBtn == 0 || iBtn == 1
+		let rG := BuildRef iEx 0x80F
+		let rItem := BuildRef iEx 0x825
+		if (Player.GetItemCount rItem) == 0
+			MessageExAlt 3.5 "#3|Claim The Ophite Key from the Chapel Reliquary first."
+			return
+		endif
+		if iBtn == 0 && (GetGlobalValue rG) == 1
+			SetGlobalValue rG 0
+			Player.AddSpell (BuildRef iEx 0x830)
+			CallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt")
+			MessageExAlt 4.5 "#1|Worked Ophite Key: +20 Science, +20 Sneak, +2 PER (120s)."
+		elseif iBtn == 1 && (GetGlobalValue rG) >= 0
+			SetGlobalValue rG -1
+			Player.RemoveItem rItem 1 1
+			Player.AddSpell (BuildRef iEx 0x833)
+			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
+			SetGlobalValue rUntag ((GetGlobalValue rUntag) + 2)
+			MessageExAlt 4.5 "#4|Transmuted Ophite Key: Permanent +8 Science/Sneak, Gnosis +1, Untaggable +2."
+		endif
+	; Broken Halo (2=Work, 3=Transmute)
+	elseif iBtn == 2 || iBtn == 3
+		let rG := BuildRef iEx 0x810
+		let rItem := BuildRef iEx 0x826
+		if (Player.GetItemCount rItem) == 0
+			MessageExAlt 3.5 "#3|Claim The Broken Halo from the Chapel Reliquary first."
+			return
+		endif
+		if iBtn == 2 && (GetGlobalValue rG) == 1
+			SetGlobalValue rG 0
+			SetGlobalValue rPull ((GetGlobalValue rPull) + 1)
+			if (GetGlobalValue rClock) >= 2
+				SetGlobalValue rClock ((GetGlobalValue rClock) - 2)
+			else
+				SetGlobalValue rClock 0
+			endif
+			MessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. The Pull +1."
+		elseif iBtn == 3 && (GetGlobalValue rG) >= 0
+			SetGlobalValue rG -1
+			Player.RemoveItem rItem 1 1
+			Player.AddSpell (BuildRef iEx 0x834)
+			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
+			if (GetGlobalValue rPull) >= 2
+				SetGlobalValue rPull ((GetGlobalValue rPull) - 2)
+			else
+				SetGlobalValue rPull 0
+			endif
+			MessageExAlt 4.5 "#4|Transmuted Broken Halo: +15 Rad/Fire Resist, Gnosis +1, The Pull -2."
+		endif
+	; Severed Crown (4=Work, 5=Transmute)
+	elseif iBtn == 4 || iBtn == 5
+		let rG := BuildRef iEx 0x811
+		let rItem := BuildRef iEx 0x827
+		if (Player.GetItemCount rItem) == 0
+			MessageExAlt 3.5 "#3|Claim The Severed Crown from the Chapel Reliquary first."
+			return
+		endif
+		if iBtn == 4 && (GetGlobalValue rG) == 1
+			SetGlobalValue rG 0
+			SetGlobalValue rPull ((GetGlobalValue rPull) + 2)
+			Player.AddSpell (BuildRef iEx 0x831)
+			CallAfterSeconds 45 (CompileScript "EX_ClearBuff.txt")
+			MessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
+		elseif iBtn == 5 && (GetGlobalValue rG) >= 0
+			SetGlobalValue rG -1
+			Player.RemoveItem rItem 1 1
+			Player.AddSpell (BuildRef iEx 0x835)
+			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
+			if (GetGlobalValue rPull) >= 1
+				SetGlobalValue rPull ((GetGlobalValue rPull) - 1)
+			endif
+			MessageExAlt 4.5 "#4|Transmuted Severed Crown: +5%% Crit, +15 AP, Gnosis +1, The Pull -1."
+		endif
+	; Ward-Keeper's Lamp (6=Work, 7=Transmute)
+	elseif iBtn == 6 || iBtn == 7
+		let rG := BuildRef iEx 0x812
+		let rItem := BuildRef iEx 0x828
+		if (Player.GetItemCount rItem) == 0
+			MessageExAlt 3.5 "#3|Claim The Ward-Keeper's Lamp from the Chapel Reliquary first."
+			return
+		endif
+		if iBtn == 6 && (GetGlobalValue rG) == 1
+			SetGlobalValue rG 0
+			Player.AddSpell (BuildRef iEx 0x832)
+			CallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt")
+			MessageExAlt 4.5 "#1|Worked Ward-Keeper's Lamp: +2 PER, +15 Medicine (120s)."
+		elseif iBtn == 7 && (GetGlobalValue rG) >= 0
+			SetGlobalValue rG -1
+			Player.RemoveItem rItem 1 1
+			Player.AddSpell (BuildRef iEx 0x836)
+			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
+			let rNamed := BuildRef iEx 0x807
+			if (GetGlobalValue rNamed) < 3
+				SetGlobalValue rNamed ((GetGlobalValue rNamed) + 1)
+			endif
+			MessageExAlt 4.5 "#4|Transmuted Lamp: +15 Max HP, +3 DT, Gnosis +1, Witness secured."
+		endif
+	; Almoner's Purse (8=Work, 9=Transmute)
+	elseif iBtn == 8 || iBtn == 9
+		let rG := BuildRef iEx 0x813
+		let rItem := BuildRef iEx 0x829
+		if (Player.GetItemCount rItem) == 0
+			MessageExAlt 3.5 "#3|Claim The Almoner's Purse from the Chapel Reliquary first."
+			return
+		endif
+		if iBtn == 8 && (GetGlobalValue rG) == 1
+			SetGlobalValue rG 0
+			Player.AddItem (BuildRef 0 0xF) 300 0
+			SetGlobalValue rGilt ((GetGlobalValue rGilt) + 3)
+			MessageExAlt 4.5 "#1|Worked Almoner's Purse: +300 Caps. Gilt owed +3."
+		elseif iBtn == 9 && (GetGlobalValue rG) >= 0
+			SetGlobalValue rG -1
+			Player.RemoveItem rItem 1 1
+			Player.AddSpell (BuildRef iEx 0x837)
+			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
+			SetGlobalValue rGilt 0
+			MessageExAlt 4.5 "#4|Transmuted Purse: +10 Barter/Speech, Gnosis +1, all Gilt cleared."
+		endif
+	endif
+end

@@ -3,9 +3,9 @@
 ; actually stop small-caliber rounds as in lore.
 SetNumericGameSetting "fMinDamMultiplier" 0.05
 
-; Bind equip/unequip handlers (Player only)
-SetEventHandler "OnEquip" (CompileScript "MAW_OnEquipChange.txt") "first"::Player
-SetEventHandler "OnUnequip" (CompileScript "MAW_OnEquipChange.txt") "first"::Player
+; Bind equip/unequip handlers (filtered to Player inside UDF)
+SetEventHandler "OnEquip" (CompileScript "MAW_OnEquipChange.txt")
+SetEventHandler "OnUnequip" (CompileScript "MAW_OnEquipChange.txt")
 
 ; Apply immediately on save load
 CallAfterSeconds 0.25 (CompileScript "MAW_Update.txt")

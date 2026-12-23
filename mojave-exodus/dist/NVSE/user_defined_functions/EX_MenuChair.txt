@@ -1,0 +1,73 @@
+begin Function { int iBtn }
+	int iEx
+	ref rAct
+	float fAct
+	float fGnosis
+	float fUntag
+	float fPull
+	float fNamed
+	float fChains
+
+	if iBtn == 6
+		return
+	endif
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+
+	let rAct := BuildRef iEx 0x802
+	let fAct := GetGlobalValue rAct
+	let fGnosis := GetGlobalValue (BuildRef iEx 0x804)
+	let fUntag := GetGlobalValue (BuildRef iEx 0x805)
+	let fPull := GetGlobalValue (BuildRef iEx 0x806)
+	let fNamed := GetGlobalValue (BuildRef iEx 0x807)
+	let fChains := GetGlobalValue (BuildRef iEx 0x80A)
+
+	if iBtn == 4 && fNamed >= 3
+		SetGlobalValue rAct 4
+		Player.AddSpell (BuildRef iEx 0x846)
+		Player.AddItem (BuildRef iEx 0x867) 1 0
+		MessageExAlt 6.0 "#4|Way Out Sealed: Ordinary Time."
+		return
+	endif
+
+	if fAct < 3
+		MessageExAlt 4.0 "#3|The Chair waits for Act III: Temperance (or 3 Named freed for Ordinary Time)."
+		return
+	endif
+
+	if iBtn == 0 && fGnosis >= 5 && fPull <= 1 && fNamed >= 1
+		SetGlobalValue rAct 4
+		Player.AddSpell (BuildRef iEx 0x842)
+		Player.AddItem (BuildRef iEx 0x863) 1 0
+		MessageExAlt 6.0 "#4|Way Out Sealed: The Return. The Chair stays empty."
+	elseif iBtn == 1 && fNamed >= 2 && fPull <= 3
+		SetGlobalValue rAct 4
+		Player.AddSpell (BuildRef iEx 0x843)
+		Player.AddItem (BuildRef iEx 0x864) 1 0
+		MessageExAlt 6.0 "#4|Way Out Sealed: The Open Gate."
+	elseif iBtn == 2 && fUntag >= 3
+		SetGlobalValue rAct 4
+		Player.AddSpell (BuildRef iEx 0x844)
+		Player.AddItem (BuildRef iEx 0x865) 1 0
+		MessageExAlt 6.0 "#4|Way Out Sealed: A Door They Can't Close."
+	elseif iBtn == 3 && fChains >= 2 && fPull <= 2
+		SetGlobalValue rAct 4
+		Player.AddSpell (BuildRef iEx 0x845)
+		Player.AddItem (BuildRef iEx 0x866) 1 0
+		MessageExAlt 6.0 "#4|Way Out Sealed: The Sun Flickers."
+	elseif iBtn == 4
+		SetGlobalValue rAct 4
+		Player.AddSpell (BuildRef iEx 0x846)
+		Player.AddItem (BuildRef iEx 0x867) 1 0
+		MessageExAlt 6.0 "#4|Way Out Sealed: Ordinary Time."
+	elseif iBtn == 5
+		SetGlobalValue rAct 4
+		Player.AddSpell (BuildRef iEx 0x847)
+		Player.AddItem (BuildRef iEx 0x868) 1 0
+		MessageExAlt 6.0 "#2|By Decree: You won. That is the problem."
+	else
+		MessageExAlt 4.0 "#3|That Way Out's requirements are not yet met."
+	endif
+end

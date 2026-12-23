@@ -1,0 +1,42 @@
+begin Function { }
+	int iEx
+	int iUm
+	ref rInit
+	ref rLedger
+	ref rLantern
+	ref rRubric
+	ref rEdge
+	ref rBioGlob
+	float fKills
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+
+	let rInit := BuildRef iEx 0x801
+	if (GetGlobalValue rInit) == 0
+		SetGlobalValue rInit 1
+		let rLedger := BuildRef iEx 0x820
+		let rLantern := BuildRef iEx 0x821
+		let rRubric := BuildRef iEx 0x860
+		Player.AddItem rLedger 1 1
+		Player.AddItem rLantern 1 1
+		Player.AddItem rRubric 1 1
+		MessageExAlt 5.5 "#4|EXODUS awakened: Press [;] or use The Poisoner's Ledger."
+	endif
+
+	let iUm := GetModIndex "UnwrittenMarginFNV.esp"
+	if iUm != 255
+		let rEdge := BuildRef iUm 0x814
+		let rBioGlob := BuildRef iEx 0x817
+		let fKills := GetGlobalValue rBioGlob
+		if fKills >= 30
+			SetNameEx "Unwritten Edge (Witness)" rEdge
+		elseif fKills >= 15
+			SetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
+		elseif fKills >= 5
+			SetNameEx "Unwritten Edge (Blooded)" rEdge
+		endif
+	endif
+end

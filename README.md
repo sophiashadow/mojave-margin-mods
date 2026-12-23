@@ -1,6 +1,6 @@
 # Mojave Margin Mods — Fallout: New Vegas Suite
 
-Eight lightweight, script-minimal, pure-binary **Fallout: New Vegas** mods generated directly in Python from `FalloutNV.esm` templates — **zero `WEAP` / `ARMO` / `NPC_` record edits**, zero heavy textures, zero compatibility-patch headaches.
+Nine lightweight, script-minimal, pure-binary **Fallout: New Vegas** mods generated directly in Python from `FalloutNV.esm` templates — **zero `WEAP` / `ARMO` / `NPC_` / `WRLD` record edits**, zero heavy textures, zero compatibility-patch headaches.
 
 Built to run cleanly alongside **xNVSE**, **JIP LN NVSE**, **JohnnyGuitar NVSE**, **ShowOff xNVSE**, **JSawyer Ultimate**, **BLEEDNV**, **S6S Perks**, **The Living Desert**, **Uncut Wasteland**, **JAM**, **B42 Inspect**, and **New Vegas Bounties I–III** (including on Linux/Proton + AMD iGPUs).
 
@@ -16,14 +16,15 @@ Built to run cleanly alongside **xNVSE**, **JIP LN NVSE**, **JohnnyGuitar NVSE**
 | **[Mojave Dossier & Mastery](mojave-dossier/README.md)** | `MojaveDossier.esp` | Persistent `GLOB` kill counters (`OnDeath`, zero polling) unlocking 3 earned mastery Abilities: *Scrapper's Eye* (`15` Robots), *Tin-Can Opener* (`5` Power Armor), and *Desert Coroner* (`25` Humanoids). |
 | **[Mojave Vigil](mojave-vigil/README.md)** | `MojaveVigil.esp` | Outdoor **FALSE LIGHT** day/night rhythm: *Night Watch* (`20:00–05:00`, `+10 Sneak`, `+1 PER`, `+5% Crit`) and *Noon Glare* (`10:00–16:00`, `+10 Energy`, `-1 PER`). Clears indoors. |
 | **[Mojave Ordnance & Salvage](mojave-ordnance/README.md)** | `MojaveOrdnance.esp` | Workbench recipes turning Mojave salvage into Energy Cells, Microfusion Cells, and Field Dynamite — zero `WEAP`/`AMMO` edits. |
+| **[EXODUS: The Mojave Unmaking](mojave-exodus/README.md)** | `MojaveExodus.esp` | **Flagship expansion:** custom *Tolerant Chapel* sanctuary cell, interactive *Poisoner's Ledger* (`[;]` hotkey), 5 Work/Transmute Relics, 3 Voluntary Conducts, Burn Oath & Auditor-Hunter, *History-Not-Icon* adaptive Adversaries across 3 Acts, Living Weapon Biography (`SetNameEx`), and 6 canonical *Ways Out* at *The Empty Chair*. |
 
 ## Requirements
 - **Fallout: New Vegas Ultimate Edition** (`FalloutNV.esm`)
-- **xNVSE** + **JIP LN NVSE** (required for `Armor Works`, `Ballistics`, `Trauma`, `Dossier`, and `Vigil` scripts)
+- **xNVSE** + **JIP LN NVSE** (required for `Armor Works`, `Ballistics`, `Trauma`, `Dossier`, `Vigil`, and `Exodus` scripts)
 - **Mod Organizer 2** (recommended)
 
 ## Installation
-Download the MO2-ready `.zip` archives (or the All-in-One `Mojave-Margin-Suite-v1.1.0.zip`) from [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/latest), install in Mod Organizer 2, and load in order after `YUP`, `JSawyer Ultimate`, `BLEEDNV`, and `Atmospheric Lighting Tweaks`:
+Download the MO2-ready `.zip` archives (or the All-in-One `Mojave-Margin-Suite-v2.0.0.zip`) from [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/latest), install in Mod Organizer 2, and load in order after `YUP`, `JSawyer Ultimate`, `BLEEDNV`, and `Atmospheric Lighting Tweaks`:
 1. `UnwrittenMarginFNV.esp`
 2. `MojaveFieldcraft.esp`
 3. `MojaveArmorWorks.esp`
@@ -32,8 +33,9 @@ Download the MO2-ready `.zip` archives (or the All-in-One `Mojave-Margin-Suite-v
 6. `MojaveDossier.esp`
 7. `MojaveVigil.esp`
 8. `MojaveOrdnance.esp`
+9. `MojaveExodus.esp`
 
-## Rebuilding & Packaging
+## Rebuilding, Linting & Packaging
 ```bash
 python3 unwritten-margin/build_mod.py && python3 unwritten-margin/verify_mod.py
 python3 mojave-fieldcraft/build_mod.py
@@ -43,6 +45,8 @@ python3 mojave-trauma/build_mod.py
 python3 mojave-dossier/build_mod.py
 python3 mojave-vigil/build_mod.py
 python3 mojave-ordnance/build_mod.py
+python3 mojave-exodus/build_mod.py && python3 mojave-exodus/verify_mod.py
+python3 tools/lint_nvse.py
 python3 package_suite.py
 ```
 

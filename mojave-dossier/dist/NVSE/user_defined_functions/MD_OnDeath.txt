@@ -1,14 +1,10 @@
-scn MDOnDeath
+begin Function { ref rDead, ref rKiller }
+	ref rBody
+	ref rGlob
+	ref rPerk
+	int iModIdx
+	float fVal
 
-ref rDead
-ref rKiller
-ref rBody
-ref rGlob
-ref rPerk
-int iModIdx
-float fVal
-
-begin Function { rDead rKiller }
 	if rKiller != Player
 		return
 	endif
@@ -30,7 +26,7 @@ begin Function { rDead rKiller }
 			SetGlobalValue rGlob fVal
 			if fVal >= 15 && (Player.HasSpell rPerk) == 0
 				Player.AddSpell rPerk
-				ShowMessage "Dossier Unlocked: Scrapper's Eye (+1 PER, +5 Energy, +5 Science)"
+				MessageExAlt 4.5 "#4|Dossier Unlocked: Scrapper's Eye (+1 PER, +5 Energy, +5 Science)"
 			endif
 		endif
 		return
@@ -46,7 +42,7 @@ begin Function { rDead rKiller }
 			SetGlobalValue rGlob fVal
 			if fVal >= 5 && (Player.HasSpell rPerk) == 0
 				Player.AddSpell rPerk
-				ShowMessage "Dossier Unlocked: Tin-Can Opener (+1 STR, +5 Melee, +5 Explosives)"
+				MessageExAlt 4.5 "#4|Dossier Unlocked: Tin-Can Opener (+1 STR, +5 Melee, +5 Explosives)"
 			endif
 		endif
 	endif
@@ -58,6 +54,6 @@ begin Function { rDead rKiller }
 	SetGlobalValue rGlob fVal
 	if fVal >= 25 && (Player.HasSpell rPerk) == 0
 		Player.AddSpell rPerk
-		ShowMessage "Dossier Unlocked: Desert Coroner (+5 Medicine, +10 Max HP)"
+		MessageExAlt 4.5 "#4|Dossier Unlocked: Desert Coroner (+5 Medicine, +10 Max HP)"
 	endif
 end

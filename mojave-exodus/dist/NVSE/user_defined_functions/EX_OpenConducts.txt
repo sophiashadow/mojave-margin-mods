@@ -1,0 +1,3 @@
+begin Function { }
+	MessageBoxExAlt (CompileScript "EX_MenuConducts.txt") "^Voluntary Conducts^Swear one oath for discipline and power. Breaking it strips the boon.|Vow of the Blade (No Guns/Energy/Explosives)|Vow of Fasting (No Aid during combat)|Vow of the Bare Face (No Torso Armor)|Clear Active Conduct|Back"
+end

@@ -1,9 +1,7 @@
-scn MTClearShock
-
-ref rShock
-int iModIdx
-
 begin Function { }
+	ref rShock
+	int iModIdx
+
 	let iModIdx := GetModIndex "MojaveTrauma.esp"
 	if iModIdx == 255
 		return

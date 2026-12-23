@@ -1,0 +1,25 @@
+begin Function { }
+	int iEx
+	ref rSpel
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	let rSpel := BuildRef iEx 0x83B
+	if Player.HasSpell rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iEx 0x830
+	if Player.HasSpell rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iEx 0x831
+	if Player.HasSpell rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iEx 0x832
+	if Player.HasSpell rSpel
+		Player.RemoveSpell rSpel
+	endif
+end

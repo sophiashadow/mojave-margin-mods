@@ -1,0 +1,47 @@
+begin Function { int iBtn }
+	int iEx
+	ref rCond
+	ref rS1
+	ref rS2
+	ref rS3
+
+	if iBtn == 4
+		call (CompileScript "EX_OpenLedger.txt")
+		return
+	endif
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+
+	let rCond := BuildRef iEx 0x814
+	let rS1 := BuildRef iEx 0x838
+	let rS2 := BuildRef iEx 0x839
+	let rS3 := BuildRef iEx 0x83A
+	if Player.HasSpell rS1
+		Player.RemoveSpell rS1
+	endif
+	if Player.HasSpell rS2
+		Player.RemoveSpell rS2
+	endif
+	if Player.HasSpell rS3
+		Player.RemoveSpell rS3
+	endif
+
+	if iBtn == 0
+		SetGlobalValue rCond 1
+		Player.AddSpell rS1
+		MessageExAlt 4.0 "#4|Conduct Sworn: Vow of the Blade (+20%% Melee, +15%% Unarmed, +8%% Crit)"
+	elseif iBtn == 1
+		SetGlobalValue rCond 2
+		Player.AddSpell rS2
+		MessageExAlt 4.0 "#4|Conduct Sworn: Vow of Fasting (+20 Max HP, +20 AP)"
+	elseif iBtn == 2
+		SetGlobalValue rCond 3
+		Player.AddSpell rS3
+		MessageExAlt 4.0 "#4|Conduct Sworn: Vow of the Bare Face (+15 Speech, +12 Sneak, +15 AP)"
+	else
+		SetGlobalValue rCond 0
+		MessageExAlt 3.0 "#1|Active Conduct cleared."
+	endif
+end

@@ -1,0 +1,27 @@
+begin Function { }
+	int iEx
+	float fAct
+	float fGnosis
+	float fUntag
+	float fPull
+	float fNamed
+	float fClock
+	float fGilt
+	float fEdge
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+
+	let fAct := GetGlobalValue (BuildRef iEx 0x802)
+	let fGnosis := GetGlobalValue (BuildRef iEx 0x804)
+	let fUntag := GetGlobalValue (BuildRef iEx 0x805)
+	let fPull := GetGlobalValue (BuildRef iEx 0x806)
+	let fNamed := GetGlobalValue (BuildRef iEx 0x807)
+	let fGilt := GetGlobalValue (BuildRef iEx 0x808)
+	let fClock := GetGlobalValue (BuildRef iEx 0x809)
+	let fEdge := GetGlobalValue (BuildRef iEx 0x817)
+
+	MessageBoxExAlt (CompileScript "EX_MenuMain.txt") "^The Poisoner's Ledger^Act %g | Gnosis %g | Untaggable %g%rThe Pull %g/6 | Named %g/3 | Clock %g/8%rGilt %g | Blade Bio %g kills|Relics (Work/Transmute)|Voluntary Conducts|Invoke Burn Oath (<=35%% HP)|Confront Adversary (Outdoors)|Chapel Prepare / Advance Act|Enter/Leave Tolerant Chapel|Close" fAct fGnosis fUntag fPull fNamed fClock fGilt fEdge
+end

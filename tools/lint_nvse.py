@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""
+Automated NVSE Script Linter for Mojave-Margin-Mods.
+
+Checks every .txt script across all mods in the repository:
+  1. Zero `scn ` declarations in any user_defined_functions/*.txt file.
+  2. Every user_defined_functions/*.txt starts with `begin Function` and ends with `end`.
+  3. Zero `ShowMessage "` string-literal calls anywhere.
+  4. Balanced `if` / `endif` counts in every .txt file.
+  5. Every `CompileScript "Foo.txt"` target exists in that mod's user_defined_functions/.
+  6. Strict Latin-1 encoding with CRLF (\\r\\n) line endings.
+"""
+from __future__ import annotations
+
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def strip_comment(line: str) -> str:
+    in_str = False
+    for i, ch in enumerate(line):
+        if ch == '"':
+            in_str = not in_str
+        elif ch == ";" and not in_str:
+            return line[:i]
+    return line
+
+
+def lint_mod(mod_dir: pathlib.Path) -> list[str]:
+    errors: list[str] = []
+    nvse_dir = mod_dir / "dist/NVSE"
+    if not nvse_dir.is_dir():
+        return errors
+    udf_dir = nvse_dir / "user_defined_functions"
+    scripts_dir = nvse_dir / "plugins/scripts"
+
+    all_txt = sorted(nvse_dir.rglob("*.txt"))
+    for path in all_txt:
+        raw = path.read_bytes()
+        rel = path.relative_to(ROOT)
+
+        # 6. Encoding + CRLF check
+        try:
+            text = raw.decode("latin-1")
+        except UnicodeDecodeError as exc:
+            errors.append(f"{rel}: Latin-1 decode failed: {exc}")
+            continue
+        if "\n" in text:
+            non_crlf = len(re.findall(r"(?<!\r)\n", text))
+            if non_crlf > 0:
+                errors.append(f"{rel}: found {non_crlf} LF-only line endings (expected CRLF)")
+
+        lines = [strip_comment(l).strip() for l in text.splitlines()]
+        nonempty = [l for l in lines if l]
+
+        # 3. No ShowMessage "..." string literals
+        for idx, line in enumerate(lines, 1):
+            if re.search(r'\bShowMessage\s+"', line, re.IGNORECASE):
+                errors.append(f"{rel}:{idx}: ShowMessage takes a MESG FormID, not a string literal")
+
+        # 4. Balanced if / endif
+        if_count = sum(1 for l in nonempty if re.match(r"^if\b", l, re.IGNORECASE))
+        endif_count = sum(1 for l in nonempty if re.match(r"^endif\b", l, re.IGNORECASE))
+        if if_count != endif_count:
+            errors.append(f"{rel}: unbalanced if/endif ({if_count} if vs {endif_count} endif)")
+
+        # 5. CompileScript targets exist
+        for idx, line in enumerate(lines, 1):
+            for m in re.finditer(r'CompileScript\s+"([^"]+)"', line, re.IGNORECASE):
+                target = m.group(1)
+                if not (udf_dir / target).is_file():
+                    errors.append(f"{rel}:{idx}: CompileScript target missing: {target}")
+
+        # 1 & 2. UDF-specific rules
+        if udf_dir in path.parents:
+            for idx, line in enumerate(lines, 1):
+                if re.match(r"^scn\b", line, re.IGNORECASE):
+                    errors.append(f"{rel}:{idx}: CompileScript UDF must NOT contain 'scn'")
+            if not nonempty:
+                errors.append(f"{rel}: empty UDF file")
+            else:
+                if not re.match(r"^begin\s+Function\s*\{", nonempty[0], re.IGNORECASE):
+                    errors.append(f"{rel}: UDF must start with 'begin Function {{', got: {nonempty[0]!r}")
+                if not re.match(r"^end$", nonempty[-1], re.IGNORECASE):
+                    errors.append(f"{rel}: UDF must end with 'end', got: {nonempty[-1]!r}")
+
+        # Sanity: no stray `gr_` + `ln_` duplicate warnings for SetOnHitEventHandler
+        if scripts_dir in path.parents and path.name.lower().startswith("ln_"):
+            for idx, line in enumerate(lines, 1):
+                if re.search(r"\bSetOnHitEventHandler\b", line, re.IGNORECASE):
+                    errors.append(f"{rel}:{idx}: SetOnHitEventHandler persists across loads; register in gr_*.txt")
+
+    return errors
+
+
+def main() -> int:
+    total_files = 0
+    all_errors: list[str] = []
+    for mod_dir in sorted(ROOT.iterdir()):
+        if not mod_dir.is_dir() or mod_dir.name.startswith("."):
+            continue
+        nvse_dir = mod_dir / "dist/NVSE"
+        if nvse_dir.is_dir():
+            total_files += len(list(nvse_dir.rglob("*.txt")))
+            all_errors.extend(lint_mod(mod_dir))
+
+    if all_errors:
+        print(f"LINT FAILED ({len(all_errors)} errors across {total_files} NVSE scripts):")
+        for e in all_errors:
+            print("  -", e)
+        return 1
+    print(f"LINT PASSED: {total_files} NVSE scripts checked, 0 errors.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

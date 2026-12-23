@@ -1,0 +1,27 @@
+begin Function { }
+	int iEx
+	float fAct
+	float fGnosis
+	float fUntag
+	float fPull
+	float fNamed
+	float fChains
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	let fAct := GetGlobalValue (BuildRef iEx 0x802)
+	if fAct == 4
+		MessageExAlt 4.0 "#1|Your Way Out is already sealed. The Chair remains silent."
+		return
+	endif
+
+	let fGnosis := GetGlobalValue (BuildRef iEx 0x804)
+	let fUntag := GetGlobalValue (BuildRef iEx 0x805)
+	let fPull := GetGlobalValue (BuildRef iEx 0x806)
+	let fNamed := GetGlobalValue (BuildRef iEx 0x807)
+	let fChains := GetGlobalValue (BuildRef iEx 0x80A)
+
+	MessageBoxExAlt (CompileScript "EX_MenuChair.txt") "^The Empty Chair^Act %g | Gnosis %g | Untaggable %g | Pull %g | Named %g | Chains Cut %g%rIn Act III, choose how the Unmaking ends.|The Return (Gnosis>=5, Pull<=1, Named>=1)|The Open Gate (Named>=2, Pull<=3)|A Door They Can't Close (Untaggable>=3)|The Sun Flickers (Chains>=2, Pull<=2)|Ordinary Time (Named>=3 or early quiet exit)|By Decree: Sit in the Chair (Always open)|Step Back" fAct fGnosis fUntag fPull fNamed fChains
+end

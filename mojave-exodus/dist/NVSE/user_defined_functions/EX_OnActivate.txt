@@ -1,0 +1,26 @@
+begin Function { ref rObj, ref rActor }
+	int iEx
+	ref rExit
+	ref rLectern
+	ref rChair
+
+	if rActor != Player
+		return
+	endif
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+
+	let rExit := BuildRef iEx 0x8E1
+	let rLectern := BuildRef iEx 0x8E2
+	let rChair := BuildRef iEx 0x8E3
+
+	if rObj == rExit
+		call (CompileScript "EX_ToggleChapel.txt")
+	elseif rObj == rLectern
+		call (CompileScript "EX_OpenLedger.txt")
+	elseif rObj == rChair
+		call (CompileScript "EX_OpenChair.txt")
+	endif
+end

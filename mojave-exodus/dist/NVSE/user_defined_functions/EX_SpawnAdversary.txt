@@ -1,0 +1,94 @@
+begin Function { int iForceAuditor }
+	int iEx
+	ref rAct
+	ref rRoad
+	ref rClock
+	ref rUntag
+	ref rEnemy
+	ref rRef
+	ref rH1
+	ref rH2
+	ref rH3
+	ref rHB
+	ref rCnt
+	float fAng
+	float fX
+	float fY
+	float fZ
+	float fN
+	float fE
+	float fL
+	float fTot
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	if Player.IsInInterior
+		MessageExAlt 4.0 "#3|Step outdoors into the Mojave to confront the Adversary."
+		return
+	endif
+
+	let rAct := BuildRef iEx 0x802
+	let rRoad := BuildRef iEx 0x803
+	let rClock := BuildRef iEx 0x809
+	let rUntag := BuildRef iEx 0x805
+
+	if iForceAuditor == 1
+		let rEnemy := BuildRef iEx 0x871
+	elseif (GetGlobalValue rAct) == 1
+		let rEnemy := BuildRef iEx 0x870
+	elseif (GetGlobalValue rRoad) == 1
+		let rEnemy := BuildRef iEx 0x872
+	elseif (GetGlobalValue rRoad) == 2
+		let rEnemy := BuildRef iEx 0x871
+	else
+		let rEnemy := BuildRef iEx 0x873
+	endif
+
+	; History, Not Icon check
+	let rH1 := BuildRef iEx 0x80B
+	let rH2 := BuildRef iEx 0x80C
+	let rH3 := BuildRef iEx 0x80D
+	let rHB := BuildRef iEx 0x80E
+	let fN := GetGlobalValue rH1
+	let fE := GetGlobalValue rH2
+	let fL := GetGlobalValue rH3
+	let fTot := fN + fE + fL + (GetGlobalValue rHB)
+	if fTot >= 5
+		if fN > (fTot * 0.60)
+			let rCnt := BuildRef iEx 0x83C
+			Player.AddSpell rCnt
+			MessageExAlt 5.0 "#2|They read your Veil: Mask of Nyx countered for 60s."
+			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
+		elseif fE > (fTot * 0.60)
+			let rCnt := BuildRef iEx 0x83D
+			Player.AddSpell rCnt
+			MessageExAlt 5.0 "#2|They measured your Blade: Mask of Eris countered for 60s."
+			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
+		elseif fL > (fTot * 0.60)
+			let rCnt := BuildRef iEx 0x83E
+			Player.AddSpell rCnt
+			MessageExAlt 5.0 "#2|They shielded against your Eye: Mask of Lilith countered for 60s."
+			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
+		else
+			SetGlobalValue rUntag ((GetGlobalValue rUntag) + 1)
+			if (GetGlobalValue rClock) > 0
+				SetGlobalValue rClock ((GetGlobalValue rClock) - 1)
+			endif
+			MessageExAlt 4.5 "#4|Unclassifiable! They could not read you. Untaggable +1, Clock -1."
+		endif
+	endif
+
+	; Spawn 950 units ahead of player using Sin/Cos of Z angle
+	let fAng := Player.GetAngle Z
+	let fX := (Player.GetPos X) + (950.0 * (Sin fAng))
+	let fY := (Player.GetPos Y) + (950.0 * (Cos fAng))
+	let fZ := (Player.GetPos Z) + 32.0
+
+	let rRef := Player.PlaceAtMe rEnemy 1
+	rRef.SetPos X fX
+	rRef.SetPos Y fY
+	rRef.SetPos Z fZ
+	rRef.StartCombat Player
+end

@@ -1,0 +1,66 @@
+begin Function { int iBtn }
+	int iEx
+	ref rAct
+	ref rRoad
+	ref rSlain
+	ref rOath
+	ref rG
+
+	if iBtn == 5
+		call (CompileScript "EX_OpenLedger.txt")
+		return
+	endif
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	let rAct := BuildRef iEx 0x802
+	let rRoad := BuildRef iEx 0x803
+	let rSlain := BuildRef iEx 0x819
+	let rOath := BuildRef iEx 0x815
+
+	if iBtn == 0
+		let rG := BuildRef iEx 0x80F
+		if (GetGlobalValue rG) == 0
+			SetGlobalValue rG 1
+		endif
+		let rG := BuildRef iEx 0x810
+		if (GetGlobalValue rG) == 0
+			SetGlobalValue rG 1
+		endif
+		let rG := BuildRef iEx 0x811
+		if (GetGlobalValue rG) == 0
+			SetGlobalValue rG 1
+		endif
+		let rG := BuildRef iEx 0x812
+		if (GetGlobalValue rG) == 0
+			SetGlobalValue rG 1
+		endif
+		let rG := BuildRef iEx 0x813
+		if (GetGlobalValue rG) == 0
+			SetGlobalValue rG 1
+		endif
+		call (CompileScript "EX_ClearCounters.txt")
+		Player.RestoreAV Health 999
+		MessageExAlt 4.0 "#4|Chapel Prepare complete: Spent Relics recharged, counters cleared."
+	elseif iBtn == 1 || iBtn == 2 || iBtn == 3
+		if (GetGlobalValue rAct) != 1 || (GetGlobalValue rSlain) == 0
+			MessageExAlt 4.0 "#3|Break the Act I Inquisition Cataloguer first."
+			return
+		endif
+		SetGlobalValue rAct 2
+		SetGlobalValue rRoad iBtn
+		SetGlobalValue rSlain 0
+		SetGlobalValue rOath 0
+		MessageExAlt 4.5 "#4|Act II: Death begun. Confront your Road's Adversary outdoors."
+	elseif iBtn == 4
+		if (GetGlobalValue rAct) != 2 || (GetGlobalValue rSlain) == 0
+			MessageExAlt 4.0 "#3|Break your Act II Adversary first."
+			return
+		endif
+		SetGlobalValue rAct 3
+		SetGlobalValue rSlain 0
+		SetGlobalValue rOath 0
+		MessageExAlt 5.0 "#4|Act III: Temperance. The Empty Chair awaits your Way Out."
+	endif
+end

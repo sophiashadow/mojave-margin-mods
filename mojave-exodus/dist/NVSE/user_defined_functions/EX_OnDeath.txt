@@ -1,0 +1,124 @@
+begin Function { ref rDead, ref rKiller }
+	int iEx
+	int iUm
+	int iSkill
+	ref rBase
+	ref rAdv1
+	ref rAdv2
+	ref rAdv3
+	ref rAdv4
+	ref rWeap
+	ref rEdge
+	ref rGlob
+	ref rSpel
+	ref rMaskNyx
+	ref rMaskEris
+	ref rMaskLilith
+	ref rMaskBare
+	ref rHead
+	float fVal
+
+	if rKiller != Player || rDead == 0 || rDead == Player
+		return
+	endif
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+
+	; Track Mask combat history (History, Not Icon)
+	let iUm := GetModIndex "UnwrittenMarginFNV.esp"
+	if iUm != 255
+		let rMaskBare := BuildRef iUm 0x80A
+		let rMaskNyx := BuildRef iUm 0x80B
+		let rMaskEris := BuildRef iUm 0x80C
+		let rMaskLilith := BuildRef iUm 0x80D
+		let rEdge := BuildRef iUm 0x814
+		if Player.GetEquipped rMaskNyx
+			let rGlob := BuildRef iEx 0x80B
+			SetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
+		elseif Player.GetEquipped rMaskEris
+			let rGlob := BuildRef iEx 0x80C
+			SetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
+		elseif Player.GetEquipped rMaskLilith
+			let rGlob := BuildRef iEx 0x80D
+			SetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
+		elseif Player.GetEquipped rMaskBare
+			let rGlob := BuildRef iEx 0x80E
+			SetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
+		endif
+	endif
+
+	; Track Living Weapon Biography (Melee / Unwritten Edge kills)
+	let rWeap := Player.GetEqObj 5
+	if rWeap
+		let iSkill := GetWeaponSkill rWeap
+		if iSkill == 38 || iSkill == 45 || (rEdge != 0 && rWeap == rEdge)
+			let rGlob := BuildRef iEx 0x817
+			let fVal := (GetGlobalValue rGlob) + 1
+			SetGlobalValue rGlob fVal
+			if fVal == 5
+				let rSpel := BuildRef iEx 0x83F
+				Player.AddSpell rSpel
+				if rEdge != 0
+					SetNameEx "Unwritten Edge (Blooded)" rEdge
+				endif
+				MessageExAlt 4.5 "#4|Biography I: Blooded Edge (+5 Melee)"
+			elseif fVal == 15
+				let rSpel := BuildRef iEx 0x840
+				Player.AddSpell rSpel
+				if rEdge != 0
+					SetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
+				endif
+				MessageExAlt 4.5 "#4|Biography II: Chain-Cutter (+10 Melee, +5% Crit)"
+			elseif fVal == 30
+				let rSpel := BuildRef iEx 0x841
+				Player.AddSpell rSpel
+				if rEdge != 0
+					SetNameEx "Unwritten Edge (Witness)" rEdge
+				endif
+				MessageExAlt 4.5 "#4|Biography III: Witness of the Empty Chair (+15 Melee, +10% Crit)"
+			endif
+		endif
+	endif
+
+	; Check if target is one of the 4 Exodus Adversaries
+	let rBase := rDead.GetBaseObject
+	let rAdv1 := BuildRef iEx 0x870
+	let rAdv2 := BuildRef iEx 0x871
+	let rAdv3 := BuildRef iEx 0x872
+	let rAdv4 := BuildRef iEx 0x873
+	if rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
+		let rGlob := BuildRef iEx 0x819
+		SetGlobalValue rGlob 1
+		let rGlob := BuildRef iEx 0x80A
+		SetGlobalValue rGlob ((GetGlobalValue rGlob) + 1)
+		let rGlob := BuildRef iEx 0x804
+		SetGlobalValue rGlob ((GetGlobalValue rGlob) + 2)
+		let rGlob := BuildRef iEx 0x807
+		let fVal := GetGlobalValue rGlob
+		if fVal < 3
+			SetGlobalValue rGlob (fVal + 1)
+		endif
+		let rGlob := BuildRef iEx 0x809
+		SetGlobalValue rGlob 0
+		MessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
+		return
+	endif
+
+	; Advance Adversary Clock organically every kill
+	let rGlob := BuildRef iEx 0x809
+	let fVal := (GetGlobalValue rGlob) + 1
+	if fVal > 8
+		let fVal := 8
+	endif
+	SetGlobalValue rGlob fVal
+
+	; Trigger Auditor-Hunter ambush outdoors if Burn Oath is owed
+	let rGlob := BuildRef iEx 0x816
+	if (GetGlobalValue rGlob) == 1 && Player.IsInInterior == 0
+		SetGlobalValue rGlob 0
+		MessageExAlt 5.0 "#2|The Debt Arrives: A Tithe-House Auditor-Hunter has found you!"
+		call (CompileScript "EX_SpawnAdversary.txt") 1
+	endif
+end

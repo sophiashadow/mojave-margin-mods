@@ -1,16 +1,14 @@
-scn MAWUpdate
-
-ref rLight
-ref rMedium
-ref rHeavy
-ref rPower
-ref rBody
-float fDT
-int iIsPA
-int iTier
-int iModIdx
-
 begin Function { }
+	ref rLight
+	ref rMedium
+	ref rHeavy
+	ref rPower
+	ref rBody
+	float fDT
+	int iIsPA
+	int iTier
+	int iModIdx
+
 	let iModIdx := GetModIndex "MojaveArmorWorks.esp"
 	if iModIdx == 255
 		return

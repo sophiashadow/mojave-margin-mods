@@ -122,17 +122,13 @@ def main() -> None:
     ESP_PATH.write_bytes(esp)
     print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {len(glob_recs) + len(spel_recs)} records)")
 
-    md_ondeath = """scn MDOnDeath
+    md_ondeath = """begin Function { ref rDead, ref rKiller }
+\tref rBody
+\tref rGlob
+\tref rPerk
+\tint iModIdx
+\tfloat fVal
 
-ref rDead
-ref rKiller
-ref rBody
-ref rGlob
-ref rPerk
-int iModIdx
-float fVal
-
-begin Function { rDead rKiller }
 \tif rKiller != Player
 \t\treturn
 \tendif
@@ -154,7 +150,7 @@ begin Function { rDead rKiller }
 \t\t\tSetGlobalValue rGlob fVal
 \t\t\tif fVal >= 15 && (Player.HasSpell rPerk) == 0
 \t\t\t\tPlayer.AddSpell rPerk
-\t\t\t\tShowMessage "Dossier Unlocked: Scrapper's Eye (+1 PER, +5 Energy, +5 Science)"
+\t\t\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Scrapper's Eye (+1 PER, +5 Energy, +5 Science)"
 \t\t\tendif
 \t\tendif
 \t\treturn
@@ -170,7 +166,7 @@ begin Function { rDead rKiller }
 \t\t\tSetGlobalValue rGlob fVal
 \t\t\tif fVal >= 5 && (Player.HasSpell rPerk) == 0
 \t\t\t\tPlayer.AddSpell rPerk
-\t\t\t\tShowMessage "Dossier Unlocked: Tin-Can Opener (+1 STR, +5 Melee, +5 Explosives)"
+\t\t\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Tin-Can Opener (+1 STR, +5 Melee, +5 Explosives)"
 \t\t\tendif
 \t\tendif
 \tendif
@@ -182,7 +178,7 @@ begin Function { rDead rKiller }
 \tSetGlobalValue rGlob fVal
 \tif fVal >= 25 && (Player.HasSpell rPerk) == 0
 \t\tPlayer.AddSpell rPerk
-\t\tShowMessage "Dossier Unlocked: Desert Coroner (+5 Medicine, +10 Max HP)"
+\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Desert Coroner (+5 Medicine, +10 Max HP)"
 \tendif
 end
 """

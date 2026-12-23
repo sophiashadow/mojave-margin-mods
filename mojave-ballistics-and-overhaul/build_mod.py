@@ -21,7 +21,7 @@ import zlib
 
 HOME = pathlib.Path.home()
 FNV_ESM = HOME / "Games/fallout-nv/game/Data/FalloutNV.esm"
-MOD_DIR = HOME / "Games/fallout-nv/mo2/mods/Mojave Ballistics and Overhaul"
+MOD_DIR = pathlib.Path(__file__).resolve().parent / "dist"
 ESP_PATH = MOD_DIR / "MojaveBallisticsAndOverhaul.esp"
 SCRIPTS_DIR = MOD_DIR / "NVSE/plugins/scripts"
 UDF_DIR = MOD_DIR / "NVSE/user_defined_functions"
@@ -213,25 +213,28 @@ def main() -> None:
     # Universal OnHit UDF (fires for Player AND NPCs/Creatures/Robots!)
     # Uses JIP LN NVSE functions: GetHitHealthDamage, GetHitWeapon, GetWeaponSkill,
     # GetIsCreatureType, IsPowerArmor, DamageAV, RestoreAV.
-    onhit_udf = """scn MBOOnHit
+    onhit_udf = """begin Function { }
+\tref rTarget
+\tref rAttacker
+\tref rWeapon
+\tref rBody
+\tint iSkill
+\tint iIsPA
+\tint iIsRobot
+\tint iIsCreature
+\tfloat fDT
+\tfloat fHitDmg
+\tfloat fMult
+\tfloat fDelta
+\tfloat fDR
+\tfloat fCurHP
 
-ref rTarget
-ref rAttacker
-ref rWeapon
-ref rBody
-int iSkill
-int iIsPA
-int iIsRobot
-int iIsCreature
-float fDT
-float fHitDmg
-float fMult
-float fDelta
-float fDR
-float fCurHP
-
-begin Function { rTarget rAttacker }
-\tif rTarget == 0 || rAttacker == 0
+\tlet rTarget := GetSelf
+\tif rTarget == 0
+\t\treturn
+\tendif
+\tlet rAttacker := rTarget.GetHitAttacker
+\tif rAttacker == 0
 \t\treturn
 \tendif
 \tif rTarget.GetDead
@@ -333,15 +336,19 @@ end
 """
     (UDF_DIR / "MBO_OnHit.txt").write_text(onhit_udf.replace("\n", "\r\n"), encoding="latin-1")
 
-    ln_text = """\
-; Mojave Ballistics & Overhaul -- Universal OnHit matrix + NPC armor DR%
-; Zero WEAP / ARMO / NPC_ record edits; zero polling loops.
-SetNumericGameSetting "fMinDamMultiplier" 0.05
-SetEventHandler "OnHit" (CompileScript "MBO_OnHit.txt")
-"""
-    (SCRIPTS_DIR / "ln_MojaveBallistics.txt").write_text(ln_text.replace("\n", "\r\n"), encoding="latin-1")
+    old_ln = SCRIPTS_DIR / "ln_MojaveBallistics.txt"
+    if old_ln.exists():
+        old_ln.unlink()
 
-    print("Wrote NVSE scripts:", SCRIPTS_DIR / "ln_MojaveBallistics.txt")
+    gr_text = """\
+; Mojave Ballistics & Overhaul -- Universal JIP OnHit matrix + NPC armor DR%
+; SetOnHitEventHandler persists across save loads, so register once on game restart.
+SetNumericGameSetting "fMinDamMultiplier" 0.05
+SetOnHitEventHandler (CompileScript "MBO_OnHit.txt") 1
+"""
+    (SCRIPTS_DIR / "gr_MojaveBallistics.txt").write_text(gr_text.replace("\n", "\r\n"), encoding="latin-1")
+
+    print("Wrote NVSE scripts:", SCRIPTS_DIR / "gr_MojaveBallistics.txt")
 
 
 if __name__ == "__main__":

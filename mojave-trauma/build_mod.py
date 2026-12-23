@@ -153,12 +153,10 @@ def main() -> None:
     ESP_PATH.write_bytes(esp)
     print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {len(spel_recs) + len(rcpe_recs)} records)")
 
-    mt_clear = """scn MTClearShock
+    mt_clear = """begin Function { }
+\tref rShock
+\tint iModIdx
 
-ref rShock
-int iModIdx
-
-begin Function { }
 \tlet iModIdx := GetModIndex "MojaveTrauma.esp"
 \tif iModIdx == 255
 \t\treturn
@@ -171,14 +169,12 @@ end
 """
     (UDF_DIR / "MT_ClearShock.txt").write_text(mt_clear.replace("\n", "\r\n"), encoding="latin-1")
 
-    mt_endwind = """scn MTEndWind
+    mt_endwind = """begin Function { }
+\tref rWind
+\tref rShock
+\tint iModIdx
+\tfloat fPct
 
-ref rWind
-ref rShock
-int iModIdx
-float fPct
-
-begin Function { }
 \tlet iModIdx := GetModIndex "MojaveTrauma.esp"
 \tif iModIdx == 255
 \t\treturn
@@ -191,25 +187,23 @@ begin Function { }
 \tlet fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
 \tif fPct < 0.65 && (Player.HasSpell rShock) == 0
 \t\tPlayer.AddSpell rShock
-\t\tShowMessage "Adrenaline faded: Wounded Shock (-1 PER, -10 AP). Patch up."
+\t\tMessageExAlt 4.0 "#6|Adrenaline faded: Wounded Shock (-1 PER, -10 AP). Patch up."
 \t\tCallAfterSeconds 45 (CompileScript "MT_ClearShock.txt")
 \tendif
 end
 """
     (UDF_DIR / "MT_EndWind.txt").write_text(mt_endwind.replace("\n", "\r\n"), encoding="latin-1")
 
-    mt_onhit = """scn MTOnHit
+    mt_onhit = """begin Function { }
+\tref rTarget
+\tref rWind
+\tref rShock
+\tint iModIdx
+\tfloat fMaxHP
+\tfloat fCurHP
+\tfloat fPct
 
-ref rTarget
-ref rAttacker
-ref rWind
-ref rShock
-int iModIdx
-float fMaxHP
-float fCurHP
-float fPct
-
-begin Function { rTarget rAttacker }
+\tlet rTarget := GetSelf
 \tif rTarget != Player
 \t\treturn
 \tendif
@@ -234,7 +228,7 @@ begin Function { rTarget rAttacker }
 
 \tif fPct < 0.30 && (Player.HasSpell rWind) == 0 && (Player.HasSpell rShock) == 0
 \t\tPlayer.AddSpell rWind
-\t\tShowMessage "Second Wind! (+15 AP, +1 AGI, +1 END for 15s)"
+\t\tMessageExAlt 4.0 "#4|Second Wind! (+15 AP, +1 AGI, +1 END for 15s)"
 \t\tCallAfterSeconds 15 (CompileScript "MT_EndWind.txt")
 \telseif fPct >= 0.65 && Player.HasSpell rShock
 \t\tPlayer.RemoveSpell rShock
@@ -243,11 +237,16 @@ end
 """
     (UDF_DIR / "MT_OnHit.txt").write_text(mt_onhit.replace("\n", "\r\n"), encoding="latin-1")
 
-    ln_text = """\
-; Mojave Trauma & Recovery -- Event-driven OnHit (Player only)
-SetEventHandler "OnHit" (CompileScript "MT_OnHit.txt") "first"::Player
+    old_ln = SCRIPTS_DIR / "ln_MojaveTrauma.txt"
+    if old_ln.exists():
+        old_ln.unlink()
+
+    gr_text = """\
+; Mojave Trauma & Recovery -- Event-driven JIP OnHit (Player only)
+; SetOnHitEventHandler persists across save loads, so register once on game restart.
+SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player
 """
-    (SCRIPTS_DIR / "ln_MojaveTrauma.txt").write_text(ln_text.replace("\n", "\r\n"), encoding="latin-1")
+    (SCRIPTS_DIR / "gr_MojaveTrauma.txt").write_text(gr_text.replace("\n", "\r\n"), encoding="latin-1")
     print("Wrote NVSE scripts for MojaveTrauma")
 
 
