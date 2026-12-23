@@ -1,0 +1,2 @@
+; Mojave Vigil -- Outdoor Night/Noon rhythm (checks on load + every 60s)
+CallAfterSeconds 1.0 (CompileScript "MV_Tick.txt")

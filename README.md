@@ -1,6 +1,6 @@
 # Mojave Margin Mods — Fallout: New Vegas Suite
 
-Six lightweight, script-minimal, pure-binary **Fallout: New Vegas** mods generated directly in Python from `FalloutNV.esm` templates — **zero `WEAP` / `ARMO` / `NPC_` record edits**, zero heavy textures, zero compatibility-patch headaches.
+Eight lightweight, script-minimal, pure-binary **Fallout: New Vegas** mods generated directly in Python from `FalloutNV.esm` templates — **zero `WEAP` / `ARMO` / `NPC_` record edits**, zero heavy textures, zero compatibility-patch headaches.
 
 Built to run cleanly alongside **xNVSE**, **JIP LN NVSE**, **JohnnyGuitar NVSE**, **ShowOff xNVSE**, **JSawyer Ultimate**, **BLEEDNV**, **S6S Perks**, **The Living Desert**, **Uncut Wasteland**, **JAM**, **B42 Inspect**, and **New Vegas Bounties I–III** (including on Linux/Proton + AMD iGPUs).
 
@@ -14,20 +14,24 @@ Built to run cleanly alongside **xNVSE**, **JIP LN NVSE**, **JohnnyGuitar NVSE**
 | **[Mojave Ballistics & Overhaul](mojave-ballistics-and-overhaul/README.md)** | `MojaveBallisticsAndOverhaul.esp` | Universal `OnHit` damage-type matrix (**Energy** beats Power Armor/Robots/Heavy Hide; **Ballistics** shred Light Flesh; **Melee** shines close quarters; **Explosives** crack Heavy/PA), universal NPC armor DR% scaling, and 3 playable perks (*Field Alchemist*, *Ballistic Phalanx*, *Armor Breaker*). |
 | **[Mojave Trauma & Recovery](mojave-trauma/README.md)** | `MojaveTrauma.esp` | Event-driven low-HP **Second Wind** (`+15 AP`, `+1 AGI`, `+1 END` for `15s`) → **Wounded Shock** (`-1 PER`, `-10 AP`) until healed above `65%` HP, plus a Campfire **Field Doctor's Bag** recipe. |
 | **[Mojave Dossier & Mastery](mojave-dossier/README.md)** | `MojaveDossier.esp` | Persistent `GLOB` kill counters (`OnDeath`, zero polling) unlocking 3 earned mastery Abilities: *Scrapper's Eye* (`15` Robots), *Tin-Can Opener* (`5` Power Armor), and *Desert Coroner* (`25` Humanoids). |
+| **[Mojave Vigil](mojave-vigil/README.md)** | `MojaveVigil.esp` | Outdoor **FALSE LIGHT** day/night rhythm: *Night Watch* (`20:00–05:00`, `+10 Sneak`, `+1 PER`, `+5% Crit`) and *Noon Glare* (`10:00–16:00`, `+10 Energy`, `-1 PER`). Clears indoors. |
+| **[Mojave Ordnance & Salvage](mojave-ordnance/README.md)** | `MojaveOrdnance.esp` | Workbench recipes turning Mojave salvage into Energy Cells, Microfusion Cells, and Field Dynamite — zero `WEAP`/`AMMO` edits. |
 
 ## Requirements
 - **Fallout: New Vegas Ultimate Edition** (`FalloutNV.esm`)
-- **xNVSE** + **JIP LN NVSE** (required for `Armor Works`, `Ballistics`, `Trauma`, and `Dossier` scripts)
+- **xNVSE** + **JIP LN NVSE** (required for `Armor Works`, `Ballistics`, `Trauma`, `Dossier`, and `Vigil` scripts)
 - **Mod Organizer 2** (recommended)
 
 ## Installation
-Download the MO2-ready `.zip` archives (or the All-in-One `Mojave-Margin-Suite-v1.0.0.zip`) from [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/latest), install in Mod Organizer 2, and load in order after `YUP`, `JSawyer Ultimate`, `BLEEDNV`, and `Atmospheric Lighting Tweaks`:
+Download the MO2-ready `.zip` archives (or the All-in-One `Mojave-Margin-Suite-v1.1.0.zip`) from [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/latest), install in Mod Organizer 2, and load in order after `YUP`, `JSawyer Ultimate`, `BLEEDNV`, and `Atmospheric Lighting Tweaks`:
 1. `UnwrittenMarginFNV.esp`
 2. `MojaveFieldcraft.esp`
 3. `MojaveArmorWorks.esp`
 4. `MojaveBallisticsAndOverhaul.esp`
 5. `MojaveTrauma.esp`
 6. `MojaveDossier.esp`
+7. `MojaveVigil.esp`
+8. `MojaveOrdnance.esp`
 
 ## Rebuilding & Packaging
 ```bash
@@ -37,6 +41,8 @@ python3 mojave-armor-works/build_mod.py
 python3 mojave-ballistics-and-overhaul/build_mod.py
 python3 mojave-trauma/build_mod.py
 python3 mojave-dossier/build_mod.py
+python3 mojave-vigil/build_mod.py
+python3 mojave-ordnance/build_mod.py
 python3 package_suite.py
 ```
 
