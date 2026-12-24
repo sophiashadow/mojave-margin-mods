@@ -1,0 +1,2 @@
+; Mojave Cloudbreak -- Outdoor weather attunement (checks on load + every 60s)
+CallAfterSeconds 1.0 (CompileScript "MC_Tick.txt")
