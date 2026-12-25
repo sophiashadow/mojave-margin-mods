@@ -1,0 +1,2 @@
+; Mojave Tithe & Ledger -- 1s caps ledger + economy Ability reconciliation
+CallAfterSeconds 1.0 (CompileScript "MT_Tick.txt")
