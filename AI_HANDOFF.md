@@ -11,7 +11,7 @@ _Last updated: 2026-12-26_
 ## Included plugins
 1. `MojaveFieldcraft.esp` — pure zero-script crafting ESP (4 `ALCH` incl. Trail Jerky, 15 `RCPE` incl. Field Antivenom, Improvised Repair Kit, Flamer Fuel)
 2. `MojaveCombat.esp` — Armor Works + merged `MC_OnHit.txt` covering all 8 FNV creature types + 8 specialty ammo types (11 recipes + `OnDeath` loot drops) + Trauma out-of-combat shock recovery + 6-track Rank I/II Dossier + *Mojave Coroner* Capstone
-3. `MojaveRhythms.esp` — Vigil + Cloudbreak + Dosimeter + fixed Whisper + **False Light: Convergence** on one `30s` `MR_WorldTick.txt` + Tithe & Ledger (gross `OnSell`/`OnDrop` + `5s` reconciliation)
+3. `MojaveRhythms.esp` — Vigil + Cloudbreak + Dosimeter + fixed Whisper + **False Light: Convergence** on one `30s` `MR_WorldTick.txt` + Tithe & Ledger (gross `OnSell`/`OnDrop` + `5s` reconciliation; requires **xNVSE, JIP LN NVSE, and ShowOff xNVSE** for `GetCalculatedItemValue`)
 4. `MojaveExodus.esp` — Unwritten Margin + EXODUS (single `CELL 0x00103DF9` override, `EX_OnHit` early-out, organic `8/8` Clock ambushes, *Mask of the Poisoner* tracking, 6-track **Mojave Dossier & Rhythms** Ledger page)
 
 ## Architecture / conventions

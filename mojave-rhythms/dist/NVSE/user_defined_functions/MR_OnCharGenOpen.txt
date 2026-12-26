@@ -101,4 +101,5 @@ begin Function { int iMenuID }
 	if Player.IsSpellTargetAlt rSpel
 		Player.RemoveSpell rSpel
 	endif
+	SetGlobalValue "MR_SuppressToast" 1
 end

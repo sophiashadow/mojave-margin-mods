@@ -38,12 +38,19 @@ begin Function { int iBtn }
 		endif
 		let rG := BuildRef iEx 2067
 		if (GetGlobalValue rG) == 0
-			SetGlobalValue "EX_RelicPurse" 1
+			if GameDaysPassed >= (GetGlobalValue (BuildRef iEx 2076))
+				SetGlobalValue "EX_RelicPurse" 1
+			endif
 		endif
 		call (CompileScript "EX_ClearCounters.txt")
 		SetGlobalValue "EX_OathNotified" 0
-		Player.RestoreAV Health 999
-		MessageExAlt 4.0 "#4|Chapel Prepare complete: Spent Relics recharged, counters cleared."
+		if GameDaysPassed >= (GetGlobalValue (BuildRef iEx 2077))
+			SetGlobalValue "EX_HealNextDay" (GameDaysPassed + 0.25)
+			Player.RestoreAV Health 999
+			MessageExAlt 4.0 "#4|Chapel Prepare complete: Spent Relics recharged, rested, counters cleared."
+		else
+			MessageExAlt 4.0 "#4|Chapel Prepare complete: Spent Relics recharged, counters cleared."
+		endif
 	elseif iBtn == 1 || iBtn == 2 || iBtn == 3
 		if (GetGlobalValue rAct) != 1 || (GetGlobalValue rSlain) == 0
 			MessageExAlt 4.0 "#3|Break the Act I Inquisition Cataloguer first."

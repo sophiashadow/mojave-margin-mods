@@ -1,13 +1,20 @@
 begin Function { }
 	int iEx
+	int iCellMod
+	int iDM
+	int iHH
+	int iOWB
+	int iLR
 	ref rChapel
 	ref rAnchor
 	ref rArrival
+	ref rCurCell
 
 	let iEx := GetModIndex "MojaveExodus.esp"
 	if iEx == 255
 		return
 	endif
+	SetGlobalValue "EX_LanternBusy" 0
 	if Player.IsInCombat
 		MessageExAlt 3.5 "#2|The threshold refuses to open during combat."
 		return
@@ -25,6 +32,18 @@ begin Function { }
 		if GetPCHasScriptedFastTravelOverride
 			MessageExAlt 3.5 "#2|The threshold is sealed while travel is restricted."
 			return
+		endif
+		let rCurCell := Player.GetParentCell
+		if rCurCell
+			let iCellMod := GetSourceModIndex rCurCell
+			let iDM := GetModIndex "DeadMoney.esm"
+			let iHH := GetModIndex "HonestHearts.esm"
+			let iOWB := GetModIndex "OldWorldBlues.esm"
+			let iLR := GetModIndex "LonesomeRoad.esm"
+			if (iDM != 255 && iCellMod == iDM) || (iHH != 255 && iCellMod == iHH) || (iOWB != 255 && iCellMod == iOWB) || (iLR != 255 && iCellMod == iLR)
+				MessageExAlt 3.5 "#2|The threshold does not reach beyond the Mojave."
+				return
+			endif
 		endif
 		rAnchor.MoveTo Player
 		SetGlobalValue "EX_InChapel" 1

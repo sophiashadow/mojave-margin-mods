@@ -1,14 +1,11 @@
 begin Function { }
 	int iEx
-	int iMf
 	ref rInit
 	ref rLedger
 	ref rLantern
 	ref rRubric
 	ref rEdge
 	ref rBioGlob
-	ref rAidList
-	ref rFcItem
 	float fKills
 
 	let iEx := GetModIndex "MojaveExodus.esp"
@@ -16,41 +13,24 @@ begin Function { }
 		return
 	endif
 
-	let rInit := BuildRef iEx 2049
-	if (GetGlobalValue rInit) == 0
-		SetGlobalValue "EX_Initialized" 1
-		let rLedger := BuildRef iEx 2080
-		let rLantern := BuildRef iEx 2081
-		let rRubric := BuildRef iEx 2144
-		Player.AddItem rLedger 1 1
-		Player.AddItem rLantern 1 1
-		Player.AddItem rRubric 1 1
-		MessageExAlt 6.0 "#4|EXODUS awakened: Press [Semicolon] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
-	endif
-
-	; Reset session-only ambush/notification flags on load
+	; Reset session-only ambush/notification/lantern flags on load
 	SetGlobalValue "EX_AdvActive" 0
 	SetGlobalValue "EX_OathNotified" 0
+	SetGlobalValue "EX_LanternBusy" 0
 
-	; Inject MojaveFieldcraft consumables into EX_UseAidItems for Vow of Fasting
-	let iMf := GetModIndex "MojaveFieldcraft.esp"
-	if iMf != 255
-		let rAidList := BuildRef iEx 2153
-		let rFcItem := BuildRef iMf 2049
-		if (IsInList rAidList rFcItem) == 0
-			ListAddForm rAidList rFcItem
-		endif
-		let rFcItem := BuildRef iMf 2050
-		if (IsInList rAidList rFcItem) == 0
-			ListAddForm rAidList rFcItem
-		endif
-		let rFcItem := BuildRef iMf 2051
-		if (IsInList rAidList rFcItem) == 0
-			ListAddForm rAidList rFcItem
-		endif
-		let rFcItem := BuildRef iMf 2052
-		if (IsInList rAidList rFcItem) == 0
-			ListAddForm rAidList rFcItem
+	let rInit := BuildRef iEx 2049
+	if (GetGlobalValue rInit) == 0
+		if (GetQuestRunning VCG01)
+			CallAfterSeconds 10.0 (CompileScript "EX_InitLoad.txt")
+		else
+			SetGlobalValue "EX_Initialized" 1
+			let rLedger := BuildRef iEx 2080
+			let rLantern := BuildRef iEx 2081
+			let rRubric := BuildRef iEx 2144
+			Player.AddItem rLedger 1 1
+			Player.AddItem rLantern 1 1
+			Player.AddItem rRubric 1 1
+			MessageExAlt 6.0 "#4|EXODUS awakened: Press [Semicolon] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
 		endif
 	endif
 

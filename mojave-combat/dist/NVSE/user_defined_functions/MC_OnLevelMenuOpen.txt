@@ -1,0 +1,20 @@
+begin Function { int iMenuID }
+	int iModIdx
+	ref rSpel
+
+	if iMenuID != 1027 && iMenuID != 1048 && iMenuID != 1074 && iMenuID != 1076
+		return
+	endif
+	let iModIdx := GetModIndex "MojaveCombat.esp"
+	if iModIdx == 255
+		return
+	endif
+	let rSpel := BuildRef iModIdx 2068
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2069
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+end

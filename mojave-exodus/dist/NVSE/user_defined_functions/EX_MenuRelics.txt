@@ -45,6 +45,10 @@ begin Function { int iBtn }
 			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
 			SetGlobalValue "EX_Untaggable" ((GetGlobalValue rUntag) + 2)
 			MessageExAlt 4.5 "#4|Transmuted Ophite Key: Permanent +8 Science/Sneak, Gnosis +1, Untaggable +2."
+		elseif (GetGlobalValue rG) == -1
+			MessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+		else
+			MessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 		endif
 	; Broken Halo (2=Work, 3=Transmute)
 	elseif iBtn == 2 || iBtn == 3
@@ -56,13 +60,19 @@ begin Function { int iBtn }
 		endif
 		if iBtn == 2 && (GetGlobalValue rG) == 1
 			SetGlobalValue "EX_RelicHalo" 0
-			SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
+			if (GetGlobalValue rPull) < 6
+				SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
+			endif
 			if (GetGlobalValue rClock) >= 2
 				SetGlobalValue "EX_AdvClock" ((GetGlobalValue rClock) - 2)
 			else
 				SetGlobalValue "EX_AdvClock" 0
 			endif
-			MessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. The Pull +1."
+			if (GetGlobalValue rPull) >= 6
+				MessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. (The Pull is at 6/6.)"
+			else
+				MessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. The Pull +1."
+			endif
 		elseif iBtn == 3 && (GetGlobalValue rG) >= 0
 			SetGlobalValue "EX_RelicHalo" -1
 			Player.RemoveItem rItem 1 1
@@ -74,6 +84,10 @@ begin Function { int iBtn }
 				SetGlobalValue "EX_Pull" 0
 			endif
 			MessageExAlt 4.5 "#4|Transmuted Broken Halo: +15 Rad/Fire Resist, Gnosis +1, The Pull -2."
+		elseif (GetGlobalValue rG) == -1
+			MessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+		else
+			MessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 		endif
 	; Severed Crown (4=Work, 5=Transmute)
 	elseif iBtn == 4 || iBtn == 5
@@ -85,10 +99,18 @@ begin Function { int iBtn }
 		endif
 		if iBtn == 4 && (GetGlobalValue rG) == 1
 			SetGlobalValue "EX_RelicCrown" 0
-			SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 2)
+			if (GetGlobalValue rPull) <= 4
+				SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 2)
+			else
+				SetGlobalValue "EX_Pull" 6
+			endif
 			Player.AddSpell (BuildRef iEx 2097)
 			CallAfterSeconds 45 (CompileScript "EX_ClearBuff.txt") 0 2097
-			MessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
+			if (GetGlobalValue rPull) >= 6
+				MessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). (The Pull is at 6/6.)"
+			else
+				MessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
+			endif
 		elseif iBtn == 5 && (GetGlobalValue rG) >= 0
 			SetGlobalValue "EX_RelicCrown" -1
 			Player.RemoveItem rItem 1 1
@@ -98,6 +120,10 @@ begin Function { int iBtn }
 				SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) - 1)
 			endif
 			MessageExAlt 4.5 "#4|Transmuted Severed Crown: +5%% Crit, +15 AP, Gnosis +1, The Pull -1."
+		elseif (GetGlobalValue rG) == -1
+			MessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+		else
+			MessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 		endif
 	; Ward-Keeper's Lamp (6=Work, 7=Transmute)
 	elseif iBtn == 6 || iBtn == 7
@@ -122,6 +148,10 @@ begin Function { int iBtn }
 				SetGlobalValue "EX_NamedFreed" ((GetGlobalValue rNamed) + 1)
 			endif
 			MessageExAlt 4.5 "#4|Transmuted Lamp: +15 Max HP, +3 DT, Gnosis +1, Witness secured."
+		elseif (GetGlobalValue rG) == -1
+			MessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+		else
+			MessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 		endif
 	; Almoner's Purse (8=Work, 9=Transmute)
 	elseif iBtn == 8 || iBtn == 9
@@ -133,9 +163,15 @@ begin Function { int iBtn }
 		endif
 		if iBtn == 8 && (GetGlobalValue rG) == 1
 			SetGlobalValue "EX_RelicPurse" 0
+			SetGlobalValue "EX_PurseNextDay" (GameDaysPassed + 1.0)
 			Player.AddItem (BuildRef 0 15) 300 0
 			SetGlobalValue "EX_Gilt" ((GetGlobalValue rGilt) + 3)
-			MessageExAlt 4.5 "#1|Worked Almoner's Purse: +300 Caps. Gilt owed +3."
+			if (GetGlobalValue rGilt) >= 6
+				SetGlobalValue "EX_HunterPending" 1
+				MessageExAlt 5.0 "#2|Worked Almoner's Purse: +300 Caps. Your Gilt draws a Tithe-House Auditor!"
+			else
+				MessageExAlt 4.5 "#1|Worked Almoner's Purse: +300 Caps. Gilt owed +3."
+			endif
 		elseif iBtn == 9 && (GetGlobalValue rG) >= 0
 			SetGlobalValue "EX_RelicPurse" -1
 			Player.RemoveItem rItem 1 1
@@ -143,6 +179,10 @@ begin Function { int iBtn }
 			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
 			SetGlobalValue "EX_Gilt" 0
 			MessageExAlt 4.5 "#4|Transmuted Purse: +10 Barter/Speech, Gnosis +1, all Gilt cleared."
+		elseif (GetGlobalValue rG) == -1
+			MessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+		else
+			MessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 		endif
 	endif
 end

@@ -464,10 +464,16 @@ begin Function { }
 	if iAlign >= 2
 		if (Player.IsSpellTargetAlt rConv) == 0
 			Player.AddSpell rConv
-			MessageExAlt 4.5 "#5|False Light Convergence: Rhythms align (+10%% Crit, +15 AP, +1 LCK)."
+			if (GetGlobalValue (BuildRef iModIdx 2059)) == 0
+				MessageExAlt 4.5 "#5|False Light Convergence: Rhythms align (+10%% Crit, +15 AP, +1 LCK)."
+			endif
 		endif
 	elseif Player.IsSpellTargetAlt rConv
 		Player.RemoveSpell rConv
+	endif
+
+	if (GetGlobalValue (BuildRef iModIdx 2059)) != 0
+		SetGlobalValue "MR_SuppressToast" 0
 	endif
 
 end

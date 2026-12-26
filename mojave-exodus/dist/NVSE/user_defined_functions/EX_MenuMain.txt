@@ -30,17 +30,23 @@ begin Function { int iBtn }
 		else
 			SetGlobalValue "EX_OathBurned" 1
 			let rPull := BuildRef iEx 2054
-			SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
+			if (GetGlobalValue rPull) < 6
+				SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
+			endif
 			let rHunter := BuildRef iEx 2070
 			SetGlobalValue "EX_HunterPending" 1
 			Player.RestoreAV Health 999
 			let rBuff := BuildRef iEx 2107
 			Player.AddSpell rBuff
 			CallAfterSeconds 20 (CompileScript "EX_ClearBuff.txt") 0 2107
-			MessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull +1. An Auditor hunts you."
+			if (GetGlobalValue rPull) >= 6
+				MessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull is at 6/6. An Auditor hunts you."
+			else
+				MessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull +1. An Auditor hunts you."
+			endif
 		endif
 	elseif iBtn == 3
-		call (CompileScript "EX_SpawnAdversary.txt") 0
+		CallAfterSeconds 0.05 (CompileScript "EX_SpawnAdversary.txt") 0 0
 	elseif iBtn == 4
 		call (CompileScript "EX_OpenChapelMenu.txt")
 	elseif iBtn == 5

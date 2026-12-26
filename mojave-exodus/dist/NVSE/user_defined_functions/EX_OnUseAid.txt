@@ -5,6 +5,8 @@ begin Function { ref rItem }
 	ref rLantern
 	ref rCond
 	ref rCondSpel
+	ref rExempt
+	ref rBusy
 
 	let rUser := GetSelf
 	if rUser != Player
@@ -26,18 +28,26 @@ begin Function { ref rItem }
 
 	if rItem == rLantern
 		Player.AddItem rLantern 1 1
-		CallAfterSeconds 0.05 (CompileScript "EX_ToggleChapel.txt")
+		let rBusy := BuildRef iEx 2078
+		if (GetGlobalValue rBusy) == 0
+			SetGlobalValue "EX_LanternBusy" 1
+			CallAfterSeconds 0.05 (CompileScript "EX_ToggleChapel.txt")
+		endif
 		return
 	endif
 
 	; Conduct: Vow of Fasting (2) -- breaks if consuming aid items in combat
+	; (EX_UseAidItems 0x01000869 holds exempt utilities/magazines/poisons.)
 	let rCond := BuildRef iEx 2068
 	if (GetGlobalValue rCond) == 2 && Player.IsInCombat
-		SetGlobalValue "EX_Conduct" 0
-		let rCondSpel := BuildRef iEx 2105
-		if Player.IsSpellTargetAlt rCondSpel
-			Player.RemoveSpell rCondSpel
+		let rExempt := BuildRef iEx 2153
+		if (IsInList rExempt rItem) == 0
+			SetGlobalValue "EX_Conduct" 0
+			let rCondSpel := BuildRef iEx 2105
+			if Player.IsSpellTargetAlt rCondSpel
+				Player.RemoveSpell rCondSpel
+			endif
+			MessageExAlt 4.0 "#0|Conduct Broken: Vow of Fasting fractured by combat aid."
 		endif
-		MessageExAlt 4.0 "#0|Conduct Broken: Vow of Fasting fractured by combat aid."
 	endif
 end

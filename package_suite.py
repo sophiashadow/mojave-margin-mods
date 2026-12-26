@@ -8,6 +8,7 @@ from __future__ import annotations
 import pathlib
 import re
 import struct
+import subprocess
 import sys
 import zipfile
 import zlib
@@ -141,6 +142,8 @@ def cross_check_suite() -> None:
 
 
 def main() -> None:
+    for script in ("tools/lint_nvse.py", "tools/test_suite_integrity.py", "tools/test_combat_balance.py"):
+        subprocess.run([sys.executable, str(ROOT / script)], check=True)
     cross_check_suite()
     RELEASES.mkdir(parents=True, exist_ok=True)
     aio_path = RELEASES / f"Mojave-Margin-Suite-{VERSION}.zip"

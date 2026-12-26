@@ -1,0 +1,36 @@
+begin Function { int iMenuID }
+	int iEx
+	ref rSpel
+
+	if iMenuID != 1027 && iMenuID != 1048 && iMenuID != 1074 && iMenuID != 1076
+		return
+	endif
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	let rSpel := BuildRef iEx 2096
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iEx 2098
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iEx 2107
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iEx 2108
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iEx 2109
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iEx 2110
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+end

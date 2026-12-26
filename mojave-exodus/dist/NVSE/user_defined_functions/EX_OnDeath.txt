@@ -1,6 +1,5 @@
 begin Function { ref rDead, ref rKiller }
 	int iEx
-	int iSkill
 	int iAct
 	int iRoad
 	int iIsBoss
@@ -22,11 +21,61 @@ begin Function { ref rDead, ref rKiller }
 	ref rMaskPoisoner
 	float fVal
 
-	if rKiller != Player || rDead == 0 || rDead == Player
+	if rDead == 0 || rDead == Player
 		return
 	endif
 	let iEx := GetModIndex "MojaveExodus.esp"
 	if iEx == 255
+		return
+	endif
+
+	; Check Adversaries BEFORE rKiller != Player so companion/NPC/fall kills never soft-lock progression
+	let rBase := rDead.GetBaseObject
+	let rAdv1 := BuildRef iEx 2160
+	let rAdv2 := BuildRef iEx 2161
+	let rAdv3 := BuildRef iEx 2162
+	let rAdv4 := BuildRef iEx 2163
+	if rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
+		SetGlobalValue "EX_AdvActive" 0
+		let iAct := GetGlobalValue (BuildRef iEx 2050)
+		let iRoad := GetGlobalValue (BuildRef iEx 2051)
+		let iIsBoss := 0
+		if iAct == 1 && rBase == rAdv1
+			let iIsBoss := 1
+		elseif iAct == 2 && iRoad == 1 && rBase == rAdv3
+			let iIsBoss := 1
+		elseif iAct == 2 && iRoad == 2 && rBase == rAdv2
+			let iIsBoss := 1
+		elseif iAct == 2 && iRoad == 3 && rBase == rAdv4
+			let iIsBoss := 1
+		endif
+		if iIsBoss == 1 && (GetGlobalValue (BuildRef iEx 2073)) == 0
+			SetGlobalValue "EX_ActBossSlain" 1
+			let rGlob := BuildRef iEx 2058
+			SetGlobalValue "EX_ChainsCut" ((GetGlobalValue rGlob) + 1)
+			let rGlob := BuildRef iEx 2052
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 2)
+			let rGlob := BuildRef iEx 2055
+			let fVal := GetGlobalValue rGlob
+			if fVal < 3
+				SetGlobalValue "EX_NamedFreed" (fVal + 1)
+			endif
+			SetGlobalValue "EX_AdvClock" 0
+			MessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
+		else
+			let rGlob := BuildRef iEx 2052
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 1)
+			if rBase == rAdv2
+				MessageExAlt 5.0 "#4|Debt Paid! Auditor-Hunter defeated (Gnosis +1)."
+			else
+				MessageExAlt 5.0 "#4|Adversary defeated (Gnosis +1)."
+			endif
+		endif
+		CallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 rDead
+		return
+	endif
+
+	if rKiller != Player
 		return
 	endif
 
@@ -51,11 +100,10 @@ begin Function { ref rDead, ref rKiller }
 		SetGlobalValue "EX_HistBare" ((GetGlobalValue rGlob) + 1)
 	endif
 
-	; Track Living Weapon Biography (Melee / Unwritten Edge kills, non-stacking tiers)
+	; Track Living Weapon Biography (genuine Unwritten Edge kills, non-stacking tiers)
 	let rWeap := Player.GetEqObj 5
 	if rWeap
-		let iSkill := GetWeaponSkill rWeap
-		if iSkill == 38 || iSkill == 45 || (rEdge != 0 && rWeap == rEdge)
+		if rEdge != 0 && rWeap == rEdge
 			let rGlob := BuildRef iEx 2071
 			let fVal := (GetGlobalValue rGlob) + 1
 			SetGlobalValue "EX_EdgeKills" fVal
@@ -70,76 +118,28 @@ begin Function { ref rDead, ref rKiller }
 					Player.RemoveSpell rBio2
 				endif
 				Player.AddSpell rBio3
-				if rEdge != 0
-					SetNameEx "Unwritten Edge (Witness)" rEdge
-				endif
+				SetNameEx "Unwritten Edge (Witness)" rEdge
 				MessageExAlt 4.5 "#4|Biography III: Witness of the Empty Chair (+15 Melee, +10%% Crit)"
 			elseif fVal >= 15 && fVal < 30 && (Player.IsSpellTargetAlt rBio2) == 0
 				if Player.IsSpellTargetAlt rBio1
 					Player.RemoveSpell rBio1
 				endif
 				Player.AddSpell rBio2
-				if rEdge != 0
-					SetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
-				endif
+				SetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
 				MessageExAlt 4.5 "#4|Biography II: Chain-Cutter (+10 Melee, +5%% Crit)"
 			elseif fVal >= 5 && fVal < 15 && (Player.IsSpellTargetAlt rBio1) == 0
 				Player.AddSpell rBio1
-				if rEdge != 0
-					SetNameEx "Unwritten Edge (Blooded)" rEdge
-				endif
+				SetNameEx "Unwritten Edge (Blooded)" rEdge
 				MessageExAlt 4.5 "#4|Biography I: Blooded Edge (+5 Melee)"
 			endif
 		endif
 	endif
 
-	; Check if target is one of the 4 Exodus Adversaries
-	let rBase := rDead.GetBaseObject
-	let rAdv1 := BuildRef iEx 2160
-	let rAdv2 := BuildRef iEx 2161
-	let rAdv3 := BuildRef iEx 2162
-	let rAdv4 := BuildRef iEx 2163
-	if rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
-		SetGlobalValue "EX_AdvActive" 0
-		let iAct := GetGlobalValue (BuildRef iEx 2050)
-		let iRoad := GetGlobalValue (BuildRef iEx 2051)
-		let iIsBoss := 0
-		if iAct == 1 && rBase == rAdv1
-			let iIsBoss := 1
-		elseif iAct == 2 && iRoad == 1 && rBase == rAdv3
-			let iIsBoss := 1
-		elseif iAct == 2 && iRoad == 2 && rBase == rAdv2
-			let iIsBoss := 1
-		elseif iAct == 2 && iRoad == 3 && rBase == rAdv4
-			let iIsBoss := 1
-		endif
-		if iIsBoss == 1
-			SetGlobalValue "EX_ActBossSlain" 1
-			let rGlob := BuildRef iEx 2058
-			SetGlobalValue "EX_ChainsCut" ((GetGlobalValue rGlob) + 1)
-			let rGlob := BuildRef iEx 2052
-			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 2)
-			let rGlob := BuildRef iEx 2055
-			let fVal := GetGlobalValue rGlob
-			if fVal < 3
-				SetGlobalValue "EX_NamedFreed" (fVal + 1)
-			endif
-			SetGlobalValue "EX_AdvClock" 0
-			MessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
-		else
-			let rGlob := BuildRef iEx 2052
-			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 1)
-			MessageExAlt 5.0 "#4|Debt Paid! Auditor-Hunter defeated (Gnosis +1)."
-		endif
-		CallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 rDead
-		return
-	endif
-
-	; Advance Adversary Clock organically every kill; ambush outdoors at 8/8
+	; Advance Adversary Clock organically every kill; ambush outdoors at 8/8 in Acts I-II
 	let rGlob := BuildRef iEx 2057
 	let fVal := (GetGlobalValue rGlob) + 1
 	if fVal >= 8
-		if Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
+		if Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 3 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 			SetGlobalValue "EX_AdvClock" 0
 			MessageExAlt 5.0 "#2|The Clock strikes eight: an Adversary steps out of the glare!"
 			call (CompileScript "EX_SpawnAdversary.txt") 0
@@ -150,9 +150,9 @@ begin Function { ref rDead, ref rKiller }
 		SetGlobalValue "EX_AdvClock" fVal
 	endif
 
-	; Trigger Auditor-Hunter ambush outdoors if Burn Oath is owed
+	; Trigger Auditor-Hunter ambush outdoors if Burn Oath or heavy Gilt debt is owed
 	let rGlob := BuildRef iEx 2070
-	if (GetGlobalValue rGlob) == 1 && Player.IsInInterior == 0
+	if (GetGlobalValue rGlob) == 1 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 		SetGlobalValue "EX_HunterPending" 0
 		MessageExAlt 5.0 "#2|The Debt Arrives: A Tithe-House Auditor-Hunter has found you!"
 		call (CompileScript "EX_SpawnAdversary.txt") 1

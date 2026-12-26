@@ -1,4 +1,8 @@
 ; EXODUS: The Mojave Unmaking -- Process-persistent JIP handlers
-SetOnUseAidItemEventHandler (CompileScript "EX_OnUseAid.txt") 1 (GetFormFromMod "MojaveExodus.esp" "000869")
+SetOnUseAidItemEventHandler (CompileScript "EX_OnUseAid.txt") 1
 SetOnKeyDownEventHandler (CompileScript "EX_OnKey.txt") 1 39
 SetOnHitEventHandler (CompileScript "EX_OnHit.txt") 1
+SetOnMenuOpenEventHandler (CompileScript "EX_OnLevelMenuOpen.txt") 1 1027
+SetOnMenuOpenEventHandler (CompileScript "EX_OnLevelMenuOpen.txt") 1 1048
+SetOnMenuOpenEventHandler (CompileScript "EX_OnLevelMenuOpen.txt") 1 1074
+SetOnMenuOpenEventHandler (CompileScript "EX_OnLevelMenuOpen.txt") 1 1076

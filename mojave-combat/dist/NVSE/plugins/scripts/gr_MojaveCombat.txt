@@ -4,3 +4,7 @@ SetNumericGameSetting "fMaxArmorRating" 90.0
 CallAfterSeconds 0.5 (CompileScript "MA_InjectAmmo.txt")
 SetOnHitEventHandler (CompileScript "MC_OnHit.txt") 1
 SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player
+SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1027
+SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1048
+SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1074
+SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1076

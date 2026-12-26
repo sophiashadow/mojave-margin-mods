@@ -461,10 +461,16 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\tif iAlign >= 2",
         "\t\tif (Player.IsSpellTargetAlt rConv) == 0",
         "\t\t\tPlayer.AddSpell rConv",
-        '\t\t\tMessageExAlt 4.5 "#5|False Light Convergence: Rhythms align (+10%% Crit, +15 AP, +1 LCK)."',
+        "\t\t\tif (GetGlobalValue (BuildRef iModIdx 2059)) == 0",
+        '\t\t\t\tMessageExAlt 4.5 "#5|False Light Convergence: Rhythms align (+10%% Crit, +15 AP, +1 LCK)."',
+        "\t\t\tendif",
         "\t\tendif",
         "\telseif Player.IsSpellTargetAlt rConv",
         "\t\tPlayer.RemoveSpell rConv",
+        "\tendif",
+        "",
+        "\tif (GetGlobalValue (BuildRef iModIdx 2059)) != 0",
+        '\t\tSetGlobalValue "MR_SuppressToast" 0',
         "\tendif",
         "",
         "end",
@@ -477,7 +483,7 @@ def main() -> None:
     mgefs, repus, base_weathers = resolve_fnv_forms()
     dlc_weathers = resolve_dlc_weathers()
 
-    # 1. GLOBs (0x01000801..0x01000808, dec 2049..2056) -- Tithe ledger
+    # 1. GLOBs (0x01000801..0x0100080B, dec 2049..2059) -- Tithe ledger & toast guards
     glob_recs = [
         make_glob(fid(0x01), "MT_Held", 0.0),
         make_glob(fid(0x02), "MT_Earned", 0.0),
@@ -487,6 +493,9 @@ def main() -> None:
         make_glob(fid(0x06), "MT_DroppedPool", 0.0),
         make_glob(fid(0x07), "MT_DroppedTick", 0.0),
         make_glob(fid(0x08), "MT_ContOpenCaps", -1.0),
+        make_glob(fid(0x09), "MT_NotifEarned", 0.0),
+        make_glob(fid(0x0A), "MT_NotifSpent", 0.0),
+        make_glob(fid(0x0B), "MR_SuppressToast", 0.0),
     ]
 
     # 2. SPELs
@@ -600,7 +609,8 @@ def main() -> None:
             cstr(
                 "Mojave Rhythms -- Vigil (day/night), Cloudbreak (weather), "
                 "Tithe & Ledger (economy), Dosimeter (radiation), and Whisper "
-                "(reputation). Zero WTHR/NPC_/FACT edits."
+                "(reputation). Zero WTHR/NPC_/FACT edits. "
+                "Requires xNVSE, JIP LN NVSE, and ShowOff xNVSE."
             ),
         ),
         sub(b"MAST", cstr("FalloutNV.esm")),
@@ -803,6 +813,7 @@ begin Function { int iMenuID }
 \tif Player.IsSpellTargetAlt rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
+\tSetGlobalValue "MR_SuppressToast" 1
 end
 """)
 
@@ -931,6 +942,8 @@ begin Function { }
 \tref rDebtorsEase
 \tref rSpendersSway
 \tref rProdigalsGrace
+\tref rNotifE
+\tref rNotifS
 \tint iModIdx
 \tfloat fCaps
 \tfloat fHeld
@@ -970,6 +983,8 @@ begin Function { }
 \tlet rDebtorsEase := BuildRef iModIdx 2086
 \tlet rSpendersSway := BuildRef iModIdx 2087
 \tlet rProdigalsGrace := BuildRef iModIdx 2088
+\tlet rNotifE := BuildRef iModIdx 2057
+\tlet rNotifS := BuildRef iModIdx 2058
 
 \t; Suppress Tithe/Ledger SPECIAL abilities during intro quest VCG01 or LevelUp/CharGen/Vigor-Tester/Trait menus
 \tif (GetQuestRunning VCG01) || MenuMode 1027 || MenuMode 1048 || MenuMode 1074 || MenuMode 1076
@@ -1091,29 +1106,47 @@ begin Function { }
 \t; Ledger ranks (cumulative)
 \tif fEarned >= 1000 && (Player.IsSpellTargetAlt rFirstCoin) == 0
 \t\tPlayer.AddSpell rFirstCoin
-\t\tMessageExAlt 4.5 "#4|Ledger Unlocked: First Coin (+1 Luck)"
+\t\tif (GetGlobalValue rNotifE) < 1
+\t\t\tSetGlobalValue "MT_NotifEarned" 1
+\t\t\tMessageExAlt 4.5 "#4|Ledger Unlocked: First Coin (+1 Luck)"
+\t\tendif
 \tendif
 \tif fEarned >= 5000 && (Player.IsSpellTargetAlt rMarketSense) == 0
 \t\tPlayer.AddSpell rMarketSense
-\t\tMessageExAlt 4.5 "#4|Ledger Unlocked: Market Sense (+3 Barter)"
+\t\tif (GetGlobalValue rNotifE) < 2
+\t\t\tSetGlobalValue "MT_NotifEarned" 2
+\t\t\tMessageExAlt 4.5 "#4|Ledger Unlocked: Market Sense (+3 Barter)"
+\t\tendif
 \tendif
 \tif fEarned >= 10000 && (Player.IsSpellTargetAlt rLedgerMastery) == 0
 \t\tPlayer.AddSpell rLedgerMastery
-\t\tMessageExAlt 4.5 "#4|Ledger Unlocked: Ledger Mastery (+6 Barter)"
+\t\tif (GetGlobalValue rNotifE) < 3
+\t\t\tSetGlobalValue "MT_NotifEarned" 3
+\t\t\tMessageExAlt 4.5 "#4|Ledger Unlocked: Ledger Mastery (+6 Barter)"
+\t\tendif
 \tendif
 
 \t; Tithe ranks (cumulative)
 \tif fSpent >= 1000 && (Player.IsSpellTargetAlt rDebtorsEase) == 0
 \t\tPlayer.AddSpell rDebtorsEase
-\t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Debtor's Ease (+1 Charisma)"
+\t\tif (GetGlobalValue rNotifS) < 1
+\t\t\tSetGlobalValue "MT_NotifSpent" 1
+\t\t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Debtor's Ease (+1 Charisma)"
+\t\tendif
 \tendif
 \tif fSpent >= 5000 && (Player.IsSpellTargetAlt rSpendersSway) == 0
 \t\tPlayer.AddSpell rSpendersSway
-\t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Spender's Sway (+3 Speech)"
+\t\tif (GetGlobalValue rNotifS) < 2
+\t\t\tSetGlobalValue "MT_NotifSpent" 2
+\t\t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Spender's Sway (+3 Speech)"
+\t\tendif
 \tendif
 \tif fSpent >= 10000 && (Player.IsSpellTargetAlt rProdigalsGrace) == 0
 \t\tPlayer.AddSpell rProdigalsGrace
-\t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Prodigal's Grace (+6 Speech)"
+\t\tif (GetGlobalValue rNotifS) < 3
+\t\t\tSetGlobalValue "MT_NotifSpent" 3
+\t\t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Prodigal's Grace (+6 Speech)"
+\t\tendif
 \tendif
 
 \tCallAfterSeconds 5.0 (CompileScript "MTithe_Tick.txt")

@@ -8,6 +8,10 @@ begin Function { }
 	endif
 	let rInit := BuildRef iMc 2049
 	if (GetGlobalValue rInit) == 0
+		if (GetQuestRunning VCG01)
+			CallAfterSeconds 10.0 (CompileScript "MA_InitLoad.txt")
+			return
+		endif
 		SetGlobalValue "MA_Initialized" 1
 		Player.AddItem (BuildRef iMc 2096) 10 1
 		Player.AddItem (BuildRef iMc 2097) 10 1

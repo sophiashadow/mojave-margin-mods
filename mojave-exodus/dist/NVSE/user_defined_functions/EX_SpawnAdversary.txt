@@ -42,6 +42,19 @@ begin Function { int iForceAuditor }
 	let rClock := BuildRef iEx 2057
 	let rUntag := BuildRef iEx 2053
 
+	if (GetGlobalValue rAct) >= 4
+		MessageExAlt 4.0 "#1|Your Way Out is already sealed. No Adversary pursues you."
+		return
+	endif
+	if (GetGlobalValue (BuildRef iEx 2074)) != 0
+		MessageExAlt 4.0 "#3|An Adversary is already hunting you."
+		return
+	endif
+	if iForceAuditor == 0 && ((GetGlobalValue rAct) >= 3 || (GetGlobalValue (BuildRef iEx 2073)) != 0)
+		MessageExAlt 4.0 "#3|This Act's Adversary is already broken. Return to the Chapel to advance."
+		return
+	endif
+
 	if iForceAuditor == 1
 		let rEnemy := BuildRef iEx 2161
 	elseif (GetGlobalValue rAct) == 1
@@ -119,11 +132,19 @@ begin Function { int iForceAuditor }
 		endif
 	endif
 
-	; Spawn 650 units ahead of player using Sin/Cos of Z angle
+	; Spawn 380 units ahead with terrain-height safety check (fallback 180u / Player.Z+16)
 	let fAng := Player.GetAngle Z
-	let fX := (Player.GetPos X) + (650.0 * (Sin fAng))
-	let fY := (Player.GetPos Y) + (650.0 * (Cos fAng))
-	let fZ := (Player.GetPos Z) + 16.0
+	let fX := (Player.GetPos X) + (380.0 * (Sin fAng))
+	let fY := (Player.GetPos Y) + (380.0 * (Cos fAng))
+	let fZ := (GetTerrainHeight fX fY) + 16.0
+	if fZ < ((Player.GetPos Z) - 250.0) || fZ > ((Player.GetPos Z) + 250.0)
+		let fX := (Player.GetPos X) + (180.0 * (Sin fAng))
+		let fY := (Player.GetPos Y) + (180.0 * (Cos fAng))
+		let fZ := (GetTerrainHeight fX fY) + 16.0
+		if fZ < ((Player.GetPos Z) - 120.0) || fZ > ((Player.GetPos Z) + 120.0)
+			let fZ := (Player.GetPos Z) + 16.0
+		endif
+	endif
 
 	let rRef := Player.PlaceAtMe rEnemy 1
 	if rRef != 0

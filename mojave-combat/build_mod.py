@@ -127,6 +127,7 @@ def clone_perk(
     min_level: int,
     epfd_float: float | None = None,
     ctda_override: list[bytes] | None = None,
+    strip_entry_conditions: bool = False,
 ) -> bytes:
     subs = []
     seen_epfd = False
@@ -137,6 +138,8 @@ def clone_perk(
         if sig in (b"EDID", b"FULL", b"DESC"):
             continue
         if sig == b"CTDA" and not passed_prke and ctda_override is not None:
+            continue
+        if strip_entry_conditions and passed_prke and sig in (b"PRKC", b"CTDA"):
             continue
         if sig == b"DATA" and not passed_prke and len(val) in (4, 5):
             if len(val) == 5:
@@ -318,12 +321,13 @@ def build_esp() -> int:
             fid(0x22),
             "MBO_PerkBallisticPhalanx",
             "Ballistic Phalanx",
-            "Gain +4 DT against Melee and Unarmed attacks and resist knockdown in combat.",
+            "Gain +3 Damage Threshold against all incoming attacks.",
             min_level=6,
-            epfd_float=4.0,
+            epfd_float=3.0,
             ctda_override=[
                 ctda_base_av(0x07, 5.0, is_or=False),
             ],
+            strip_entry_conditions=True,
         ),
     ]
 
@@ -441,6 +445,33 @@ SetNumericGameSetting "fMaxArmorRating" 90.0
 CallAfterSeconds 0.5 (CompileScript "MA_InjectAmmo.txt")
 SetOnHitEventHandler (CompileScript "MC_OnHit.txt") 1
 SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player
+SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1027
+SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1048
+SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1074
+SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1076
+""")
+
+    write_nvse_script(UDF_DIR / "MC_OnLevelMenuOpen.txt", """\
+begin Function { int iMenuID }
+\tint iModIdx
+\tref rSpel
+
+\tif iMenuID != 1027 && iMenuID != 1048 && iMenuID != 1074 && iMenuID != 1076
+\t\treturn
+\tendif
+\tlet iModIdx := GetModIndex "MojaveCombat.esp"
+\tif iModIdx == 255
+\t\treturn
+\tendif
+\tlet rSpel := BuildRef iModIdx 2068
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2069
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+end
 """)
 
     write_nvse_script(SCRIPTS_DIR / "ln_MojaveCombat.txt", """\
@@ -612,67 +643,69 @@ begin Function { }
 
 \t; --- 2. UNIVERSAL SPECIALTY AMMO SCALING ---
 \tlet fAmmoMult := 1.0
-\tlet iMc := GetModIndex "MojaveCombat.esp"
-\tif iMc != 255
-\t\tlet rAmmo := rAttacker.GetCurrentAmmo
-\t\tif rAmmo
-\t\t\tif rAmmo == (BuildRef iMc 2096)
-\t\t\t\t; 5.56mm Margin Cold-Load (AMEF: -5 DT, x0.85 CND)
-\t\t\t\tif iIsPA || fDT >= 15
-\t\t\t\t\tlet fAmmoMult := 1.15
-\t\t\t\telseif fDT < 6
-\t\t\t\t\tlet fAmmoMult := 0.90
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef iMc 2097)
-\t\t\t\t; .308 Hunter-Killer (JSP) (AMEF: x0.65 Spread, x1.50 CND)
-\t\t\t\tif iIsPA
-\t\t\t\t\tlet fAmmoMult := 0.85
-\t\t\t\telseif (fDT < 12 && iIsRobot == 0) || iIsBeast || iIsGhoul
-\t\t\t\t\tlet fAmmoMult := 1.20
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef iMc 2098)
-\t\t\t\t; 12 Gauge Flechette Breacher (AMEF: -5 DT)
-\t\t\t\tif iIsPA || iIsInsect || fDT >= 10
-\t\t\t\t\tlet fAmmoMult := 1.15
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef iMc 2099)
-\t\t\t\t; Energy Cell Thermal Core (AMEF: -5 DT, x1.50 CND)
-\t\t\t\tif iIsRobot || iIsPA
-\t\t\t\t\tlet fAmmoMult := 1.15
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef iMc 2100)
-\t\t\t\t; Microfusion Cell Arc-Pulse (AMEF: -5 DT, x0.65 Spread)
-\t\t\t\tif iIsRobot
-\t\t\t\t\tlet fAmmoMult := 1.25
-\t\t\t\telseif iIsPA
-\t\t\t\t\tlet fAmmoMult := 1.15
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef iMc 2101)
-\t\t\t\t; 10mm Margin Hollow-Core (AMEF: -2 DT, x0.85 CND)
-\t\t\t\tif iIsPA
-\t\t\t\t\tlet fAmmoMult := 0.90
-\t\t\t\telseif (fDT < 9 && iIsRobot == 0) || iIsInsect || iIsGhoul || iIsBeast
-\t\t\t\t\tlet fAmmoMult := 1.20
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef iMc 2102)
-\t\t\t\t; 5mm Tungsten Penetrator (AMEF: -15 DT, x0.95 DMG)
-\t\t\t\tif iIsPA || fDT >= 15
-\t\t\t\t\tlet fAmmoMult := 1.15
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef iMc 2103)
-\t\t\t\t; .44 Magnum Silver-Jacket (AMEF: -2 DT, x0.65 Spread)
-\t\t\t\tif iIsApex || fDT >= 10
-\t\t\t\t\tlet fAmmoMult := 1.20
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef 0 1409759) || rAmmo == (BuildRef 0 1409803)
-\t\t\t\t; Vanilla Over Charge cells
-\t\t\t\tif iIsRobot || iIsPA
-\t\t\t\t\tlet fAmmoMult := 1.15
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef 0 1409760) || rAmmo == (BuildRef 0 1409804)
-\t\t\t\t; Vanilla Max Charge cells
-\t\t\t\tif iIsRobot || iIsPA
-\t\t\t\t\tlet fAmmoMult := 1.25
+\tif iSkill == 41 || iSkill == 34
+\t\tlet iMc := GetModIndex "MojaveCombat.esp"
+\t\tif iMc != 255
+\t\t\tlet rAmmo := rAttacker.GetCurrentAmmo
+\t\t\tif rAmmo
+\t\t\t\tif rAmmo == (BuildRef iMc 2096)
+\t\t\t\t\t; 5.56mm Margin Cold-Load (AMEF: -5 DT, x0.85 CND)
+\t\t\t\t\tif iIsPA || fDT >= 15
+\t\t\t\t\t\tlet fAmmoMult := 1.15
+\t\t\t\t\telseif fDT < 6
+\t\t\t\t\t\tlet fAmmoMult := 0.90
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef iMc 2097)
+\t\t\t\t\t; .308 Hunter-Killer (JSP) (AMEF: x0.65 Spread, x1.50 CND)
+\t\t\t\t\tif iIsPA
+\t\t\t\t\t\tlet fAmmoMult := 0.85
+\t\t\t\t\telseif (fDT < 12 && iIsRobot == 0) || iIsBeast || iIsGhoul
+\t\t\t\t\t\tlet fAmmoMult := 1.20
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef iMc 2098)
+\t\t\t\t\t; 12 Gauge Flechette Breacher (AMEF: -5 DT)
+\t\t\t\t\tif iIsPA || iIsInsect || fDT >= 10
+\t\t\t\t\t\tlet fAmmoMult := 1.15
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef iMc 2099)
+\t\t\t\t\t; Energy Cell Thermal Core (AMEF: -5 DT, x1.50 CND)
+\t\t\t\t\tif iIsRobot || iIsPA
+\t\t\t\t\t\tlet fAmmoMult := 1.15
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef iMc 2100)
+\t\t\t\t\t; Microfusion Cell Arc-Pulse (AMEF: -5 DT, x0.65 Spread)
+\t\t\t\t\tif iIsRobot
+\t\t\t\t\t\tlet fAmmoMult := 1.25
+\t\t\t\t\telseif iIsPA
+\t\t\t\t\t\tlet fAmmoMult := 1.15
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef iMc 2101)
+\t\t\t\t\t; 10mm Margin Hollow-Core (AMEF: -2 DT, x0.85 CND)
+\t\t\t\t\tif iIsPA
+\t\t\t\t\t\tlet fAmmoMult := 0.90
+\t\t\t\t\telseif (fDT < 9 && iIsRobot == 0) || iIsInsect || iIsGhoul || iIsBeast
+\t\t\t\t\t\tlet fAmmoMult := 1.20
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef iMc 2102)
+\t\t\t\t\t; 5mm Tungsten Penetrator (AMEF: -15 DT, x0.95 DMG)
+\t\t\t\t\tif iIsPA || fDT >= 15
+\t\t\t\t\t\tlet fAmmoMult := 1.15
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef iMc 2103)
+\t\t\t\t\t; .44 Magnum Silver-Jacket (AMEF: -2 DT, x0.65 Spread)
+\t\t\t\t\tif iIsApex || fDT >= 10
+\t\t\t\t\t\tlet fAmmoMult := 1.20
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef 0 1409759) || rAmmo == (BuildRef 0 1409803)
+\t\t\t\t\t; Vanilla Over Charge cells
+\t\t\t\t\tif iIsRobot || iIsPA
+\t\t\t\t\t\tlet fAmmoMult := 1.15
+\t\t\t\t\tendif
+\t\t\t\telseif rAmmo == (BuildRef 0 1409760) || rAmmo == (BuildRef 0 1409804)
+\t\t\t\t\t; Vanilla Max Charge cells
+\t\t\t\t\tif iIsRobot || iIsPA
+\t\t\t\t\t\tlet fAmmoMult := 1.25
+\t\t\t\t\tendif
 \t\t\t\tendif
 \t\t\tendif
 \t\tendif
@@ -693,10 +726,10 @@ begin Function { }
 \tlet fDelta := fHitDmg * ((fTypeMult * fAmmoMult * (1.0 - fDR)) - 1.0)
 \tif fDelta > 0.10
 \t\tlet fCurHP := rTarget.GetAV Health
-\t\tif fCurHP > fDelta + 0.5
+\t\tif fCurHP > fDelta
 \t\t\trTarget.DamageAV Health fDelta
-\t\telseif fCurHP > 0.2
-\t\t\trTarget.DamageAV Health (fCurHP - 0.1)
+\t\telse
+\t\t\trTarget.Kill rAttacker
 \t\tendif
 \telseif fDelta < -0.10
 \t\tlet fCurHP := rTarget.GetAV Health
@@ -789,6 +822,10 @@ begin Function { }
 \tendif
 \tlet rInit := BuildRef iMc 2049
 \tif (GetGlobalValue rInit) == 0
+\t\tif (GetQuestRunning VCG01)
+\t\t\tCallAfterSeconds 10.0 (CompileScript "MA_InitLoad.txt")
+\t\t\treturn
+\t\tendif
 \t\tSetGlobalValue "MA_Initialized" 1
 \t\tPlayer.AddItem (BuildRef iMc 2096) 10 1
 \t\tPlayer.AddItem (BuildRef iMc 2097) 10 1

@@ -16,6 +16,8 @@ begin Function { }
 	ref rDebtorsEase
 	ref rSpendersSway
 	ref rProdigalsGrace
+	ref rNotifE
+	ref rNotifS
 	int iModIdx
 	float fCaps
 	float fHeld
@@ -55,6 +57,8 @@ begin Function { }
 	let rDebtorsEase := BuildRef iModIdx 2086
 	let rSpendersSway := BuildRef iModIdx 2087
 	let rProdigalsGrace := BuildRef iModIdx 2088
+	let rNotifE := BuildRef iModIdx 2057
+	let rNotifS := BuildRef iModIdx 2058
 
 	; Suppress Tithe/Ledger SPECIAL abilities during intro quest VCG01 or LevelUp/CharGen/Vigor-Tester/Trait menus
 	if (GetQuestRunning VCG01) || MenuMode 1027 || MenuMode 1048 || MenuMode 1074 || MenuMode 1076
@@ -176,29 +180,47 @@ begin Function { }
 	; Ledger ranks (cumulative)
 	if fEarned >= 1000 && (Player.IsSpellTargetAlt rFirstCoin) == 0
 		Player.AddSpell rFirstCoin
-		MessageExAlt 4.5 "#4|Ledger Unlocked: First Coin (+1 Luck)"
+		if (GetGlobalValue rNotifE) < 1
+			SetGlobalValue "MT_NotifEarned" 1
+			MessageExAlt 4.5 "#4|Ledger Unlocked: First Coin (+1 Luck)"
+		endif
 	endif
 	if fEarned >= 5000 && (Player.IsSpellTargetAlt rMarketSense) == 0
 		Player.AddSpell rMarketSense
-		MessageExAlt 4.5 "#4|Ledger Unlocked: Market Sense (+3 Barter)"
+		if (GetGlobalValue rNotifE) < 2
+			SetGlobalValue "MT_NotifEarned" 2
+			MessageExAlt 4.5 "#4|Ledger Unlocked: Market Sense (+3 Barter)"
+		endif
 	endif
 	if fEarned >= 10000 && (Player.IsSpellTargetAlt rLedgerMastery) == 0
 		Player.AddSpell rLedgerMastery
-		MessageExAlt 4.5 "#4|Ledger Unlocked: Ledger Mastery (+6 Barter)"
+		if (GetGlobalValue rNotifE) < 3
+			SetGlobalValue "MT_NotifEarned" 3
+			MessageExAlt 4.5 "#4|Ledger Unlocked: Ledger Mastery (+6 Barter)"
+		endif
 	endif
 
 	; Tithe ranks (cumulative)
 	if fSpent >= 1000 && (Player.IsSpellTargetAlt rDebtorsEase) == 0
 		Player.AddSpell rDebtorsEase
-		MessageExAlt 4.5 "#4|Tithe Unlocked: Debtor's Ease (+1 Charisma)"
+		if (GetGlobalValue rNotifS) < 1
+			SetGlobalValue "MT_NotifSpent" 1
+			MessageExAlt 4.5 "#4|Tithe Unlocked: Debtor's Ease (+1 Charisma)"
+		endif
 	endif
 	if fSpent >= 5000 && (Player.IsSpellTargetAlt rSpendersSway) == 0
 		Player.AddSpell rSpendersSway
-		MessageExAlt 4.5 "#4|Tithe Unlocked: Spender's Sway (+3 Speech)"
+		if (GetGlobalValue rNotifS) < 2
+			SetGlobalValue "MT_NotifSpent" 2
+			MessageExAlt 4.5 "#4|Tithe Unlocked: Spender's Sway (+3 Speech)"
+		endif
 	endif
 	if fSpent >= 10000 && (Player.IsSpellTargetAlt rProdigalsGrace) == 0
 		Player.AddSpell rProdigalsGrace
-		MessageExAlt 4.5 "#4|Tithe Unlocked: Prodigal's Grace (+6 Speech)"
+		if (GetGlobalValue rNotifS) < 3
+			SetGlobalValue "MT_NotifSpent" 3
+			MessageExAlt 4.5 "#4|Tithe Unlocked: Prodigal's Grace (+6 Speech)"
+		endif
 	endif
 
 	CallAfterSeconds 5.0 (CompileScript "MTithe_Tick.txt")

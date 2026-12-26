@@ -164,7 +164,9 @@ MGEF_RESTORE_RAD = 0x0001517A
 MGEF_RED_RAD_RES = 0x00034AA1
 
 
-def extract_alch_ids(esm_bytes: bytes) -> list[int]:
+def extract_vow_exempt_alch_ids(esm_bytes: bytes) -> list[int]:
+    """Return vanilla ALCH FormIDs that are utilities/magazines/poisons (must NOT break Vow of Fasting)."""
+    exempt_names = {"BleakVenom", "SilverSting", "MotherDarkness", "Tremble"}
     ids: list[int] = []
 
     def walk(start: int, end: int) -> None:
@@ -177,16 +179,35 @@ def extract_alch_ids(esm_bytes: bytes) -> list[int]:
                 off += sz
                 continue
             if sig == b"ALCH":
-                ids.append(struct.unpack("<I", esm_bytes[off + 12 : off + 16])[0])
+                flags = struct.unpack("<I", esm_bytes[off + 8 : off + 12])[0]
+                rfid = struct.unpack("<I", esm_bytes[off + 12 : off + 16])[0]
+                payload = esm_bytes[off + 24 : off + 24 + sz]
+                if flags & 0x00040000:
+                    payload = zlib.decompress(payload[4:])
+                edid = next(
+                    (v.rstrip(b"\x00").decode("latin-1", "ignore") for s, v in parse_subs(payload) if s == b"EDID"),
+                    "",
+                )
+                if (
+                    edid == "NVRepairKit"
+                    or edid.startswith("MagazineNV")
+                    or "Poison" in edid
+                    or edid in exempt_names
+                ):
+                    ids.append(rfid)
             off += 24 + sz
 
     walk(0, len(esm_bytes))
     return sorted(set(ids))
 
 
-def extract_esm_data(esm_bytes: bytes, wanted: set[int]) -> tuple[dict[int, tuple[bytes, int, bytes]], list[tuple[int, bytes]]]:
+def extract_esm_data(
+    esm_bytes: bytes,
+    wanted: set[int],
+) -> tuple[dict[int, tuple[bytes, int, bytes]], list[tuple[int, bytes]], list[tuple[int, bytes]]]:
     tmpls: dict[int, tuple[bytes, int, bytes]] = {}
     shack_refrs: list[tuple[int, bytes]] = []
+    shack_navms: list[tuple[int, bytes]] = []
 
     def walk(start: int, end: int, in_shack: bool = False) -> None:
         off = start
@@ -202,7 +223,7 @@ def extract_esm_data(esm_bytes: bytes, wanted: set[int]) -> tuple[dict[int, tupl
                 continue
             flags = struct.unpack("<I", esm_bytes[off + 8 : off + 12])[0]
             rfid = struct.unpack("<I", esm_bytes[off + 12 : off + 16])[0]
-            if rfid in wanted or (in_shack and sig == b"REFR"):
+            if rfid in wanted or (in_shack and sig in (b"REFR", b"NAVM")):
                 payload = esm_bytes[off + 24 : off + 24 + sz]
                 if flags & 0x00040000:
                     payload = zlib.decompress(payload[4:])
@@ -210,13 +231,15 @@ def extract_esm_data(esm_bytes: bytes, wanted: set[int]) -> tuple[dict[int, tupl
                     tmpls[rfid] = (sig, flags & ~0x00040000, payload)
                 if in_shack and sig == b"REFR":
                     shack_refrs.append((rfid, payload))
+                if in_shack and sig == b"NAVM":
+                    shack_navms.append((rfid, payload))
             off += 24 + sz
 
     walk(0, len(esm_bytes))
     missing = wanted - set(tmpls.keys())
     if missing:
         raise RuntimeError(f"Missing templates: {[hex(x) for x in sorted(missing)]}")
-    return tmpls, shack_refrs
+    return tmpls, shack_refrs, shack_navms
 
 
 def make_glob(form_id: int, edid: str, init_val: float = 0.0) -> bytes:
@@ -243,7 +266,7 @@ def make_tool_alch(tmpl_payload: bytes, form_id: int, edid: str, full: str) -> b
         (b"DATA", struct.pack("<f", 0.0)),
         (b"ENIT", struct.pack("<IB3xIfI", 0, 0x01, 0, 0.0, 0)),
         (b"EFID", struct.pack("<I", MGEF_RESTORE_HP)),
-        (b"EFIT", struct.pack("<IIIIi", 1, 0, 1, 0, -1)),
+        (b"EFIT", struct.pack("<IIIIi", 0, 0, 0, 0, -1)),
     ]
     return make_rec(b"ALCH", form_id, rebuild_subs(out))
 
@@ -295,7 +318,17 @@ def make_note(form_id: int, edid: str, full: str, text: str) -> bytes:
 
 
 def clone_actor(sig: bytes, tmpl_payload: bytes, form_id: int, edid: str, full: str) -> bytes:
-    subs = [(s, v) for s, v in parse_subs(tmpl_payload) if s not in (b"EDID", b"FULL", b"SCRI")]
+    drop = {b"EDID", b"FULL", b"SCRI", b"SNAM"}
+    if sig == b"NPC_":
+        drop.add(b"CNTO")
+    subs = []
+    for s, v in parse_subs(tmpl_payload):
+        if s in drop:
+            continue
+        if s == b"AIDT" and len(v) >= 1:
+            # Clamp aggression to 1 (Aggressive) so StartCombat Player focuses cleanly without town riots
+            v = b"\x01" + v[1:]
+        subs.append((s, v))
     out = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))] + subs
     return make_rec(sig, form_id, rebuild_subs(out))
 
@@ -332,12 +365,15 @@ def make_armo(
     value: int = 250,
     health: int = 120,
     weight: float = 0.5,
+    biped_mask: int | None = None,
 ) -> bytes:
-    subs = [
-        (sig, val)
-        for sig, val in parse_subs(tmpl_payload)
-        if sig not in (b"EDID", b"FULL", b"EITM", b"SCRI", b"REPL", b"DATA", b"DNAM")
-    ]
+    subs = []
+    for sig, val in parse_subs(tmpl_payload):
+        if sig in (b"EDID", b"FULL", b"EITM", b"SCRI", b"REPL", b"DATA", b"DNAM"):
+            continue
+        if sig == b"BMDT" and biped_mask is not None and len(val) >= 4:
+            val = struct.pack("<I", biped_mask) + val[4:]
+        subs.append((sig, val))
     subs.insert(0, (b"EDID", cstr(edid)))
     subs.append((b"FULL", cstr(full)))
     subs.append((b"EITM", struct.pack("<I", ench_fid)))
@@ -380,6 +416,7 @@ def make_alch(
     value: int,
     weight: float,
     effects: list[tuple[int, int, int]],
+    enit_flags: int = 0x01,
 ) -> bytes:
     subs = [
         (sig, val)
@@ -389,7 +426,7 @@ def make_alch(
     clean = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))]
     clean.extend(subs)
     clean.append((b"DATA", struct.pack("<f", weight)))
-    clean.append((b"ENIT", struct.pack("<IB3xIfI", value, 0x01, 0, 0.0, 0)))
+    clean.append((b"ENIT", struct.pack("<IB3xIfI", value, enit_flags, 0, 0.0, 0)))
     for mgef, mag, dur in effects:
         clean.append((b"EFID", struct.pack("<I", mgef)))
         clean.append((b"EFIT", make_efit(abs(mag), duration=dur, ef_type=0, actor_value=-1)))
@@ -428,10 +465,10 @@ def build_esp() -> int:
         TMPL_ALCH_RADAWAY,
     }
     esm_bytes = FNV_ESM.read_bytes()
-    tmpls, shack_refrs = extract_esm_data(esm_bytes, wanted)
-    print(f"Indexed {len(tmpls)} templates and {len(shack_refrs)} GSAbandonedShack REFRs.")
+    tmpls, shack_refrs, shack_navms = extract_esm_data(esm_bytes, wanted)
+    print(f"Indexed {len(tmpls)} templates, {len(shack_refrs)} GSAbandonedShack REFRs, and {len(shack_navms)} NAVMs.")
 
-    # 1. GLOBs (0x801 - 0x81B)
+    # 1. GLOBs (0x801 - 0x81E)
     glob_defs = [
         (0x01, "EX_Initialized", 0.0),
         (0x02, "EX_Act", 1.0),
@@ -460,6 +497,9 @@ def build_esp() -> int:
         (0x19, "EX_ActBossSlain", 0.0),
         (0x1A, "EX_AdvActive", 0.0),
         (0x1B, "EX_OathNotified", 0.0),
+        (0x1C, "EX_PurseNextDay", 0.0),
+        (0x1D, "EX_HealNextDay", 0.0),
+        (0x1E, "EX_LanternBusy", 0.0),
     ]
     glob_recs = [make_glob(fid(off), name, val) for off, name, val in glob_defs]
 
@@ -469,9 +509,10 @@ def build_esp() -> int:
         make_tool_alch(tmpls[TMPL_ALCH_WATER][2], fid(0x21), "EX_ToolLantern", "Lantern of the Tolerant Chapel"),
     ]
 
-    # 2b. FLST all vanilla aid items + custom tools + False Light alchemies (0x869) for EX_OnUseAid
-    aid_items = extract_alch_ids(esm_bytes) + [fid(0x20), fid(0x21), 0x010009CA, 0x010009CB]
-    flst_recs = [make_flst(fid(0x69), "EX_UseAidItems", aid_items)]
+    # 2b. FLST of utility/magazine/poison ALCHs exempt from breaking Vow of Fasting (0x869)
+    #     (EX_OnUseAid now uses a global unfiltered JIP handler so DLC & modded consumables are caught.)
+    exempt_aid_items = extract_vow_exempt_alch_ids(esm_bytes)
+    flst_recs = [make_flst(fid(0x69), "EX_UseAidItems", exempt_aid_items)]
 
     # 3. MISC Relics (0x825 - 0x829)
     misc_recs = [
@@ -713,13 +754,13 @@ def build_esp() -> int:
     ]
 
     armo_recs = [
-        make_armo(tmpls[TMPL_ARMO_READING][2], f_bare, "UM_MaskBareFace", "Bare Face", f_ench_bare, dt=0.0, value=120, weight=0.2),
-        make_armo(tmpls[TMPL_ARMO_WHITEMASK][2], f_nyx, "UM_MaskNyx", "Mask of Nyx (The Veil)", f_ench_nyx, dt=0.0, value=250, weight=0.4),
-        make_armo(tmpls[TMPL_ARMO_WHITEGLOVE][2], f_eris, "UM_MaskEris", "Mask of Eris (The Blade)", f_ench_eris, dt=6.0, value=300, weight=0.6),
-        make_armo(tmpls[TMPL_ARMO_SHADES][2], f_lilith, "UM_MaskLilith", "Mask of Lilith (The Eye)", f_ench_lilith, dt=1.0, value=280, weight=0.3),
-        make_armo(tmpls[TMPL_ARMO_WHITEGLOVE][2], f_poisoner, "UM_MaskPoisoner", "Mask of the Poisoner", f_ench_poisoner, dt=4.0, value=650, weight=0.5),
-        make_armo(tmpls[TMPL_ARMO_AUTHGLASSES][2], f_glass, "UM_ConfessorsGlass", "Confessor's Glass", f_ench_glass, dt=0.0, value=380, weight=0.2),
-        make_armo(tmpls[TMPL_ARMO_READING_CLR][2], f_seal, "UM_ChainbreakerSeal", "Chainbreaker Seal", f_ench_seal, dt=3.0, value=420, weight=0.2),
+        make_armo(tmpls[TMPL_ARMO_READING][2], f_bare, "UM_MaskBareFace", "Bare Face", f_ench_bare, dt=0.0, value=120, weight=0.2, biped_mask=0x00004000),
+        make_armo(tmpls[TMPL_ARMO_WHITEMASK][2], f_nyx, "UM_MaskNyx", "Mask of Nyx (The Veil)", f_ench_nyx, dt=0.0, value=250, weight=0.4, biped_mask=0x00004000),
+        make_armo(tmpls[TMPL_ARMO_WHITEGLOVE][2], f_eris, "UM_MaskEris", "Mask of Eris (The Blade)", f_ench_eris, dt=6.0, value=300, weight=0.6, biped_mask=0x00004000),
+        make_armo(tmpls[TMPL_ARMO_SHADES][2], f_lilith, "UM_MaskLilith", "Mask of Lilith (The Eye)", f_ench_lilith, dt=1.0, value=280, weight=0.3, biped_mask=0x00004000),
+        make_armo(tmpls[TMPL_ARMO_WHITEGLOVE][2], f_poisoner, "UM_MaskPoisoner", "Mask of the Poisoner", f_ench_poisoner, dt=4.0, value=650, weight=0.5, biped_mask=0x00004000),
+        make_armo(tmpls[TMPL_ARMO_AUTHGLASSES][2], f_glass, "UM_ConfessorsGlass", "Confessor's Glass", f_ench_glass, dt=0.0, value=380, weight=0.2, biped_mask=0x00000800),
+        make_armo(tmpls[TMPL_ARMO_READING_CLR][2], f_seal, "UM_ChainbreakerSeal", "Chainbreaker Seal", f_ench_seal, dt=3.0, value=420, weight=0.2, biped_mask=0x00008000),
     ]
 
     weap_recs = [
@@ -755,6 +796,7 @@ def build_esp() -> int:
                 (MGEF_INC_POISON_RES, 25, 60),
                 (MGEF_INC_INT, 1, 60),
             ],
+            enit_flags=0x05,
         ),
     ])
 
@@ -889,9 +931,21 @@ def build_esp() -> int:
     temp_refrs.append(make_refr(0x01000951, REF_WORKBENCH, (1985.0, 1775.0, 6638.9, 0.0, 0.0, 0.0), persistent=False))
     temp_refrs.append(make_refr(0x01000952, fid(0x55), (2125.0, 1775.0, 6639.0, 0.0, 0.0, 0.0), persistent=False))
 
+    # Clone GSAbandonedShack NavMesh(es) into EX_TolerantChapel (drop external door portals)
+    chapel_navms: list[bytes] = []
+    for navm_idx, (_orig_nfid, npayload) in enumerate(shack_navms):
+        nsubs = []
+        for s, v in parse_subs(npayload):
+            if s == b"NVDP":
+                continue
+            if s == b"DATA" and len(v) >= 24:
+                v = struct.pack("<I", chapel_fid) + v[4:20] + struct.pack("<I", 0) + v[24:]
+            nsubs.append((s, v))
+        chapel_navms.append(make_rec(b"NAVM", 0x01000960 + navm_idx, rebuild_subs(nsubs), flags=0))
+
     chapel_children = make_grup(
         chapel_fid, 6,
-        make_grup(chapel_fid, 8, chapel_pers) + make_grup(chapel_fid, 9, b"".join(temp_refrs)),
+        make_grup(chapel_fid, 8, chapel_pers) + make_grup(chapel_fid, 9, b"".join(temp_refrs) + b"".join(chapel_navms)),
     )
     chapel_block = make_grup(
         chapel_fid % 10, 2,
@@ -922,7 +976,7 @@ def build_esp() -> int:
         len(glob_recs) + len(ench_recs) + len(spel_recs) + len(acti_recs)
         + len(armo_recs) + len(cont_recs) + len(misc_recs) + len(alch_recs)
         + len(weap_recs) + len(flst_recs) + len(note_recs) + len(rcpe_recs)
-        + len(npc_recs) + len(crea_recs) + 2 + 2 + 4 + len(temp_refrs)
+        + len(npc_recs) + len(crea_recs) + 2 + 2 + 4 + len(temp_refrs) + len(chapel_navms)
     )
     tes4_payload = b"".join([
         sub(b"HEDR", struct.pack("<fII", 1.34, num_records, 0x01000A00)),
@@ -953,9 +1007,52 @@ def build_scripts() -> None:
     # ---------- Startup ScriptRunners ----------
     write_script(SCRIPTS_DIR / "gr_MojaveExodus.txt", """\
 ; EXODUS: The Mojave Unmaking -- Process-persistent JIP handlers
-SetOnUseAidItemEventHandler (CompileScript "EX_OnUseAid.txt") 1 (GetFormFromMod "MojaveExodus.esp" "000869")
+SetOnUseAidItemEventHandler (CompileScript "EX_OnUseAid.txt") 1
 SetOnKeyDownEventHandler (CompileScript "EX_OnKey.txt") 1 39
 SetOnHitEventHandler (CompileScript "EX_OnHit.txt") 1
+SetOnMenuOpenEventHandler (CompileScript "EX_OnLevelMenuOpen.txt") 1 1027
+SetOnMenuOpenEventHandler (CompileScript "EX_OnLevelMenuOpen.txt") 1 1048
+SetOnMenuOpenEventHandler (CompileScript "EX_OnLevelMenuOpen.txt") 1 1074
+SetOnMenuOpenEventHandler (CompileScript "EX_OnLevelMenuOpen.txt") 1 1076
+""")
+
+    write_script(UDF_DIR / "EX_OnLevelMenuOpen.txt", """\
+begin Function { int iMenuID }
+\tint iEx
+\tref rSpel
+
+\tif iMenuID != 1027 && iMenuID != 1048 && iMenuID != 1074 && iMenuID != 1076
+\t\treturn
+\tendif
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tlet rSpel := BuildRef iEx 2096
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iEx 2098
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iEx 2107
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iEx 2108
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iEx 2109
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iEx 2110
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+end
 """)
 
     write_script(SCRIPTS_DIR / "ln_MojaveExodus.txt", """\
@@ -969,15 +1066,12 @@ CallAfterSeconds 1.0 (CompileScript "EX_InitLoad.txt")
     write_script(UDF_DIR / "EX_InitLoad.txt", """\
 begin Function { }
 \tint iEx
-\tint iMf
 \tref rInit
 \tref rLedger
 \tref rLantern
 \tref rRubric
 \tref rEdge
 \tref rBioGlob
-\tref rAidList
-\tref rFcItem
 \tfloat fKills
 
 \tlet iEx := GetModIndex "MojaveExodus.esp"
@@ -985,41 +1079,24 @@ begin Function { }
 \t\treturn
 \tendif
 
-\tlet rInit := BuildRef iEx 2049
-\tif (GetGlobalValue rInit) == 0
-\t\tSetGlobalValue "EX_Initialized" 1
-\t\tlet rLedger := BuildRef iEx 2080
-\t\tlet rLantern := BuildRef iEx 2081
-\t\tlet rRubric := BuildRef iEx 2144
-\t\tPlayer.AddItem rLedger 1 1
-\t\tPlayer.AddItem rLantern 1 1
-\t\tPlayer.AddItem rRubric 1 1
-\t\tMessageExAlt 6.0 "#4|EXODUS awakened: Press [Semicolon] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
-\tendif
-
-\t; Reset session-only ambush/notification flags on load
+\t; Reset session-only ambush/notification/lantern flags on load
 \tSetGlobalValue "EX_AdvActive" 0
 \tSetGlobalValue "EX_OathNotified" 0
+\tSetGlobalValue "EX_LanternBusy" 0
 
-\t; Inject MojaveFieldcraft consumables into EX_UseAidItems for Vow of Fasting
-\tlet iMf := GetModIndex "MojaveFieldcraft.esp"
-\tif iMf != 255
-\t\tlet rAidList := BuildRef iEx 2153
-\t\tlet rFcItem := BuildRef iMf 2049
-\t\tif (IsInList rAidList rFcItem) == 0
-\t\t\tListAddForm rAidList rFcItem
-\t\tendif
-\t\tlet rFcItem := BuildRef iMf 2050
-\t\tif (IsInList rAidList rFcItem) == 0
-\t\t\tListAddForm rAidList rFcItem
-\t\tendif
-\t\tlet rFcItem := BuildRef iMf 2051
-\t\tif (IsInList rAidList rFcItem) == 0
-\t\t\tListAddForm rAidList rFcItem
-\t\tendif
-\t\tlet rFcItem := BuildRef iMf 2052
-\t\tif (IsInList rAidList rFcItem) == 0
-\t\t\tListAddForm rAidList rFcItem
+\tlet rInit := BuildRef iEx 2049
+\tif (GetGlobalValue rInit) == 0
+\t\tif (GetQuestRunning VCG01)
+\t\t\tCallAfterSeconds 10.0 (CompileScript "EX_InitLoad.txt")
+\t\telse
+\t\t\tSetGlobalValue "EX_Initialized" 1
+\t\t\tlet rLedger := BuildRef iEx 2080
+\t\t\tlet rLantern := BuildRef iEx 2081
+\t\t\tlet rRubric := BuildRef iEx 2144
+\t\t\tPlayer.AddItem rLedger 1 1
+\t\t\tPlayer.AddItem rLantern 1 1
+\t\t\tPlayer.AddItem rRubric 1 1
+\t\t\tMessageExAlt 6.0 "#4|EXODUS awakened: Press [Semicolon] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
 \t\tendif
 \tendif
 
@@ -1073,6 +1150,8 @@ begin Function { ref rItem }
 \tref rLantern
 \tref rCond
 \tref rCondSpel
+\tref rExempt
+\tref rBusy
 
 \tlet rUser := GetSelf
 \tif rUser != Player
@@ -1094,19 +1173,27 @@ begin Function { ref rItem }
 
 \tif rItem == rLantern
 \t\tPlayer.AddItem rLantern 1 1
-\t\tCallAfterSeconds 0.05 (CompileScript "EX_ToggleChapel.txt")
+\t\tlet rBusy := BuildRef iEx 2078
+\t\tif (GetGlobalValue rBusy) == 0
+\t\t\tSetGlobalValue "EX_LanternBusy" 1
+\t\t\tCallAfterSeconds 0.05 (CompileScript "EX_ToggleChapel.txt")
+\t\tendif
 \t\treturn
 \tendif
 
 \t; Conduct: Vow of Fasting (2) -- breaks if consuming aid items in combat
+\t; (EX_UseAidItems 0x01000869 holds exempt utilities/magazines/poisons.)
 \tlet rCond := BuildRef iEx 2068
 \tif (GetGlobalValue rCond) == 2 && Player.IsInCombat
-\t\tSetGlobalValue "EX_Conduct" 0
-\t\tlet rCondSpel := BuildRef iEx 2105
-\t\tif Player.IsSpellTargetAlt rCondSpel
-\t\t\tPlayer.RemoveSpell rCondSpel
+\t\tlet rExempt := BuildRef iEx 2153
+\t\tif (IsInList rExempt rItem) == 0
+\t\t\tSetGlobalValue "EX_Conduct" 0
+\t\t\tlet rCondSpel := BuildRef iEx 2105
+\t\t\tif Player.IsSpellTargetAlt rCondSpel
+\t\t\t\tPlayer.RemoveSpell rCondSpel
+\t\t\tendif
+\t\t\tMessageExAlt 4.0 "#0|Conduct Broken: Vow of Fasting fractured by combat aid."
 \t\tendif
-\t\tMessageExAlt 4.0 "#0|Conduct Broken: Vow of Fasting fractured by combat aid."
 \tendif
 end
 """)
@@ -1144,14 +1231,21 @@ end
     write_script(UDF_DIR / "EX_ToggleChapel.txt", """\
 begin Function { }
 \tint iEx
+\tint iCellMod
+\tint iDM
+\tint iHH
+\tint iOWB
+\tint iLR
 \tref rChapel
 \tref rAnchor
 \tref rArrival
+\tref rCurCell
 
 \tlet iEx := GetModIndex "MojaveExodus.esp"
 \tif iEx == 255
 \t\treturn
 \tendif
+\tSetGlobalValue "EX_LanternBusy" 0
 \tif Player.IsInCombat
 \t\tMessageExAlt 3.5 "#2|The threshold refuses to open during combat."
 \t\treturn
@@ -1169,6 +1263,18 @@ begin Function { }
 \t\tif GetPCHasScriptedFastTravelOverride
 \t\t\tMessageExAlt 3.5 "#2|The threshold is sealed while travel is restricted."
 \t\t\treturn
+\t\tendif
+\t\tlet rCurCell := Player.GetParentCell
+\t\tif rCurCell
+\t\t\tlet iCellMod := GetSourceModIndex rCurCell
+\t\t\tlet iDM := GetModIndex "DeadMoney.esm"
+\t\t\tlet iHH := GetModIndex "HonestHearts.esm"
+\t\t\tlet iOWB := GetModIndex "OldWorldBlues.esm"
+\t\t\tlet iLR := GetModIndex "LonesomeRoad.esm"
+\t\t\tif (iDM != 255 && iCellMod == iDM) || (iHH != 255 && iCellMod == iHH) || (iOWB != 255 && iCellMod == iOWB) || (iLR != 255 && iCellMod == iLR)
+\t\t\t\tMessageExAlt 3.5 "#2|The threshold does not reach beyond the Mojave."
+\t\t\t\treturn
+\t\t\tendif
 \t\tendif
 \t\trAnchor.MoveTo Player
 \t\tSetGlobalValue "EX_InChapel" 1
@@ -1332,7 +1438,6 @@ end
     write_script(UDF_DIR / "EX_OnDeath.txt", """\
 begin Function { ref rDead, ref rKiller }
 \tint iEx
-\tint iSkill
 \tint iAct
 \tint iRoad
 \tint iIsBoss
@@ -1354,11 +1459,61 @@ begin Function { ref rDead, ref rKiller }
 \tref rMaskPoisoner
 \tfloat fVal
 
-\tif rKiller != Player || rDead == 0 || rDead == Player
+\tif rDead == 0 || rDead == Player
 \t\treturn
 \tendif
 \tlet iEx := GetModIndex "MojaveExodus.esp"
 \tif iEx == 255
+\t\treturn
+\tendif
+
+\t; Check Adversaries BEFORE rKiller != Player so companion/NPC/fall kills never soft-lock progression
+\tlet rBase := rDead.GetBaseObject
+\tlet rAdv1 := BuildRef iEx 2160
+\tlet rAdv2 := BuildRef iEx 2161
+\tlet rAdv3 := BuildRef iEx 2162
+\tlet rAdv4 := BuildRef iEx 2163
+\tif rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
+\t\tSetGlobalValue "EX_AdvActive" 0
+\t\tlet iAct := GetGlobalValue (BuildRef iEx 2050)
+\t\tlet iRoad := GetGlobalValue (BuildRef iEx 2051)
+\t\tlet iIsBoss := 0
+\t\tif iAct == 1 && rBase == rAdv1
+\t\t\tlet iIsBoss := 1
+\t\telseif iAct == 2 && iRoad == 1 && rBase == rAdv3
+\t\t\tlet iIsBoss := 1
+\t\telseif iAct == 2 && iRoad == 2 && rBase == rAdv2
+\t\t\tlet iIsBoss := 1
+\t\telseif iAct == 2 && iRoad == 3 && rBase == rAdv4
+\t\t\tlet iIsBoss := 1
+\t\tendif
+\t\tif iIsBoss == 1 && (GetGlobalValue (BuildRef iEx 2073)) == 0
+\t\t\tSetGlobalValue "EX_ActBossSlain" 1
+\t\t\tlet rGlob := BuildRef iEx 2058
+\t\t\tSetGlobalValue "EX_ChainsCut" ((GetGlobalValue rGlob) + 1)
+\t\t\tlet rGlob := BuildRef iEx 2052
+\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 2)
+\t\t\tlet rGlob := BuildRef iEx 2055
+\t\t\tlet fVal := GetGlobalValue rGlob
+\t\t\tif fVal < 3
+\t\t\t\tSetGlobalValue "EX_NamedFreed" (fVal + 1)
+\t\t\tendif
+\t\t\tSetGlobalValue "EX_AdvClock" 0
+\t\t\tMessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
+\t\telse
+\t\t\tlet rGlob := BuildRef iEx 2052
+\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 1)
+\t\t\tif rBase == rAdv2
+\t\t\t\tMessageExAlt 5.0 "#4|Debt Paid! Auditor-Hunter defeated (Gnosis +1)."
+\t\t\telse
+\t\t\t\tMessageExAlt 5.0 "#4|Adversary defeated (Gnosis +1)."
+\t\t\tendif
+\t\tendif
+\t\tCallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 rDead
+\t\treturn
+\tendif
+
+\tif rKiller != Player
 \t\treturn
 \tendif
 
@@ -1383,11 +1538,10 @@ begin Function { ref rDead, ref rKiller }
 \t\tSetGlobalValue "EX_HistBare" ((GetGlobalValue rGlob) + 1)
 \tendif
 
-\t; Track Living Weapon Biography (Melee / Unwritten Edge kills, non-stacking tiers)
+\t; Track Living Weapon Biography (genuine Unwritten Edge kills, non-stacking tiers)
 \tlet rWeap := Player.GetEqObj 5
 \tif rWeap
-\t\tlet iSkill := GetWeaponSkill rWeap
-\t\tif iSkill == 38 || iSkill == 45 || (rEdge != 0 && rWeap == rEdge)
+\t\tif rEdge != 0 && rWeap == rEdge
 \t\t\tlet rGlob := BuildRef iEx 2071
 \t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\tSetGlobalValue "EX_EdgeKills" fVal
@@ -1402,76 +1556,28 @@ begin Function { ref rDead, ref rKiller }
 \t\t\t\t\tPlayer.RemoveSpell rBio2
 \t\t\t\tendif
 \t\t\t\tPlayer.AddSpell rBio3
-\t\t\t\tif rEdge != 0
-\t\t\t\t\tSetNameEx "Unwritten Edge (Witness)" rEdge
-\t\t\t\tendif
+\t\t\t\tSetNameEx "Unwritten Edge (Witness)" rEdge
 \t\t\t\tMessageExAlt 4.5 "#4|Biography III: Witness of the Empty Chair (+15 Melee, +10%% Crit)"
 \t\t\telseif fVal >= 15 && fVal < 30 && (Player.IsSpellTargetAlt rBio2) == 0
 \t\t\t\tif Player.IsSpellTargetAlt rBio1
 \t\t\t\t\tPlayer.RemoveSpell rBio1
 \t\t\t\tendif
 \t\t\t\tPlayer.AddSpell rBio2
-\t\t\t\tif rEdge != 0
-\t\t\t\t\tSetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
-\t\t\t\tendif
+\t\t\t\tSetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
 \t\t\t\tMessageExAlt 4.5 "#4|Biography II: Chain-Cutter (+10 Melee, +5%% Crit)"
 \t\t\telseif fVal >= 5 && fVal < 15 && (Player.IsSpellTargetAlt rBio1) == 0
 \t\t\t\tPlayer.AddSpell rBio1
-\t\t\t\tif rEdge != 0
-\t\t\t\t\tSetNameEx "Unwritten Edge (Blooded)" rEdge
-\t\t\t\tendif
+\t\t\t\tSetNameEx "Unwritten Edge (Blooded)" rEdge
 \t\t\t\tMessageExAlt 4.5 "#4|Biography I: Blooded Edge (+5 Melee)"
 \t\t\tendif
 \t\tendif
 \tendif
 
-\t; Check if target is one of the 4 Exodus Adversaries
-\tlet rBase := rDead.GetBaseObject
-\tlet rAdv1 := BuildRef iEx 2160
-\tlet rAdv2 := BuildRef iEx 2161
-\tlet rAdv3 := BuildRef iEx 2162
-\tlet rAdv4 := BuildRef iEx 2163
-\tif rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
-\t\tSetGlobalValue "EX_AdvActive" 0
-\t\tlet iAct := GetGlobalValue (BuildRef iEx 2050)
-\t\tlet iRoad := GetGlobalValue (BuildRef iEx 2051)
-\t\tlet iIsBoss := 0
-\t\tif iAct == 1 && rBase == rAdv1
-\t\t\tlet iIsBoss := 1
-\t\telseif iAct == 2 && iRoad == 1 && rBase == rAdv3
-\t\t\tlet iIsBoss := 1
-\t\telseif iAct == 2 && iRoad == 2 && rBase == rAdv2
-\t\t\tlet iIsBoss := 1
-\t\telseif iAct == 2 && iRoad == 3 && rBase == rAdv4
-\t\t\tlet iIsBoss := 1
-\t\tendif
-\t\tif iIsBoss == 1
-\t\t\tSetGlobalValue "EX_ActBossSlain" 1
-\t\t\tlet rGlob := BuildRef iEx 2058
-\t\t\tSetGlobalValue "EX_ChainsCut" ((GetGlobalValue rGlob) + 1)
-\t\t\tlet rGlob := BuildRef iEx 2052
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 2)
-\t\t\tlet rGlob := BuildRef iEx 2055
-\t\t\tlet fVal := GetGlobalValue rGlob
-\t\t\tif fVal < 3
-\t\t\t\tSetGlobalValue "EX_NamedFreed" (fVal + 1)
-\t\t\tendif
-\t\t\tSetGlobalValue "EX_AdvClock" 0
-\t\t\tMessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
-\t\telse
-\t\t\tlet rGlob := BuildRef iEx 2052
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 1)
-\t\t\tMessageExAlt 5.0 "#4|Debt Paid! Auditor-Hunter defeated (Gnosis +1)."
-\t\tendif
-\t\tCallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 rDead
-\t\treturn
-\tendif
-
-\t; Advance Adversary Clock organically every kill; ambush outdoors at 8/8
+\t; Advance Adversary Clock organically every kill; ambush outdoors at 8/8 in Acts I-II
 \tlet rGlob := BuildRef iEx 2057
 \tlet fVal := (GetGlobalValue rGlob) + 1
 \tif fVal >= 8
-\t\tif Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
+\t\tif Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 3 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 \t\t\tSetGlobalValue "EX_AdvClock" 0
 \t\t\tMessageExAlt 5.0 "#2|The Clock strikes eight: an Adversary steps out of the glare!"
 \t\t\tcall (CompileScript "EX_SpawnAdversary.txt") 0
@@ -1482,9 +1588,9 @@ begin Function { ref rDead, ref rKiller }
 \t\tSetGlobalValue "EX_AdvClock" fVal
 \tendif
 
-\t; Trigger Auditor-Hunter ambush outdoors if Burn Oath is owed
+\t; Trigger Auditor-Hunter ambush outdoors if Burn Oath or heavy Gilt debt is owed
 \tlet rGlob := BuildRef iEx 2070
-\tif (GetGlobalValue rGlob) == 1 && Player.IsInInterior == 0
+\tif (GetGlobalValue rGlob) == 1 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 \t\tSetGlobalValue "EX_HunterPending" 0
 \t\tMessageExAlt 5.0 "#2|The Debt Arrives: A Tithe-House Auditor-Hunter has found you!"
 \t\tcall (CompileScript "EX_SpawnAdversary.txt") 1
@@ -1536,6 +1642,19 @@ begin Function { int iForceAuditor }
 \tlet rRoad := BuildRef iEx 2051
 \tlet rClock := BuildRef iEx 2057
 \tlet rUntag := BuildRef iEx 2053
+
+\tif (GetGlobalValue rAct) >= 4
+\t\tMessageExAlt 4.0 "#1|Your Way Out is already sealed. No Adversary pursues you."
+\t\treturn
+\tendif
+\tif (GetGlobalValue (BuildRef iEx 2074)) != 0
+\t\tMessageExAlt 4.0 "#3|An Adversary is already hunting you."
+\t\treturn
+\tendif
+\tif iForceAuditor == 0 && ((GetGlobalValue rAct) >= 3 || (GetGlobalValue (BuildRef iEx 2073)) != 0)
+\t\tMessageExAlt 4.0 "#3|This Act's Adversary is already broken. Return to the Chapel to advance."
+\t\treturn
+\tendif
 
 \tif iForceAuditor == 1
 \t\tlet rEnemy := BuildRef iEx 2161
@@ -1614,11 +1733,19 @@ begin Function { int iForceAuditor }
 \t\tendif
 \tendif
 
-\t; Spawn 650 units ahead of player using Sin/Cos of Z angle
+\t; Spawn 380 units ahead with terrain-height safety check (fallback 180u / Player.Z+16)
 \tlet fAng := Player.GetAngle Z
-\tlet fX := (Player.GetPos X) + (650.0 * (Sin fAng))
-\tlet fY := (Player.GetPos Y) + (650.0 * (Cos fAng))
-\tlet fZ := (Player.GetPos Z) + 16.0
+\tlet fX := (Player.GetPos X) + (380.0 * (Sin fAng))
+\tlet fY := (Player.GetPos Y) + (380.0 * (Cos fAng))
+\tlet fZ := (GetTerrainHeight fX fY) + 16.0
+\tif fZ < ((Player.GetPos Z) - 250.0) || fZ > ((Player.GetPos Z) + 250.0)
+\t\tlet fX := (Player.GetPos X) + (180.0 * (Sin fAng))
+\t\tlet fY := (Player.GetPos Y) + (180.0 * (Cos fAng))
+\t\tlet fZ := (GetTerrainHeight fX fY) + 16.0
+\t\tif fZ < ((Player.GetPos Z) - 120.0) || fZ > ((Player.GetPos Z) + 120.0)
+\t\t\tlet fZ := (Player.GetPos Z) + 16.0
+\t\tendif
+\tendif
 
 \tlet rRef := Player.PlaceAtMe rEnemy 1
 \tif rRef != 0
@@ -1809,17 +1936,23 @@ begin Function { int iBtn }
 \t\telse
 \t\t\tSetGlobalValue "EX_OathBurned" 1
 \t\t\tlet rPull := BuildRef iEx 2054
-\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
+\t\t\tif (GetGlobalValue rPull) < 6
+\t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
+\t\t\tendif
 \t\t\tlet rHunter := BuildRef iEx 2070
 \t\t\tSetGlobalValue "EX_HunterPending" 1
 \t\t\tPlayer.RestoreAV Health 999
 \t\t\tlet rBuff := BuildRef iEx 2107
 \t\t\tPlayer.AddSpell rBuff
 \t\t\tCallAfterSeconds 20 (CompileScript "EX_ClearBuff.txt") 0 2107
-\t\t\tMessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull +1. An Auditor hunts you."
+\t\t\tif (GetGlobalValue rPull) >= 6
+\t\t\t\tMessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull is at 6/6. An Auditor hunts you."
+\t\t\telse
+\t\t\t\tMessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull +1. An Auditor hunts you."
+\t\t\tendif
 \t\tendif
 \telseif iBtn == 3
-\t\tcall (CompileScript "EX_SpawnAdversary.txt") 0
+\t\tCallAfterSeconds 0.05 (CompileScript "EX_SpawnAdversary.txt") 0 0
 \telseif iBtn == 4
 \t\tcall (CompileScript "EX_OpenChapelMenu.txt")
 \telseif iBtn == 5
@@ -1902,6 +2035,10 @@ begin Function { int iBtn }
 \t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
 \t\t\tSetGlobalValue "EX_Untaggable" ((GetGlobalValue rUntag) + 2)
 \t\t\tMessageExAlt 4.5 "#4|Transmuted Ophite Key: Permanent +8 Science/Sneak, Gnosis +1, Untaggable +2."
+\t\telseif (GetGlobalValue rG) == -1
+\t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+\t\telse
+\t\t\tMessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 \t\tendif
 \t; Broken Halo (2=Work, 3=Transmute)
 \telseif iBtn == 2 || iBtn == 3
@@ -1913,13 +2050,19 @@ begin Function { int iBtn }
 \t\tendif
 \t\tif iBtn == 2 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue "EX_RelicHalo" 0
-\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
+\t\t\tif (GetGlobalValue rPull) < 6
+\t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
+\t\t\tendif
 \t\t\tif (GetGlobalValue rClock) >= 2
 \t\t\t\tSetGlobalValue "EX_AdvClock" ((GetGlobalValue rClock) - 2)
 \t\t\telse
 \t\t\t\tSetGlobalValue "EX_AdvClock" 0
 \t\t\tendif
-\t\t\tMessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. The Pull +1."
+\t\t\tif (GetGlobalValue rPull) >= 6
+\t\t\t\tMessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. (The Pull is at 6/6.)"
+\t\t\telse
+\t\t\t\tMessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. The Pull +1."
+\t\t\tendif
 \t\telseif iBtn == 3 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue "EX_RelicHalo" -1
 \t\t\tPlayer.RemoveItem rItem 1 1
@@ -1931,6 +2074,10 @@ begin Function { int iBtn }
 \t\t\t\tSetGlobalValue "EX_Pull" 0
 \t\t\tendif
 \t\t\tMessageExAlt 4.5 "#4|Transmuted Broken Halo: +15 Rad/Fire Resist, Gnosis +1, The Pull -2."
+\t\telseif (GetGlobalValue rG) == -1
+\t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+\t\telse
+\t\t\tMessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 \t\tendif
 \t; Severed Crown (4=Work, 5=Transmute)
 \telseif iBtn == 4 || iBtn == 5
@@ -1942,10 +2089,18 @@ begin Function { int iBtn }
 \t\tendif
 \t\tif iBtn == 4 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue "EX_RelicCrown" 0
-\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 2)
+\t\t\tif (GetGlobalValue rPull) <= 4
+\t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 2)
+\t\t\telse
+\t\t\t\tSetGlobalValue "EX_Pull" 6
+\t\t\tendif
 \t\t\tPlayer.AddSpell (BuildRef iEx 2097)
 \t\t\tCallAfterSeconds 45 (CompileScript "EX_ClearBuff.txt") 0 2097
-\t\t\tMessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
+\t\t\tif (GetGlobalValue rPull) >= 6
+\t\t\t\tMessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). (The Pull is at 6/6.)"
+\t\t\telse
+\t\t\t\tMessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
+\t\t\tendif
 \t\telseif iBtn == 5 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue "EX_RelicCrown" -1
 \t\t\tPlayer.RemoveItem rItem 1 1
@@ -1955,6 +2110,10 @@ begin Function { int iBtn }
 \t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) - 1)
 \t\t\tendif
 \t\t\tMessageExAlt 4.5 "#4|Transmuted Severed Crown: +5%% Crit, +15 AP, Gnosis +1, The Pull -1."
+\t\telseif (GetGlobalValue rG) == -1
+\t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+\t\telse
+\t\t\tMessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 \t\tendif
 \t; Ward-Keeper's Lamp (6=Work, 7=Transmute)
 \telseif iBtn == 6 || iBtn == 7
@@ -1979,6 +2138,10 @@ begin Function { int iBtn }
 \t\t\t\tSetGlobalValue "EX_NamedFreed" ((GetGlobalValue rNamed) + 1)
 \t\t\tendif
 \t\t\tMessageExAlt 4.5 "#4|Transmuted Lamp: +15 Max HP, +3 DT, Gnosis +1, Witness secured."
+\t\telseif (GetGlobalValue rG) == -1
+\t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+\t\telse
+\t\t\tMessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 \t\tendif
 \t; Almoner's Purse (8=Work, 9=Transmute)
 \telseif iBtn == 8 || iBtn == 9
@@ -1990,9 +2153,15 @@ begin Function { int iBtn }
 \t\tendif
 \t\tif iBtn == 8 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue "EX_RelicPurse" 0
+\t\t\tSetGlobalValue "EX_PurseNextDay" (GameDaysPassed + 1.0)
 \t\t\tPlayer.AddItem (BuildRef 0 15) 300 0
 \t\t\tSetGlobalValue "EX_Gilt" ((GetGlobalValue rGilt) + 3)
-\t\t\tMessageExAlt 4.5 "#1|Worked Almoner's Purse: +300 Caps. Gilt owed +3."
+\t\t\tif (GetGlobalValue rGilt) >= 6
+\t\t\t\tSetGlobalValue "EX_HunterPending" 1
+\t\t\t\tMessageExAlt 5.0 "#2|Worked Almoner's Purse: +300 Caps. Your Gilt draws a Tithe-House Auditor!"
+\t\t\telse
+\t\t\t\tMessageExAlt 4.5 "#1|Worked Almoner's Purse: +300 Caps. Gilt owed +3."
+\t\t\tendif
 \t\telseif iBtn == 9 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue "EX_RelicPurse" -1
 \t\t\tPlayer.RemoveItem rItem 1 1
@@ -2000,6 +2169,10 @@ begin Function { int iBtn }
 \t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
 \t\t\tSetGlobalValue "EX_Gilt" 0
 \t\t\tMessageExAlt 4.5 "#4|Transmuted Purse: +10 Barter/Speech, Gnosis +1, all Gilt cleared."
+\t\telseif (GetGlobalValue rG) == -1
+\t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
+\t\telse
+\t\t\tMessageExAlt 3.5 "#3|Relic is spent. Prepare at The Tolerant Chapel to recharge."
 \t\tendif
 \tendif
 end
@@ -2123,12 +2296,19 @@ begin Function { int iBtn }
 \t\tendif
 \t\tlet rG := BuildRef iEx 2067
 \t\tif (GetGlobalValue rG) == 0
-\t\t\tSetGlobalValue "EX_RelicPurse" 1
+\t\t\tif GameDaysPassed >= (GetGlobalValue (BuildRef iEx 2076))
+\t\t\t\tSetGlobalValue "EX_RelicPurse" 1
+\t\t\tendif
 \t\tendif
 \t\tcall (CompileScript "EX_ClearCounters.txt")
 \t\tSetGlobalValue "EX_OathNotified" 0
-\t\tPlayer.RestoreAV Health 999
-\t\tMessageExAlt 4.0 "#4|Chapel Prepare complete: Spent Relics recharged, counters cleared."
+\t\tif GameDaysPassed >= (GetGlobalValue (BuildRef iEx 2077))
+\t\t\tSetGlobalValue "EX_HealNextDay" (GameDaysPassed + 0.25)
+\t\t\tPlayer.RestoreAV Health 999
+\t\t\tMessageExAlt 4.0 "#4|Chapel Prepare complete: Spent Relics recharged, rested, counters cleared."
+\t\telse
+\t\t\tMessageExAlt 4.0 "#4|Chapel Prepare complete: Spent Relics recharged, counters cleared."
+\t\tendif
 \telseif iBtn == 1 || iBtn == 2 || iBtn == 3
 \t\tif (GetGlobalValue rAct) != 1 || (GetGlobalValue rSlain) == 0
 \t\t\tMessageExAlt 4.0 "#3|Break the Act I Inquisition Cataloguer first."

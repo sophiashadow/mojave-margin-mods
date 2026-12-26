@@ -103,6 +103,7 @@ def make_alch(
     value: int,
     weight: float,
     effects: list[tuple[int, int, int] | tuple[int, int, int, int]],
+    enit_flags: int = 0x01,
 ) -> bytes:
     subs = [
         (sig, val)
@@ -112,7 +113,7 @@ def make_alch(
     clean = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))]
     clean.extend(subs)
     clean.append((b"DATA", struct.pack("<f", weight)))
-    clean.append((b"ENIT", struct.pack("<IB3xIfI", value, 0x01, 0, 0.0, 0)))
+    clean.append((b"ENIT", struct.pack("<IB3xIfI", value, enit_flags, 0, 0.0, 0)))
     for eff in effects:
         mgef, mag, dur = eff[0], eff[1], eff[2]
         actor_val = eff[3] if len(eff) == 4 else -1
@@ -144,6 +145,7 @@ def main() -> None:
                 (MGEF_INC_POISON_RES, 15, 60),
                 (MGEF_RESTORE_DEHYDRATION, 25, 0, 73),
             ],
+            enit_flags=0x05,
         ),
         make_alch(
             tmpls[ALCH_WATER_PURIFIED][2],
@@ -159,6 +161,7 @@ def main() -> None:
                 (MGEF_INC_RAD_RES, 15, 90),
                 (MGEF_RESTORE_DEHYDRATION, 120, 0, 73),
             ],
+            enit_flags=0x03,
         ),
         make_alch(
             tmpls[ALCH_NUKACOLA][2],
@@ -175,6 +178,7 @@ def main() -> None:
                 (MGEF_RESTORE_DEHYDRATION, 50, 0, 73),
                 (MGEF_RESTORE_SLEEP, 75, 0, 75),
             ],
+            enit_flags=0x03,
         ),
         make_alch(
             tmpls[ALCH_GECKO_STEAK][2],
@@ -189,6 +193,7 @@ def main() -> None:
                 (MGEF_INC_POISON_RES, 10, 120),
                 (MGEF_RESTORE_STARVATION, 100, 0, 74),
             ],
+            enit_flags=0x03,
         ),
     ]
 
