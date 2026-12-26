@@ -27,26 +27,26 @@ begin Function { }
 	let iDM := GetModIndex "DeadMoney.esm"
 	if iDM != 255
 		let rPoison := BuildRef iDM 77628
-		if rPoison && (IsInList rExempt rPoison) == 0
+		if rPoison && (ListGetFormIndex rExempt rPoison) < 0
 			ListAddForm rExempt rPoison
 		endif
 		let rPoison := BuildRef iDM 77629
-		if rPoison && (IsInList rExempt rPoison) == 0
+		if rPoison && (ListGetFormIndex rExempt rPoison) < 0
 			ListAddForm rExempt rPoison
 		endif
 		let rPoison := BuildRef iDM 77630
-		if rPoison && (IsInList rExempt rPoison) == 0
+		if rPoison && (ListGetFormIndex rExempt rPoison) < 0
 			ListAddForm rExempt rPoison
 		endif
 	endif
 	let iHH := GetModIndex "HonestHearts.esm"
 	if iHH != 255
 		let rPoison := BuildRef iHH 39178
-		if rPoison && (IsInList rExempt rPoison) == 0
+		if rPoison && (ListGetFormIndex rExempt rPoison) < 0
 			ListAddForm rExempt rPoison
 		endif
 		let rPoison := BuildRef iHH 52468
-		if rPoison && (IsInList rExempt rPoison) == 0
+		if rPoison && (ListGetFormIndex rExempt rPoison) < 0
 			ListAddForm rExempt rPoison
 		endif
 	endif

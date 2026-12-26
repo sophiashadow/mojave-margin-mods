@@ -41,7 +41,7 @@ begin Function { ref rItem }
 	let rCond := BuildRef iEx 2068
 	if (GetGlobalValue rCond) == 2 && Player.IsInCombat
 		let rExempt := BuildRef iEx 2153
-		if (IsInList rExempt rItem) == 0
+		if (ListGetFormIndex rExempt rItem) < 0
 			SetGlobalValue "EX_Conduct" 0
 			let rCondSpel := BuildRef iEx 2105
 			if Player.IsSpellTargetAlt rCondSpel

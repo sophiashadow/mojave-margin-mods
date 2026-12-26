@@ -16,6 +16,7 @@ Checks every .txt script across all mods in the repository:
   11. Zero `CallAfterSeconds` inside `gr_*.txt` (wiped automatically on save load).
   12. `CallAfterSeconds` and `call` UDF argument counts match `begin Function { ... }`.
   13. `MessageBoxExAlt` and `MessageExAlt` format specifier counts match trailing args.
+  14. Zero `IsInList` calls (vanilla 1-arg dot function; use `ListGetFormIndex rList rForm`).
 """
 from __future__ import annotations
 
@@ -103,6 +104,8 @@ def lint_mod(mod_dir: pathlib.Path) -> list[str]:
                 errors.append(f"{rel}:{idx}: use IsSpellTargetAlt instead of HasSpell")
             if re.search(r'\bActorHasEffect\b', line, re.IGNORECASE):
                 errors.append(f"{rel}:{idx}: use IsSpellTargetAlt for SPEL checks instead of ActorHasEffect (which expects an MGEF)")
+            if re.search(r'\bIsInList\b', line, re.IGNORECASE):
+                errors.append(f"{rel}:{idx}: use ListGetFormIndex rList rForm (< 0 when absent) instead of IsInList")
             if re.search(r'\bSetGlobalValue\s+(?!")', line, re.IGNORECASE):
                 errors.append(f"{rel}:{idx}: SetGlobalValue first arg must be a quoted \"EDID\" string")
 

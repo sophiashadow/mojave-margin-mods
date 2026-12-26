@@ -792,28 +792,28 @@ begin Function { }
 \tlet rL7 := BuildRef 0 1390572
 \tlet rL8 := BuildRef 0 1390564
 
-\tif (IsInList rL1 rA1) == 0
+\tif (ListGetFormIndex rL1 rA1) < 0
 \t\tListAddForm rL1 rA1
 \tendif
-\tif (IsInList rL2 rA2) == 0
+\tif (ListGetFormIndex rL2 rA2) < 0
 \t\tListAddForm rL2 rA2
 \tendif
-\tif (IsInList rL3 rA3) == 0
+\tif (ListGetFormIndex rL3 rA3) < 0
 \t\tListAddForm rL3 rA3
 \tendif
-\tif (IsInList rL4 rA4) == 0
+\tif (ListGetFormIndex rL4 rA4) < 0
 \t\tListAddForm rL4 rA4
 \tendif
-\tif (IsInList rL5 rA5) == 0
+\tif (ListGetFormIndex rL5 rA5) < 0
 \t\tListAddForm rL5 rA5
 \tendif
-\tif (IsInList rL6 rA6) == 0
+\tif (ListGetFormIndex rL6 rA6) < 0
 \t\tListAddForm rL6 rA6
 \tendif
-\tif (IsInList rL7 rA7) == 0
+\tif (ListGetFormIndex rL7 rA7) < 0
 \t\tListAddForm rL7 rA7
 \tendif
-\tif (IsInList rL8 rA8) == 0
+\tif (ListGetFormIndex rL8 rA8) < 0
 \t\tListAddForm rL8 rA8
 \tendif
 end

@@ -1094,26 +1094,26 @@ begin Function { }
 \tlet iDM := GetModIndex "DeadMoney.esm"
 \tif iDM != 255
 \t\tlet rPoison := BuildRef iDM 77628
-\t\tif rPoison && (IsInList rExempt rPoison) == 0
+\t\tif rPoison && (ListGetFormIndex rExempt rPoison) < 0
 \t\t\tListAddForm rExempt rPoison
 \t\tendif
 \t\tlet rPoison := BuildRef iDM 77629
-\t\tif rPoison && (IsInList rExempt rPoison) == 0
+\t\tif rPoison && (ListGetFormIndex rExempt rPoison) < 0
 \t\t\tListAddForm rExempt rPoison
 \t\tendif
 \t\tlet rPoison := BuildRef iDM 77630
-\t\tif rPoison && (IsInList rExempt rPoison) == 0
+\t\tif rPoison && (ListGetFormIndex rExempt rPoison) < 0
 \t\t\tListAddForm rExempt rPoison
 \t\tendif
 \tendif
 \tlet iHH := GetModIndex "HonestHearts.esm"
 \tif iHH != 255
 \t\tlet rPoison := BuildRef iHH 39178
-\t\tif rPoison && (IsInList rExempt rPoison) == 0
+\t\tif rPoison && (ListGetFormIndex rExempt rPoison) < 0
 \t\t\tListAddForm rExempt rPoison
 \t\tendif
 \t\tlet rPoison := BuildRef iHH 52468
-\t\tif rPoison && (IsInList rExempt rPoison) == 0
+\t\tif rPoison && (ListGetFormIndex rExempt rPoison) < 0
 \t\t\tListAddForm rExempt rPoison
 \t\tendif
 \tendif
@@ -1223,7 +1223,7 @@ begin Function { ref rItem }
 \tlet rCond := BuildRef iEx 2068
 \tif (GetGlobalValue rCond) == 2 && Player.IsInCombat
 \t\tlet rExempt := BuildRef iEx 2153
-\t\tif (IsInList rExempt rItem) == 0
+\t\tif (ListGetFormIndex rExempt rItem) < 0
 \t\t\tSetGlobalValue "EX_Conduct" 0
 \t\t\tlet rCondSpel := BuildRef iEx 2105
 \t\t\tif Player.IsSpellTargetAlt rCondSpel

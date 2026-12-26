@@ -65,6 +65,7 @@ def assert_scripts_global() -> None:
         rel = path.relative_to(ROOT)
         assert not re.search(r"\bActorHasEffect\b", text), f"{rel}: still contains ActorHasEffect"
         assert not re.search(r"\bHasSpell\b", text), f"{rel}: still contains HasSpell"
+        assert not re.search(r"\bIsInList\b", text), f"{rel}: still contains IsInList (use ListGetFormIndex)"
 
 
 def assert_fieldcraft() -> None:
@@ -154,8 +155,10 @@ def assert_combat() -> None:
     md_death = (dist / "NVSE/user_defined_functions/MD_OnDeath.txt").read_bytes().decode("latin-1")
     mc_onhit = (dist / "NVSE/user_defined_functions/MC_OnHit.txt").read_bytes().decode("latin-1")
     ma_init = (dist / "NVSE/user_defined_functions/MA_InitLoad.txt").read_bytes().decode("latin-1")
+    ma_inject = (dist / "NVSE/user_defined_functions/MA_InjectAmmo.txt").read_bytes().decode("latin-1")
     assert "OnEquip" not in ln and "OnUnequip" not in ln
     assert "MA_InjectAmmo.txt" not in gr and 'call (CompileScript "MA_InjectAmmo.txt")' in ln
+    assert "ListGetFormIndex rL1 rA1" in ma_inject
     assert "MC_OnLevelMenuOpen.txt" in gr
     assert "if iSkill == 41 || iSkill == 34" in mc_onhit
     assert "rTarget.Kill rAttacker" in mc_onhit
@@ -302,11 +305,12 @@ def assert_exodus() -> None:
 
     assert "Doc Mitchell" in init and 'EX_ClearBuff.txt") 0 2096' in init and "GetQuestRunning VCG01" in init
     assert "DeadMoney.esm" in init and "HonestHearts.esm" in init and "77628" in init and "39178" in init
+    assert "ListGetFormIndex rExempt rPoison" in init
     assert "GetQuestRunning VCG01" in on_key
     assert "Player.GetParentCell != (BuildRef iEx 2304)" in open_chapel and 'SetGlobalValue "EX_InChapel" 0' in open_chapel
     assert "Purse recharges daily" in menu_chapel
     assert "+5 Melee Dmg, +5 Unarmed Dmg" in menu_conducts
-    assert "rUser != Player" in use_aid and "IsInList rExempt rItem" in use_aid and "EX_LanternBusy" in use_aid
+    assert "rUser != Player" in use_aid and "ListGetFormIndex rExempt rItem" in use_aid and "EX_LanternBusy" in use_aid
     assert "Player.GetParentCell != rChapel" in toggle and "BuildRef iEx 2304" in toggle and "GetSourceModIndex" in toggle
     assert "begin Function { int iSpelLocal }" in clear_buff
     assert "MarkForDelete" in cleanup and "rActor.Disable" in cleanup
