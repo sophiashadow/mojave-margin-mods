@@ -2,14 +2,17 @@
 """
 Mojave Combat (MojaveCombat.esp + event-driven NVSE)
 
-Unified combat layer merging 5 systems with ZERO WEAP / ARMO / NPC_ edits:
-  1. Armor Works       -- fMinDamMultiplier = 0.05 + event-driven Player DR% tiers
-  2. Ballistics        -- Unified OnHit matrix + NPC DR% + 3 perks
-  3. Ammo Chemistry    -- 8 selectable ammo types injected into AmmoList* + 11 recipes
-  4. Trauma & Recovery -- Low-HP Second Wind -> Wounded Shock (out-of-combat recovery)
-                          + Field Doctor's Bag recipe
-  5. Dossier & Mastery -- OnDeath kill counters (Robots, PA, Humanoids, Apex)
-                          unlocking 4 earned mastery abilities
+Unified combat layer merging 5 systems with ZERO WEAP / ARMO / NPC_ / LVLI edits:
+  1. Armor Works       -- fMinDamMultiplier = 0.05, fMaxArmorRating = 90.0; legacy pre-DT
+                          DR% abilities retired for unified Player/NPC post-DT DR% tiers
+  2. Ballistics        -- Unified OnHit matrix (all 8 creature types) + PA degradation DR%
+                          + 3 build perks
+  3. Ammo Chemistry    -- 8 selectable ammo types (AMEF RCIL) injected into AmmoList* +
+                          11 ammo recipes + OnDeath specialty ammo loot drops
+  4. Trauma & Recovery -- Low-HP Second Wind -> Wounded Shock (generation-guarded timer,
+                          >=65% HP recovery check, load recovery) + Field Doctor's Bag recipe (12th recipe)
+  5. Dossier & Mastery -- OnDeath kill counters across all 8 creature types + PA + Humanoids
+                          unlocking 6-track Rank I/II abilities + Mojave Coroner Capstone
 """
 from __future__ import annotations
 
@@ -132,6 +135,7 @@ def clone_perk(
     subs = []
     seen_epfd = False
     passed_prke = False
+    inserted_ctda = False
     for sig, val in parse_subs(tmpl_payload):
         if sig == b"PRKE":
             passed_prke = True
@@ -142,6 +146,10 @@ def clone_perk(
         if strip_entry_conditions and passed_prke and sig in (b"PRKC", b"CTDA"):
             continue
         if sig == b"DATA" and not passed_prke and len(val) in (4, 5):
+            if ctda_override and not inserted_ctda:
+                for c in ctda_override:
+                    subs.append((b"CTDA", c))
+                inserted_ctda = True
             if len(val) == 5:
                 val = struct.pack("<BBBBB", 0, min_level, 1, 1, 0)
             else:
@@ -152,7 +160,7 @@ def clone_perk(
         subs.append((sig, val))
 
     head = [(b"EDID", cstr(edid)), (b"FULL", cstr(full)), (b"DESC", cstr(desc))]
-    if ctda_override:
+    if ctda_override and not inserted_ctda:
         for c in ctda_override:
             head.append((b"CTDA", c))
     return make_rec(b"PERK", form_id, rebuild_subs(head + subs))
@@ -372,10 +380,10 @@ def build_esp() -> int:
                   [(TMPL_SEC, 15), (MISC_FISSION_BATTERY, 1)], [(f_sect, 15)]),
         make_rcpe(fid(0x44), "MA_RcpeMFCFlux", "Microfusion Cell, Arc-Pulse (x12)", SKILL_SCIENCE, 45, RCCT_WORKBENCH, RCCT_SUB_AMMO,
                   [(TMPL_MFC, 12), (MISC_FISSION_BATTERY, 1)], [(f_mfca, 12)]),
-        make_rcpe(fid(0x45), "MA_RcpeSECOvercharge", "Energy Cell, Over Charge (x12)", SKILL_SCIENCE, 30, RCCT_WORKBENCH, RCCT_SUB_AMMO,
-                  [(TMPL_SEC, 15)], [(AMMO_SEC_OC, 12)]),
-        make_rcpe(fid(0x46), "MA_RcpeMFCOvercharge", "Microfusion Cell, Over Charge (x10)", SKILL_SCIENCE, 40, RCCT_WORKBENCH, RCCT_SUB_AMMO,
-                  [(TMPL_MFC, 12)], [(AMMO_MFC_OC, 10)]),
+        make_rcpe(fid(0x45), "MA_RcpeSECOvercharge", "Energy Cell, Over Charge (x11)", SKILL_SCIENCE, 45, RCCT_WORKBENCH, RCCT_SUB_AMMO,
+                  [(TMPL_SEC, 15)], [(AMMO_SEC_OC, 11)]),
+        make_rcpe(fid(0x46), "MA_RcpeMFCOvercharge", "Microfusion Cell, Over Charge (x9)", SKILL_SCIENCE, 55, RCCT_WORKBENCH, RCCT_SUB_AMMO,
+                  [(TMPL_MFC, 12)], [(AMMO_MFC_OC, 9)]),
         make_rcpe(fid(0x47), "MA_Rcpe12GaSlug", "12 Gauge, Slug (x10)", SKILL_REPAIR, 20, RCCT_RELOADING, RCCT_SUB_AMMO,
                   [(TMPL_12GA, 10), (MISC_SCRAP_METAL, 1)], [(AMMO_12GA_SLUG, 10)]),
         make_rcpe(
@@ -439,10 +447,9 @@ def build_scripts() -> None:
             p.unlink()
 
     write_nvse_script(SCRIPTS_DIR / "gr_MojaveCombat.txt", """\
-; Mojave Combat -- Process-persistent JIP handlers & runtime AmmoList injection
+; Mojave Combat -- Process-persistent JIP handlers
 SetNumericGameSetting "fMinDamMultiplier" 0.05
 SetNumericGameSetting "fMaxArmorRating" 90.0
-CallAfterSeconds 0.5 (CompileScript "MA_InjectAmmo.txt")
 SetOnHitEventHandler (CompileScript "MC_OnHit.txt") 1
 SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player
 SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1027
@@ -475,10 +482,11 @@ end
 """)
 
     write_nvse_script(SCRIPTS_DIR / "ln_MojaveCombat.txt", """\
-; Mojave Combat -- Save-load xNVSE handlers & init
+; Mojave Combat -- Save-load xNVSE handlers, AmmoList injection & init
 SetNumericGameSetting "fMinDamMultiplier" 0.05
 SetNumericGameSetting "fMaxArmorRating" 90.0
 SetEventHandler "OnDeath" (CompileScript "MD_OnDeath.txt")
+call (CompileScript "MA_InjectAmmo.txt")
 CallAfterSeconds 0.25 (CompileScript "MAW_Update.txt")
 CallAfterSeconds 1.5 (CompileScript "MA_InitLoad.txt")
 """)
@@ -913,9 +921,10 @@ begin Function { }
 \tendif
 \tlet rWind := BuildRef iModIdx 2068
 \tlet rShock := BuildRef iModIdx 2069
-\tif Player.IsSpellTargetAlt rWind
-\t\tPlayer.RemoveSpell rWind
+\tif (Player.IsSpellTargetAlt rWind) == 0
+\t\treturn
 \tendif
+\tPlayer.RemoveSpell rWind
 \tlet fMaxHP := Player.GetPermAV Health
 \tif fMaxHP <= 0
 \t\tlet fMaxHP := Player.GetBaseAV Health
@@ -992,6 +1001,7 @@ begin Function { ref rDead, ref rKiller }
 \tref rCap
 \tint iModIdx
 \tint iRoll
+\tint iDropped
 \tfloat fVal
 
 \tif rKiller != Player
@@ -1007,6 +1017,7 @@ begin Function { ref rDead, ref rKiller }
 \tendif
 
 \tlet iRoll := GetRandomPercent
+\tlet iDropped := 0
 
 \t; FNV GetIsCreatureType: 0=Animal, 1=Mutated Animal, 2=Insect, 3=Abomination,
 \t; 4=Super Mutant, 5=Feral Ghoul, 6=Robot, 7=Giant
@@ -1097,6 +1108,7 @@ begin Function { ref rDead, ref rKiller }
 \t\t\t\t\tMessageExAlt 4.5 "#5|Master Dossier: Tin-Can Opener II (+1 END, +5 Explosives, +5 Melee)"
 \t\t\t\tendif
 \t\t\t\tif iRoll < 25
+\t\t\t\t\tlet iDropped := 1
 \t\t\t\t\tif iRoll < 13
 \t\t\t\t\t\trDead.AddItem (BuildRef iModIdx 2096) 8 1
 \t\t\t\t\telse
@@ -1120,7 +1132,7 @@ begin Function { ref rDead, ref rKiller }
 \t\t\tPlayer.AddSpell rPerkII
 \t\t\tMessageExAlt 4.5 "#5|Master Dossier: Desert Coroner II (+1 PER, +15 Max HP)"
 \t\tendif
-\t\tif iRoll < 15
+\t\tif iDropped == 0 && iRoll < 15
 \t\t\tif iRoll < 5
 \t\t\t\trDead.AddItem (BuildRef iModIdx 2101) 6 1
 \t\t\telseif iRoll < 10

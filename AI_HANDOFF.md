@@ -5,14 +5,14 @@ _Last updated: 2026-12-26_
 ## Snapshot
 - **Repo:** `sophiashadow/mojave-margin-mods`
 - **Branch:** `main`
-- **Suite version:** `v3.2.0` (4 merged plugins, 14 systems)
+- **Suite version:** `v3.2.0` published; pre-playtest candidate on `main` (4 merged plugins, 14 systems + *False Light: Convergence* cross-system synergy)
 - **Canonical local clone:** `/home/lux/Development/Mojave-Margin-Mods`
 
 ## Included plugins
-1. `MojaveFieldcraft.esp` — pure zero-script crafting ESP (4 `ALCH` incl. Trail Jerky, 15 `RCPE` incl. Field Antivenom, Improvised Repair Kit, Flamer Fuel)
-2. `MojaveCombat.esp` — Armor Works + merged `MC_OnHit.txt` covering all 8 FNV creature types + 8 specialty ammo types (11 recipes + `OnDeath` loot drops) + Trauma out-of-combat shock recovery + 6-track Rank I/II Dossier + *Mojave Coroner* Capstone
-3. `MojaveRhythms.esp` — Vigil + Cloudbreak + Dosimeter + fixed Whisper + **False Light: Convergence** on one `30s` `MR_WorldTick.txt` + Tithe & Ledger (gross `OnSell`/`OnDrop` + `5s` reconciliation; requires **xNVSE, JIP LN NVSE, and ShowOff xNVSE** for `GetCalculatedItemValue`)
-4. `MojaveExodus.esp` — Unwritten Margin + EXODUS (single `CELL 0x00103DF9` override, `EX_OnHit` early-out, organic `8/8` Clock ambushes, *Mask of the Poisoner* tracking, 6-track **Mojave Dossier & Rhythms** Ledger page)
+1. `MojaveFieldcraft.esp` — pure zero-script crafting ESP (4 `ALCH` incl. Trail Jerky with vanilla `IsHardcore` `0x024A` conditions, 15 `RCPE` incl. Field Antivenom, no-Wrench Improvised Repair Kit, Flamer Fuel)
+2. `MojaveCombat.esp` — Armor Works + merged `MC_OnHit.txt` covering all 8 FNV creature types + 8 specialty ammo types (12 recipes total: 11 ammo incl. bulk OC Science 45/55 + Field Doctor's Bag; `MA_InjectAmmo.txt` called on load in `ln_MojaveCombat.txt`; anti-duplicate `OnDeath` loot drops) + Trauma recovery (`>= 65%` HP or `45s`, early-out if *Second Wind* stripped) + 6-track Rank I/II Dossier + *Mojave Coroner* Capstone
+3. `MojaveRhythms.esp` — Vigil + Cloudbreak + Dosimeter + fixed Whisper (`fMaxInf` float) + **False Light: Convergence** cross-system synergy (`iVigil` same-frame fix) on one `30s` `MR_WorldTick.txt` + `0.5s` `OnCellEnter` + Tithe & Ledger (gross `OnSell`/`OnDrop`/`ContainerMenu 1008` + barter shortfall deduction + `5s` reconciliation; requires **xNVSE 6.2.8+, JIP LN NVSE, and ShowOff xNVSE**)
+4. `MojaveExodus.esp` — Unwritten Margin + EXODUS (single `CELL 0x00103DF9` override, `EX_EmptyChairREF` inside NAVM, calibrated flat Melee/Unarmed & Level-1 DT/dmg, DLC weapon poison exemptions, `EX_OpenChapelMenu` live cell check, `EX_OnKey` `VCG01` guard, `EX_OnDeath` `MenuMode`/Act guards, requires **xNVSE, JIP LN NVSE, and ShowOff xNVSE**)
 
 ## Architecture / conventions
 - Shared binary ESP/ESM library: `tools/esp_lib.py` (`fid`, `sub`, `cstr`, `make_rec`, `make_grup`, `make_glob`, `make_ability`, `make_rcpe`, `parse_subs`, `rebuild_subs`, `index_templates`, `index_edids`, `write_nvse_script`, `verify_esp` with duplicate-FormID assertion).
@@ -29,10 +29,14 @@ _Last updated: 2026-12-26_
   7. **No `HasSpell` or `ActorHasEffect`** (use `IsSpellTargetAlt` for `SPEL` checks; `ActorHasEffect` expects an `MGEF`)
   8. **`SetGlobalValue` first arg must be a quoted `"EDID"` string**
   9. Process-persistent JIP handlers (`SetOnHitEventHandler`, `SetOnMenuOpenEventHandler`, `SetOnMenuCloseEventHandler`, `SetOnUseAidItemEventHandler`, `SetOnKeyDownEventHandler`) registered in `gr_*.txt`, not `ln_*.txt`
-- `tools/test_combat_balance.py` checks unified Player/NPC DR% parity, PA degradation DR% tiers, `AMEF` `RCIL` subrecords on custom ammos, `IsSpellTargetAlt`, and damage invariants.
-- `tools/test_suite_integrity.py` checks suite-wide invariants across all 4 built ESPs and 46 NVSE scripts.
-- `package_suite.py` runs the full FormID, internal-ref, `CELL 0x00103DF9`, `BuildRef`, `GetFormFromMod`, `SetGlobalValue`, and `GetIsCreatureType` cross-check automatically before zipping.
-- `releases/` is gitignored and holds packaged `v3.2.0` MO2 zips.
+  10. No semicolon `;` inside double-quoted strings
+  11. Zero `CallAfterSeconds` inside `gr_*.txt`
+  12. `CallAfterSeconds` and `call` UDF arg counts match `begin Function { ... }`
+  13. `MessageBoxExAlt` / `MessageExAlt` format specifier counts match trailing args
+- `tools/test_combat_balance.py` checks unified Player/NPC DR% parity, PA degradation DR% tiers, `AMEF` `RCIL` subrecords on custom ammos, `IsSpellTargetAlt`, Level-1 Goodsprings + Exodus starter DT/DR% ceiling, and damage invariants.
+- `tools/test_suite_integrity.py` checks suite-wide invariants across all 4 built ESPs and 50 NVSE scripts (incl. zero orphaned `ALCH` `CTDA`, `IsHardcore` conditions, no-Wrench repair kit, `MA_InjectAmmo` in `ln_`, `iDropped`, `MT_EndWind` early-out, `PERK` subrecord order, `iVigil`, `fBarterNet` shortfall, Chapel NAVM/chair geometry, calibrated Melee/Unarmed & DT values).
+- `package_suite.py` supports `--output-dir`, `--version`, and refuses to overwrite existing archives unless `--allow-overwrite` is passed explicitly.
+- `releases/` is gitignored and holds historical `v3.2.0` zips plus staged pre-playtest zips in `releases/pre-playtest/`.
 
 ## Recent pass on `main` (post-`babcfe3`)
 - **Critical fix — `ActorHasEffect` → `IsSpellTargetAlt`:** Replaced 50+ `SPEL` checks across `MojaveCombat`, `MojaveRhythms`, and `MojaveExodus`; hardened `tools/lint_nvse.py`.
@@ -49,8 +53,9 @@ _Last updated: 2026-12-26_
 - Documented load order: load the 4 plugins after `YUP` / `JSawyer Ultimate` / `BLEEDNV` and **before `Atmospheric Lighting Tweaks.esp`** (so ALT retains Doc Mitchell's House lighting).
 
 ## Status / next steps
-- The full quality, integration, and deferred pass is committed on `main` and synced to local MO2 (`~/Games/fallout-nv/mo2/mods/Mojave Fieldcraft`, `Mojave Combat`, `Mojave Rhythms`, `Mojave Exodus`, loaded right before `Atmospheric Lighting Tweaks.esp`).
+- The pre-playtest engineering & quality-gate pass is applied on `main` (uncommitted working tree, staged archives in `releases/pre-playtest/`). Historical `releases/*-v3.2.0.zip` archives and local MO2 installation were **not** modified.
 - `v3.2.0` remains the latest tagged/published [**GitHub Release**](https://github.com/sophiashadow/mojave-margin-mods/releases/tag/v3.2.0) until manual in-game verification passes.
+- Full audit summary, compatibility matrix, known limitations, and manual playtest checklist (`PT-A1`–`PT-M4`): [`docs/PRE_PLAYTEST.md`](docs/PRE_PLAYTEST.md).
 
 ## Roadmap & Future Expansion Backlog
 1. **Manual in-game verification (new save recommended):**

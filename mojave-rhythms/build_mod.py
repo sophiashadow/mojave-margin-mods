@@ -3,12 +3,15 @@
 Mojave Rhythms (MojaveRhythms.esp + lightweight NVSE scriptrunner)
 
 Unifies the 5 living-world FALSE LIGHT rhythm tracks into one plugin
-(ZERO WTHR / NPC_ / FACT / WEAP / ARMO edits):
-  1. Vigil      -- Outdoor Night Watch / Noon Glare day-night cycle (60s tick)
-  2. Cloudbreak -- Weather-attuned gifts for base + optional DLC skies (60s tick)
-  3. Tithe      -- Persistent cap ledger + 9 Purse/Ledger/Tithe abilities (2s tick)
-  4. Dosimeter  -- Radiation exposure risk/reward tiers (30s tick)
-  5. Whisper    -- Faction reputation standing across 6 major factions (30s tick)
+(ZERO WTHR / NPC_ / FACT / WEAP / ARMO edits), plus the False Light: Convergence
+cross-system synergy:
+  1. Vigil      -- Outdoor Night Watch / Noon Glare day-night cycle
+  2. Cloudbreak -- Weather-attuned gifts for base + optional DLC skies
+  3. Tithe      -- Persistent cap ledger + 9 Purse/Ledger/Tithe abilities (5s tick)
+  4. Dosimeter  -- Radiation exposure risk/reward tiers
+  5. Whisper    -- Faction reputation standing across 6 major factions
+Tracks 1, 2, 4, and 5 share one consolidated 30s world tick (MR_WorldTick.txt)
+and a 0.5s OnCellEnter refresh (MR_OnCellEnter.txt) via MR_UpdateWorld.txt.
 """
 from __future__ import annotations
 
@@ -189,18 +192,19 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\tint iLR",
         "\tint iOWB",
         "\tint iOutdoors",
+        "\tint iVigil",
         "\tint iWant",
         "\tint iRadTier",
         "\tint iFame40",
         "\tint iInf40",
         "\tint iKnown",
-        "\tint iMaxInf",
         "\tint iRepTier",
         "\tint iAlign",
         "\tfloat fHour",
         "\tfloat fRads",
         "\tfloat fFame",
         "\tfloat fInf",
+        "\tfloat fMaxInf",
         "\tfloat fTotFame",
         "\tfloat fTotInf",
         "",
@@ -277,8 +281,10 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\tendif",
         "",
         "\t; --- 1. VIGIL (day/night outdoor rhythm) ---",
+        "\tlet iVigil := 0",
         "\tlet fHour := GameHour",
         "\tif iOutdoors == 1 && (fHour >= 20.0 || fHour < 5.0)",
+        "\t\tlet iVigil := 1",
         "\t\tif Player.IsSpellTargetAlt rNoon",
         "\t\t\tPlayer.RemoveSpell rNoon",
         "\t\tendif",
@@ -286,6 +292,7 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\t\t\tPlayer.AddSpell rNight",
         "\t\tendif",
         "\telseif iOutdoors == 1 && fHour >= 10.0 && fHour < 16.0",
+        "\t\tlet iVigil := 2",
         "\t\tif Player.IsSpellTargetAlt rNight",
         "\t\t\tPlayer.RemoveSpell rNight",
         "\t\tendif",
@@ -385,7 +392,7 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\tlet iFame40 := 0",
         "\tlet iInf40 := 0",
         "\tlet iKnown := 0",
-        "\tlet iMaxInf := 0",
+        "\tlet fMaxInf := 0.0",
         "\tlet fTotFame := 0",
         "\tlet fTotInf := 0",
     ]
@@ -406,14 +413,14 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
             "\tif fFame >= 25 || fInf >= 25",
             "\t\tlet iKnown := 1",
             "\tendif",
-            "\tif fInf > iMaxInf",
-            "\t\tlet iMaxInf := fInf",
+            "\tif fInf > fMaxInf",
+            "\t\tlet fMaxInf := fInf",
             "\tendif",
         ]
 
     lines += [
         "\tlet iRepTier := 0",
-        "\tif iInf40 >= 2 || (iMaxInf >= 40 && fTotInf > fTotFame)",
+        "\tif iInf40 >= 2 || (fMaxInf >= 40.0 && fTotInf > fTotFame)",
         "\t\tlet iRepTier := 4",
         "\telseif iFame40 >= 2",
         "\t\tlet iRepTier := 3",
@@ -446,7 +453,7 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "",
         "\t; --- 5. FALSE LIGHT CONVERGENCE (2+ intense rhythms aligned) ---",
         "\tlet iAlign := 0",
-        "\tif (Player.IsSpellTargetAlt rNight) || (Player.IsSpellTargetAlt rNoon)",
+        "\tif iVigil > 0",
         "\t\tlet iAlign := iAlign + 1",
         "\tendif",
         "\tif iWant > 0",
@@ -1060,8 +1067,15 @@ begin Function { }
 \t\telseif fDelta < -0.5
 \t\t\tlet fSpendDelta := (-fDelta) - fDropTick
 \t\t\tif fSpendDelta > 0.5
+\t\t\t\t; Merchant-cap shortfall or barter rounding gap: deduct from MT_Earned rather than inflating MT_Spent
+\t\t\t\tif fBarterNet > 0 && fSpendDelta <= fBarterNet
+\t\t\t\t\tlet fEarned := fEarned - fSpendDelta
+\t\t\t\t\tif fEarned < 0.0
+\t\t\t\t\t\tlet fEarned := 0.0
+\t\t\t\t\tendif
+\t\t\t\t\tSetGlobalValue "MT_Earned" fEarned
 \t\t\t\t; Ignore full-inventory confiscations (e.g. Dead Money wiping caps to 0)
-\t\t\t\tif fCaps > 0 || fSpendDelta < 500
+\t\t\t\telseif fCaps > 0 || fSpendDelta < 500
 \t\t\t\t\tlet fSpent := fSpent + fSpendDelta
 \t\t\t\t\tSetGlobalValue "MT_Spent" fSpent
 \t\t\t\tendif

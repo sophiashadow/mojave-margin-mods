@@ -1,11 +1,15 @@
 begin Function { }
 	int iEx
+	int iDM
+	int iHH
 	ref rInit
 	ref rLedger
 	ref rLantern
 	ref rRubric
 	ref rEdge
 	ref rBioGlob
+	ref rExempt
+	ref rPoison
 	float fKills
 
 	let iEx := GetModIndex "MojaveExodus.esp"
@@ -17,6 +21,35 @@ begin Function { }
 	SetGlobalValue "EX_AdvActive" 0
 	SetGlobalValue "EX_OathNotified" 0
 	SetGlobalValue "EX_LanternBusy" 0
+
+	; Runtime-inject DLC weapon poisons into EX_UseAidItems (exempt from Vow of Fasting)
+	let rExempt := BuildRef iEx 2153
+	let iDM := GetModIndex "DeadMoney.esm"
+	if iDM != 255
+		let rPoison := BuildRef iDM 77628
+		if rPoison && (IsInList rExempt rPoison) == 0
+			ListAddForm rExempt rPoison
+		endif
+		let rPoison := BuildRef iDM 77629
+		if rPoison && (IsInList rExempt rPoison) == 0
+			ListAddForm rExempt rPoison
+		endif
+		let rPoison := BuildRef iDM 77630
+		if rPoison && (IsInList rExempt rPoison) == 0
+			ListAddForm rExempt rPoison
+		endif
+	endif
+	let iHH := GetModIndex "HonestHearts.esm"
+	if iHH != 255
+		let rPoison := BuildRef iHH 39178
+		if rPoison && (IsInList rExempt rPoison) == 0
+			ListAddForm rExempt rPoison
+		endif
+		let rPoison := BuildRef iHH 52468
+		if rPoison && (IsInList rExempt rPoison) == 0
+			ListAddForm rExempt rPoison
+		endif
+	endif
 
 	let rInit := BuildRef iEx 2049
 	if (GetGlobalValue rInit) == 0

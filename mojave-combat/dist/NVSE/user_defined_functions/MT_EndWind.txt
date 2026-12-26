@@ -13,9 +13,10 @@ begin Function { }
 	endif
 	let rWind := BuildRef iModIdx 2068
 	let rShock := BuildRef iModIdx 2069
-	if Player.IsSpellTargetAlt rWind
-		Player.RemoveSpell rWind
+	if (Player.IsSpellTargetAlt rWind) == 0
+		return
 	endif
+	Player.RemoveSpell rWind
 	let fMaxHP := Player.GetPermAV Health
 	if fMaxHP <= 0
 		let fMaxHP := Player.GetBaseAV Health

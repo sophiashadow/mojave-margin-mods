@@ -13,6 +13,9 @@ Checks every .txt script across all mods in the repository:
   8. Every `SetGlobalValue` call uses a quoted `"EDID"` string as its first argument.
   9. Process-persistent JIP event handlers registered in `gr_*.txt`, not `ln_*.txt`.
   10. No semicolon `;` inside double-quoted strings (xNVSE treats `;` as a comment).
+  11. Zero `CallAfterSeconds` inside `gr_*.txt` (wiped automatically on save load).
+  12. `CallAfterSeconds` and `call` UDF argument counts match `begin Function { ... }`.
+  13. `MessageBoxExAlt` and `MessageExAlt` format specifier counts match trailing args.
 """
 from __future__ import annotations
 
@@ -42,6 +45,22 @@ def lint_mod(mod_dir: pathlib.Path) -> list[str]:
     scripts_dir = nvse_dir / "plugins/scripts"
 
     all_txt = sorted(nvse_dir.rglob("*.txt"))
+
+    # Pre-index UDF parameter counts for Rule 12
+    udf_param_counts: dict[str, int] = {}
+    if udf_dir.is_dir():
+        for upath in sorted(udf_dir.glob("*.txt")):
+            utext = upath.read_bytes().decode("latin-1", errors="replace")
+            for uline in utext.splitlines():
+                ucode = strip_comment(uline).strip()
+                if not ucode:
+                    continue
+                um = re.match(r"^begin\s+Function\s*\{([^}]*)\}", ucode, re.IGNORECASE)
+                if um:
+                    params = [p.strip() for p in um.group(1).split(",") if p.strip()]
+                    udf_param_counts[upath.name.lower()] = len(params)
+                break
+
     for path in all_txt:
         raw = path.read_bytes()
         rel = path.relative_to(ROOT)
@@ -112,6 +131,63 @@ def lint_mod(mod_dir: pathlib.Path) -> list[str]:
                     errors.append(f"{rel}: UDF must start with 'begin Function {{', got: {nonempty[0]!r}")
                 if not re.match(r"^end$", nonempty[-1], re.IGNORECASE):
                     errors.append(f"{rel}: UDF must end with 'end', got: {nonempty[-1]!r}")
+
+        # 11. No CallAfterSeconds inside gr_*.txt (cleared automatically on GetGameLoaded)
+        if scripts_dir in path.parents and path.name.lower().startswith("gr_"):
+            for idx, line in enumerate(lines, 1):
+                if re.search(r"\bCallAfterSeconds\b", line, re.IGNORECASE):
+                    errors.append(f"{rel}:{idx}: CallAfterSeconds in gr_*.txt is wiped on save load; move to ln_*.txt")
+
+        # 12. UDF argument count matching for CallAfterSeconds and call
+        for idx, line in enumerate(lines, 1):
+            mc = re.search(r'CallAfterSeconds\s+\S+\s+\(CompileScript\s+"([^"]+)"\)(.*)', line, re.IGNORECASE)
+            if mc:
+                target, rest = mc.group(1), mc.group(2).strip()
+                exp = udf_param_counts.get(target.lower())
+                if exp is not None:
+                    toks = rest.split() if rest else []
+                    n_args = max(0, len(toks) - 1) if toks else 0
+                    if n_args != exp:
+                        errors.append(
+                            f"{rel}:{idx}: CallAfterSeconds -> {target} expects {exp} arg(s), got {n_args} (rest={rest!r})"
+                        )
+            md = re.search(r'\bcall\s+\(CompileScript\s+"([^"]+)"\)(.*)', line, re.IGNORECASE)
+            if md:
+                target, rest = md.group(1), md.group(2).strip()
+                exp = udf_param_counts.get(target.lower())
+                if exp is not None:
+                    toks = rest.split() if rest else []
+                    if len(toks) != exp:
+                        errors.append(
+                            f"{rel}:{idx}: call -> {target} expects {exp} arg(s), got {len(toks)} (rest={rest!r})"
+                        )
+
+        # 13. MessageBoxExAlt / MessageExAlt format specifier vs argument count check
+        for idx, line in enumerate(lines, 1):
+            if re.search(r"\bMessageBoxExAlt\b", line, re.IGNORECASE):
+                mm = re.search(r'MessageBoxExAlt\s+\(CompileScript\s+"[^"]+"\)\s+"([^"]+)"(.*)$', line, re.IGNORECASE)
+                if not mm:
+                    errors.append(f"{rel}:{idx}: could not parse MessageBoxExAlt syntax")
+                    continue
+                fmt, rest = mm.group(1), mm.group(2).strip()
+            elif re.search(r"\bMessageExAlt\b", line, re.IGNORECASE):
+                mm = re.search(r'MessageExAlt\s+\S+\s+"([^"]+)"(.*)$', line, re.IGNORECASE)
+                if not mm:
+                    errors.append(f"{rel}:{idx}: could not parse MessageExAlt syntax")
+                    continue
+                fmt, rest = mm.group(1), mm.group(2).strip()
+            else:
+                continue
+            clean = fmt.replace("%%", "").replace("%r", "")
+            bad_pct = re.findall(r"%(?![gdfisxX0-9.+-])", clean)
+            if bad_pct:
+                errors.append(f"{rel}:{idx}: invalid/unescaped '%' in format string: {fmt!r}")
+            specs = re.findall(r"%[0-9.+-]*[gdfisxX]", clean)
+            n_args = len(rest.split()) if rest else 0
+            if len(specs) != n_args:
+                errors.append(
+                    f"{rel}:{idx}: format specifier count ({len(specs)}) != arg count ({n_args}) in {fmt!r}"
+                )
 
         # Sanity: no stray `gr_` + `ln_` duplicate warnings for process-persistent JIP handlers
         if scripts_dir in path.parents and path.name.lower().startswith("ln_"):

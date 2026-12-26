@@ -99,6 +99,22 @@ def assert_fieldcraft() -> None:
     for rfid in list(range(0x0100080A, 0x01000811)) + list(range(0x01000820, 0x01000828)):
         assert rfid in recs and recs[rfid][0] == "RCPE", f"Fieldcraft missing RCPE 0x{rfid:08X}"
 
+    # Verify Hardcore ALCH effects carry IsHardcore (0x024A) CTDA immediately after EFIT
+    hardcore_mgefs = {0x00161F36, 0x00162BCC, 0x00162C8E}
+    for rfid in (0x01000801, 0x01000802, 0x01000803, 0x01000804):
+        subs = recs[rfid][1]
+        for idx, (s, v) in enumerate(subs):
+            if s == b"EFID" and struct.unpack("<I", v)[0] in hardcore_mgefs:
+                assert idx + 2 < len(subs) and subs[idx + 1][0] == b"EFIT" and subs[idx + 2][0] == b"CTDA", (
+                    f"Fieldcraft 0x{rfid:08X} Hardcore effect missing trailing CTDA"
+                )
+                func_id = struct.unpack_from("<H", subs[idx + 2][1], 8)[0]
+                assert func_id == 0x024A, f"Fieldcraft 0x{rfid:08X} CTDA func=0x{func_id:04X}, expected 0x024A (IsHardcore)"
+
+    # Verify Improvised Weapon Repair Kit does not duplicate vanilla Wrench requirement
+    rk_rcils = {struct.unpack("<I", v)[0] for s, v in recs[0x01000825][1] if s == b"RCIL"}
+    assert 0x0005B6D0 not in rk_rcils, "MF_RecipeImprovisedRepairKit must not duplicate vanilla Wrench requirement"
+
 
 def assert_combat() -> None:
     dist = ROOT / "mojave-combat/dist"
@@ -116,14 +132,30 @@ def assert_combat() -> None:
     bp_epfd = struct.unpack("<f", next(v for s, v in bp_subs if s == b"EPFD"))[0]
     assert abs(bp_epfd - 3.0) < 1e-5, f"MBO_PerkBallisticPhalanx EPFD={bp_epfd}, expected 3.0"
 
+    # Verify bulk Overcharge recipes are higher-skill upgrades over vanilla (Science 45 / 55)
+    sec_oc_data = next(v for s, v in recs[0x01000845][1] if s == b"DATA")
+    mfc_oc_data = next(v for s, v in recs[0x01000846][1] if s == b"DATA")
+    assert struct.unpack_from("<II", sec_oc_data, 0) == (40, 45), "MA_RcpeSECOvercharge should require Science 45"
+    assert struct.unpack_from("<II", mfc_oc_data, 0) == (40, 55), "MA_RcpeMFCOvercharge should require Science 55"
+
+    # Verify PERK subrecord order puts ICON before CTDA before top-level DATA
+    for pfid in (0x01000820, 0x01000821, 0x01000822):
+        sigs = [s for s, _ in recs[pfid][1]]
+        idx_icon = sigs.index(b"ICON")
+        idx_ctda = sigs.index(b"CTDA")
+        idx_data = sigs.index(b"DATA")
+        assert idx_icon < idx_ctda < idx_data, f"PERK 0x{pfid:08X} wrong subrecord order: {sigs}"
+
     ln = (dist / "NVSE/plugins/scripts/ln_MojaveCombat.txt").read_bytes().decode("latin-1")
     gr = (dist / "NVSE/plugins/scripts/gr_MojaveCombat.txt").read_bytes().decode("latin-1")
     maw = (dist / "NVSE/user_defined_functions/MAW_Update.txt").read_bytes().decode("latin-1")
     mt_clear = (dist / "NVSE/user_defined_functions/MT_ClearShock.txt").read_bytes().decode("latin-1")
     mt_end = (dist / "NVSE/user_defined_functions/MT_EndWind.txt").read_bytes().decode("latin-1")
+    md_death = (dist / "NVSE/user_defined_functions/MD_OnDeath.txt").read_bytes().decode("latin-1")
     mc_onhit = (dist / "NVSE/user_defined_functions/MC_OnHit.txt").read_bytes().decode("latin-1")
     ma_init = (dist / "NVSE/user_defined_functions/MA_InitLoad.txt").read_bytes().decode("latin-1")
     assert "OnEquip" not in ln and "OnUnequip" not in ln
+    assert "MA_InjectAmmo.txt" not in gr and 'call (CompileScript "MA_InjectAmmo.txt")' in ln
     assert "MC_OnLevelMenuOpen.txt" in gr
     assert "if iSkill == 41 || iSkill == 34" in mc_onhit
     assert "rTarget.Kill rAttacker" in mc_onhit
@@ -132,6 +164,8 @@ def assert_combat() -> None:
     assert "begin Function { int iGen }" in mt_clear
     assert 'SetGlobalValue "MT_ShockGen"' in mt_end
     assert "GetPermAV Health" in mt_end
+    assert "if (Player.IsSpellTargetAlt rWind) == 0" in mt_end
+    assert "let iDropped := 1" in md_death and "if iDropped == 0 && iRoll < 15" in md_death
 
 
 def assert_rhythms() -> None:
@@ -155,6 +189,8 @@ def assert_rhythms() -> None:
     assert "MenuMode 1053 || MenuMode 1008" in tick
     assert 'SetGlobalValue "MT_ContOpenCaps"' in cont_open
     assert 'SetGlobalValue "MT_DroppedPool"' in cont_close and 'SetGlobalValue "MT_DroppedTick"' in cont_close
+    assert "if iVigil > 0" in update_world and "float fMaxInf" in update_world
+    assert "if fBarterNet > 0 && fSpendDelta <= fBarterNet" in tick
 
 
 def assert_exodus() -> None:
@@ -201,6 +237,42 @@ def assert_exodus() -> None:
     assert struct.unpack_from("<I", navm_data, 0)[0] == 0x01000900, "NAVM DATA cell ref must be 0x01000900"
     assert struct.unpack_from("<I", navm_data, 20)[0] == 0, "NAVM DATA door portal count must be 0"
 
+    # Verify EX_EmptyChairREF sits inside Chapel NAVM triangles and >= 80u from MetalShelf02
+    chair_pos = struct.unpack("<6f", next(v for s, v in recs[0x010008E3][1] if s == b"DATA"))
+    shelf_dist = ((chair_pos[0] - 2273.5) ** 2 + (chair_pos[1] - 1879.4) ** 2) ** 0.5
+    assert shelf_dist >= 80.0, f"EX_EmptyChairREF too close to MetalShelf02: {shelf_dist:.1f}u"
+    nvvx = next(v for s, v in navm_subs if s == b"NVVX")
+    nvtr = next(v for s, v in navm_subs if s == b"NVTR")
+    nverts = [struct.unpack_from("<3f", nvvx, i) for i in range(0, len(nvvx), 12)]
+    ntris = [struct.unpack_from("<3H3hI", nvtr, i) for i in range(0, len(nvtr), 16)]
+
+    def _pt_in_tri(px: float, py: float, a: tuple[float, float, float], b: tuple[float, float, float], c: tuple[float, float, float]) -> bool:
+        def _s(p1: tuple[float, float], p2: tuple[float, float, float], p3: tuple[float, float, float]) -> float:
+            return (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1])
+        d1, d2, d3 = _s((px, py), a, b), _s((px, py), b, c), _s((px, py), c, a)
+        return not (((d1 < 0) or (d2 < 0) or (d3 < 0)) and ((d1 > 0) or (d2 > 0) or (d3 > 0)))
+
+    assert any(_pt_in_tri(chair_pos[0], chair_pos[1], nverts[t[0]], nverts[t[1]], nverts[t[2]]) for t in ntris), (
+        "EX_EmptyChairREF must lie inside Chapel NAVM triangle"
+    )
+
+    # Verify calibrated flat Melee/Unarmed magnitudes & Level-1 Goodsprings DT/damage
+    def _first_efit_mag(rfid: int, target_mgef: int) -> int:
+        subs = recs[rfid][1]
+        for idx, (s, v) in enumerate(subs):
+            if s == b"EFID" and struct.unpack("<I", v)[0] == target_mgef:
+                return struct.unpack_from("<I", subs[idx + 1][1], 0)[0]
+        raise AssertionError(f"MGEF 0x{target_mgef:08X} not found in 0x{rfid:08X}")
+
+    assert _first_efit_mag(0x01000838, 0x000262C0) == 5, "EX_CondBlade Melee Dmg must be 5"
+    assert _first_efit_mag(0x010009B2, 0x000262C0) == 5, "UM_EnchMaskEris Melee Dmg must be 5"
+    assert _first_efit_mag(0x010009CA, 0x000262C0) == 8, "UM_VialFalseLight Melee Dmg must be 8"
+    assert abs(struct.unpack_from("<f", next(v for s, v in recs[0x010009C2][1] if s == b"DNAM"), 4)[0] - 3.0) < 1e-4
+    assert abs(struct.unpack_from("<f", next(v for s, v in recs[0x010009C4][1] if s == b"DNAM"), 4)[0] - 3.0) < 1e-4
+    assert abs(struct.unpack_from("<f", next(v for s, v in recs[0x010009C6][1] if s == b"DNAM"), 4)[0] - 1.0) < 1e-4
+    edge_data = next(v for s, v in recs[0x010009C8][1] if s == b"DATA")
+    assert struct.unpack_from("<H", edge_data, 12)[0] == 18, "UM_UnwrittenEdge base damage must be 18"
+
     # EX_NoteChapelRubric mentions Margin Footlocker in Doc Mitchell's House
     rubric_text = next(v.rstrip(b"\x00").decode("latin-1", "ignore") for s, v in recs[0x01000860][1] if s == b"TNAM")
     assert "Doc Mitchell" in rubric_text and "Margin Footlocker" in rubric_text
@@ -222,9 +294,18 @@ def assert_exodus() -> None:
     spawn = (udf / "EX_SpawnAdversary.txt").read_bytes().decode("latin-1")
     menu_relics = (udf / "EX_MenuRelics.txt").read_bytes().decode("latin-1")
     menu_main = (udf / "EX_MenuMain.txt").read_bytes().decode("latin-1")
+    on_key = (udf / "EX_OnKey.txt").read_bytes().decode("latin-1")
+    open_chapel = (udf / "EX_OpenChapelMenu.txt").read_bytes().decode("latin-1")
+    menu_chapel = (udf / "EX_MenuChapel.txt").read_bytes().decode("latin-1")
+    menu_conducts = (udf / "EX_MenuConducts.txt").read_bytes().decode("latin-1")
     status = (udf / "EX_OpenSuiteStatus.txt").read_bytes().decode("latin-1")
 
     assert "Doc Mitchell" in init and 'EX_ClearBuff.txt") 0 2096' in init and "GetQuestRunning VCG01" in init
+    assert "DeadMoney.esm" in init and "HonestHearts.esm" in init and "77628" in init and "39178" in init
+    assert "GetQuestRunning VCG01" in on_key
+    assert "Player.GetParentCell != (BuildRef iEx 2304)" in open_chapel and 'SetGlobalValue "EX_InChapel" 0' in open_chapel
+    assert "Purse recharges daily" in menu_chapel
+    assert "+5 Melee Dmg, +5 Unarmed Dmg" in menu_conducts
     assert "rUser != Player" in use_aid and "IsInList rExempt rItem" in use_aid and "EX_LanternBusy" in use_aid
     assert "Player.GetParentCell != rChapel" in toggle and "BuildRef iEx 2304" in toggle and "GetSourceModIndex" in toggle
     assert "begin Function { int iSpelLocal }" in clear_buff
@@ -237,6 +318,7 @@ def assert_exodus() -> None:
     assert "EX_OathNotified" in on_hit and "GetPermAV Health" in on_hit
     assert "Player.RemoveSpell rBio1" in on_death and "Player.RemoveSpell rBio2" in on_death
     assert "iIsBoss" in on_death and "Debt Paid" in on_death and "BuildRef iEx 2074" in on_death
+    assert "MenuMode == 0" in on_death and "GetGlobalValue (BuildRef iEx 2050)) < 4" in on_death
     assert "EX_CleanupActor.txt" in on_death and "rHead" not in on_death
     assert on_death.index("rBase == rAdv1") < on_death.index("if rKiller != Player"), "Adversary block must precede rKiller != Player"
     assert "BuildRef iMc 2134" in spawn and "BuildRef iMr 2108" in spawn and 'SetGlobalValue "EX_AdvActive" 1' in spawn
@@ -272,9 +354,33 @@ def assert_rcpe_skills() -> None:
             )
 
 
+def assert_no_orphaned_alch_ctda() -> None:
+    """Ensure no ALCH record across any plugin carries orphaned CTDA subrecords before EFIT."""
+    esp_paths = [
+        ROOT / "mojave-fieldcraft/dist/MojaveFieldcraft.esp",
+        ROOT / "mojave-combat/dist/MojaveCombat.esp",
+        ROOT / "mojave-rhythms/dist/MojaveRhythms.esp",
+        ROOT / "mojave-exodus/dist/MojaveExodus.esp",
+    ]
+    for esp_path in esp_paths:
+        recs = read_esp_records(esp_path)
+        for rfid, (sig, subs) in recs.items():
+            if sig != "ALCH":
+                continue
+            seen_efit = False
+            for s, _ in subs:
+                if s == b"EFIT":
+                    seen_efit = True
+                elif s == b"CTDA" and not seen_efit:
+                    raise AssertionError(
+                        f"{esp_path.name} ALCH {get_edid(subs)} (0x{rfid:08X}) has orphaned CTDA before EFIT"
+                    )
+
+
 def main() -> None:
     assert_scripts_global()
     assert_rcpe_skills()
+    assert_no_orphaned_alch_ctda()
     assert_fieldcraft()
     assert_combat()
     assert_rhythms()

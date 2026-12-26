@@ -139,6 +139,7 @@ def assert_built_artifacts() -> None:
     # Verify IsSpellTargetAlt migration and removal of legacy OnEquip handler
     assert "IsSpellTargetAlt" in maw and "ActorHasEffect" not in maw, "MAW_Update.txt must use IsSpellTargetAlt"
     assert "OnEquip" not in ln and "OnUnequip" not in ln, "ln_MojaveCombat.txt should not register redundant OnEquip/OnUnequip"
+    assert "MA_InjectAmmo.txt" not in gr and 'call (CompileScript "MA_InjectAmmo.txt")' in ln, "MA_InjectAmmo must run in ln_MojaveCombat.txt"
     assert not (COMBAT_DIST / "NVSE/user_defined_functions/MAW_OnEquipChange.txt").exists(), "Stale MAW_OnEquipChange.txt must be removed"
 
     # Inspect actual built ESP records for legacy FormIDs with 0 DR magnitude and AMEF RCILs on all 8 custom AMMOs
@@ -253,6 +254,11 @@ def assert_balance_invariants() -> None:
     w_5mm_tp = Weapon("Minigun 5mm TP", 12, 41, ammo_dmg_mult=0.95, ammo_dt_sub=15.0)
     assert calc_damage(w_556_mc, ARMORS["combat"], ammo_bonus_mult=1.15) > calc_damage(w_service, ARMORS["combat"]) * 1.5
     assert calc_damage(w_5mm_tp, ARMORS["t51b"], ammo_bonus_mult=1.15) > calc_damage(Weapon("Minigun", 12, 41), ARMORS["t51b"]) * 1.5
+
+    # 8. Level-1 Goodsprings + Exodus starter gear stays below Combat Armor DT/DR% (10 DT, 6% DR%)
+    a_gs_exodus = Armor("Leather + Eris + Seal", 6.0 + 3.0 + 1.0)
+    assert a_gs_exodus.dt == 10.0 and unified_dr_tier(a_gs_exodus.dt, False) == 0.06
+    assert calc_damage(w_357, a_gs_exodus, cond_mult=0.83, skill_mult=0.675) >= 4.0
 
 
 def main() -> None:

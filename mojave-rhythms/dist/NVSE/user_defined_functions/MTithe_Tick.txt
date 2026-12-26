@@ -134,8 +134,15 @@ begin Function { }
 		elseif fDelta < -0.5
 			let fSpendDelta := (-fDelta) - fDropTick
 			if fSpendDelta > 0.5
+				; Merchant-cap shortfall or barter rounding gap: deduct from MT_Earned rather than inflating MT_Spent
+				if fBarterNet > 0 && fSpendDelta <= fBarterNet
+					let fEarned := fEarned - fSpendDelta
+					if fEarned < 0.0
+						let fEarned := 0.0
+					endif
+					SetGlobalValue "MT_Earned" fEarned
 				; Ignore full-inventory confiscations (e.g. Dead Money wiping caps to 0)
-				if fCaps > 0 || fSpendDelta < 500
+				elseif fCaps > 0 || fSpendDelta < 500
 					let fSpent := fSpent + fSpendDelta
 					SetGlobalValue "MT_Spent" fSpent
 				endif

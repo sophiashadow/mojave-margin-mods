@@ -5,6 +5,7 @@ cross-check, and package MO2-ready zips plus an All-in-One archive in ./releases
 """
 from __future__ import annotations
 
+import argparse
 import pathlib
 import re
 import struct
@@ -22,12 +23,17 @@ VERSION = "v3.2.0"
 RELEASES = ROOT / "releases"
 DLC_ALLOWED = {"HonestHearts.esm", "DeadMoney.esm", "LonesomeRoad.esm", "OldWorldBlues.esm"}
 
-MODS = [
-    ("mojave-combat", f"MojaveCombat-{VERSION}.zip"),
-    ("mojave-fieldcraft", f"MojaveFieldcraft-{VERSION}.zip"),
-    ("mojave-rhythms", f"MojaveRhythms-{VERSION}.zip"),
-    ("mojave-exodus", f"MojaveExodus-{VERSION}.zip"),
-]
+
+def get_mods(version: str) -> list[tuple[str, str]]:
+    return [
+        ("mojave-combat", f"MojaveCombat-{version}.zip"),
+        ("mojave-fieldcraft", f"MojaveFieldcraft-{version}.zip"),
+        ("mojave-rhythms", f"MojaveRhythms-{version}.zip"),
+        ("mojave-exodus", f"MojaveExodus-{version}.zip"),
+    ]
+
+
+MODS = get_mods(VERSION)
 
 
 def cross_check_suite() -> None:
@@ -68,7 +74,7 @@ def cross_check_suite() -> None:
                     sdata = payload[soff + 6 : soff + 6 + ssz]
                     if ssig == b"EDID":
                         edid = sdata.rstrip(b"\x00").decode("latin-1", "ignore")
-                    elif ssig in (b"EITM", b"RCOD", b"RCIL", b"NAME") and ssz == 4:
+                    elif ssig in (b"EITM", b"RCOD", b"RCIL", b"NAME", b"LNAM") and ssz == 4:
                         ref_id = struct.unpack_from("<I", sdata, 0)[0]
                         if (ref_id >> 24) == 1:
                             internal_refs.append((sig.decode(), hex(rfid), ssig.decode(), ref_id & 0xFFFFFF))
@@ -142,13 +148,38 @@ def cross_check_suite() -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Validate and package Mojave Margin Suite archives.")
+    parser.add_argument("--output-dir", type=pathlib.Path, default=RELEASES, help="Destination directory for zips")
+    parser.add_argument("--version", default=VERSION, help="Archive version suffix (default: v3.2.0)")
+    parser.add_argument(
+        "--allow-overwrite",
+        action="store_true",
+        help="Allow overwriting existing zip archives in --output-dir",
+    )
+    args = parser.parse_args()
+
+    mods = get_mods(args.version)
+    out_dir = args.output_dir
+    if not out_dir.is_absolute():
+        out_dir = ROOT / out_dir
+
+    aio_path = out_dir / f"Mojave-Margin-Suite-{args.version}.zip"
+    target_zips = [aio_path] + [out_dir / zip_name for _, zip_name in mods]
+    if not args.allow_overwrite:
+        existing = [p for p in target_zips if p.exists()]
+        if existing:
+            names = ", ".join(str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p) for p in existing)
+            raise SystemExit(
+                f"Refusing to overwrite existing archive(s): {names}\n"
+                "Use a separate --output-dir / --version or pass --allow-overwrite explicitly."
+            )
+
     for script in ("tools/lint_nvse.py", "tools/test_suite_integrity.py", "tools/test_combat_balance.py"):
         subprocess.run([sys.executable, str(ROOT / script)], check=True)
     cross_check_suite()
-    RELEASES.mkdir(parents=True, exist_ok=True)
-    aio_path = RELEASES / f"Mojave-Margin-Suite-{VERSION}.zip"
+    out_dir.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(aio_path, "w", compression=zipfile.ZIP_DEFLATED) as aio:
-        for folder, zip_name in MODS:
+        for folder, zip_name in mods:
             dist = ROOT / folder / "dist"
             assert dist.is_dir(), f"Missing {dist}"
             esps = list(dist.glob("*.esp"))
@@ -156,7 +187,7 @@ def main() -> None:
             counts = verify_esp(esps[0])
             print(f"OK {esps[0].name}: {counts}")
 
-            out_zip = RELEASES / zip_name
+            out_zip = out_dir / zip_name
             with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
                 for file in sorted(dist.rglob("*")):
                     if file.is_file():

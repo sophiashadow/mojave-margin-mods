@@ -2,9 +2,9 @@
 """
 Mojave Fieldcraft & Ordnance (MojaveFieldcraft.esp)
 Zero-script, pure-binary Fallout: New Vegas crafting plugin merging:
-  - Mojave Fieldcraft & Survival (3 consumables + 7 survival/salvage recipes)
-  - Mojave Ordnance & Salvage (4 Workbench energy/explosive salvage recipes)
-Zero WEAP / ARMO / AMMO / NPC_ edits, zero runtime overhead.
+  - Mojave Fieldcraft & Survival (4 consumables incl. Hardcore H2O/FOD/SLP + survival/salvage recipes)
+  - Mojave Ordnance & Salvage (Workbench energy/explosive/flamer salvage recipes)
+15 Campfire/Workbench recipes total. Zero WEAP / ARMO / AMMO / NPC_ edits, zero runtime overhead.
 """
 from __future__ import annotations
 
@@ -95,6 +95,10 @@ SKILL_SCIENCE = 0x28     # 40
 SKILL_SURVIVAL = 0x2C    # 44
 
 
+CTDA_IS_HARDCORE = struct.pack("<B3xfH2xIIII", 0x00, 1.0, 0x024A, 0, 0, 0, 0)
+HARDCORE_MGEFS = {MGEF_RESTORE_DEHYDRATION, MGEF_RESTORE_STARVATION, MGEF_RESTORE_SLEEP}
+
+
 def make_alch(
     tmpl_payload: bytes,
     form_id: int,
@@ -108,7 +112,7 @@ def make_alch(
     subs = [
         (sig, val)
         for sig, val in parse_subs(tmpl_payload)
-        if sig not in (b"EDID", b"FULL", b"EFID", b"EFIT", b"DATA", b"ENIT")
+        if sig not in (b"EDID", b"FULL", b"EFID", b"EFIT", b"CTDA", b"DATA", b"ENIT")
     ]
     clean = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))]
     clean.extend(subs)
@@ -119,6 +123,8 @@ def make_alch(
         actor_val = eff[3] if len(eff) == 4 else -1
         clean.append((b"EFID", struct.pack("<I", mgef)))
         clean.append((b"EFIT", struct.pack("<IIIIi", abs(mag), 0, dur, 0, actor_val)))
+        if mgef in HARDCORE_MGEFS:
+            clean.append((b"CTDA", CTDA_IS_HARDCORE))
     return make_rec(b"ALCH", form_id, rebuild_subs(clean))
 
 
@@ -271,7 +277,7 @@ def main() -> None:
         make_rcpe(
             fid(0x25), "MF_RecipeImprovisedRepairKit", "Improvised Weapon Repair Kit",
             SKILL_REPAIR, 45, RCCT_WORKBENCH, RCCT_SUB_MISC,
-            [(MISC_SCRAP_METAL, 2), (MISC_SCRAP_ELEC, 1), (MISC_DUCT_TAPE, 1), (MISC_WONDERGLUE, 1), (MISC_WRENCH, 1)],
+            [(MISC_SCRAP_METAL, 3), (MISC_SCRAP_ELEC, 1), (MISC_DUCT_TAPE, 2), (MISC_WONDERGLUE, 1)],
             [(ALCH_REPAIR_KIT, 1)],
         ),
         # v3.2.0 Hardcore ration + Flamer Fuel (0x01000826..0x01000827)

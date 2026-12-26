@@ -6,6 +6,7 @@ begin Function { ref rDead, ref rKiller }
 	ref rCap
 	int iModIdx
 	int iRoll
+	int iDropped
 	float fVal
 
 	if rKiller != Player
@@ -21,6 +22,7 @@ begin Function { ref rDead, ref rKiller }
 	endif
 
 	let iRoll := GetRandomPercent
+	let iDropped := 0
 
 	; FNV GetIsCreatureType: 0=Animal, 1=Mutated Animal, 2=Insect, 3=Abomination,
 	; 4=Super Mutant, 5=Feral Ghoul, 6=Robot, 7=Giant
@@ -111,6 +113,7 @@ begin Function { ref rDead, ref rKiller }
 					MessageExAlt 4.5 "#5|Master Dossier: Tin-Can Opener II (+1 END, +5 Explosives, +5 Melee)"
 				endif
 				if iRoll < 25
+					let iDropped := 1
 					if iRoll < 13
 						rDead.AddItem (BuildRef iModIdx 2096) 8 1
 					else
@@ -134,7 +137,7 @@ begin Function { ref rDead, ref rKiller }
 			Player.AddSpell rPerkII
 			MessageExAlt 4.5 "#5|Master Dossier: Desert Coroner II (+1 PER, +15 Max HP)"
 		endif
-		if iRoll < 15
+		if iDropped == 0 && iRoll < 15
 			if iRoll < 5
 				rDead.AddItem (BuildRef iModIdx 2101) 6 1
 			elseif iRoll < 10

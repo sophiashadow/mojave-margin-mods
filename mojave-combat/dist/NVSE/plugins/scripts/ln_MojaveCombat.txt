@@ -1,6 +1,7 @@
-; Mojave Combat -- Save-load xNVSE handlers & init
+; Mojave Combat -- Save-load xNVSE handlers, AmmoList injection & init
 SetNumericGameSetting "fMinDamMultiplier" 0.05
 SetNumericGameSetting "fMaxArmorRating" 90.0
 SetEventHandler "OnDeath" (CompileScript "MD_OnDeath.txt")
+call (CompileScript "MA_InjectAmmo.txt")
 CallAfterSeconds 0.25 (CompileScript "MAW_Update.txt")
 CallAfterSeconds 1.5 (CompileScript "MA_InitLoad.txt")

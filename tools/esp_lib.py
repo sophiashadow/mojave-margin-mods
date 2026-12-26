@@ -219,7 +219,11 @@ def verify_esp(path: pathlib.Path) -> dict[str, int]:
                     f"{path.name}: subrecord {ssig!r} overflow in {sig_str} 0x{rfid:08X}"
                 )
                 soff += 6 + ssz
+            assert soff == len(payload), (
+                f"{path.name}: trailing {len(payload) - soff} subrecord byte(s) in {sig_str} 0x{rfid:08X}"
+            )
             off += 24 + sz
+        assert off == end, f"{path.name}: trailing {end - off} byte(s) at end of GRUP/file (end={end})"
 
     walk(0, len(buf))
     return counts

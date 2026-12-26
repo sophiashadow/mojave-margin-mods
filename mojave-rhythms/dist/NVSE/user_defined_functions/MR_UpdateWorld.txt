@@ -50,18 +50,19 @@ begin Function { }
 	int iLR
 	int iOWB
 	int iOutdoors
+	int iVigil
 	int iWant
 	int iRadTier
 	int iFame40
 	int iInf40
 	int iKnown
-	int iMaxInf
 	int iRepTier
 	int iAlign
 	float fHour
 	float fRads
 	float fFame
 	float fInf
+	float fMaxInf
 	float fTotFame
 	float fTotInf
 
@@ -138,8 +139,10 @@ begin Function { }
 	endif
 
 	; --- 1. VIGIL (day/night outdoor rhythm) ---
+	let iVigil := 0
 	let fHour := GameHour
 	if iOutdoors == 1 && (fHour >= 20.0 || fHour < 5.0)
+		let iVigil := 1
 		if Player.IsSpellTargetAlt rNoon
 			Player.RemoveSpell rNoon
 		endif
@@ -147,6 +150,7 @@ begin Function { }
 			Player.AddSpell rNight
 		endif
 	elseif iOutdoors == 1 && fHour >= 10.0 && fHour < 16.0
+		let iVigil := 2
 		if Player.IsSpellTargetAlt rNight
 			Player.RemoveSpell rNight
 		endif
@@ -304,7 +308,7 @@ begin Function { }
 	let iFame40 := 0
 	let iInf40 := 0
 	let iKnown := 0
-	let iMaxInf := 0
+	let fMaxInf := 0.0
 	let fTotFame := 0
 	let fTotInf := 0
 	; RepNVNCR
@@ -322,8 +326,8 @@ begin Function { }
 	if fFame >= 25 || fInf >= 25
 		let iKnown := 1
 	endif
-	if fInf > iMaxInf
-		let iMaxInf := fInf
+	if fInf > fMaxInf
+		let fMaxInf := fInf
 	endif
 	; RepNVCaesarsLegion
 	let rRepLegion := BuildRef 0 1000413
@@ -340,8 +344,8 @@ begin Function { }
 	if fFame >= 25 || fInf >= 25
 		let iKnown := 1
 	endif
-	if fInf > iMaxInf
-		let iMaxInf := fInf
+	if fInf > fMaxInf
+		let fMaxInf := fInf
 	endif
 	; RepNVTheStrip
 	let rRepStrip := BuildRef 0 1150817
@@ -358,8 +362,8 @@ begin Function { }
 	if fFame >= 25 || fInf >= 25
 		let iKnown := 1
 	endif
-	if fInf > iMaxInf
-		let iMaxInf := fInf
+	if fInf > fMaxInf
+		let fMaxInf := fInf
 	endif
 	; RepNVFollowers
 	let rRepFollowers := BuildRef 0 1198801
@@ -376,8 +380,8 @@ begin Function { }
 	if fFame >= 25 || fInf >= 25
 		let iKnown := 1
 	endif
-	if fInf > iMaxInf
-		let iMaxInf := fInf
+	if fInf > fMaxInf
+		let fMaxInf := fInf
 	endif
 	; RepNVGoodsprings
 	let rRepGoodsprings := BuildRef 0 1068066
@@ -394,8 +398,8 @@ begin Function { }
 	if fFame >= 25 || fInf >= 25
 		let iKnown := 1
 	endif
-	if fInf > iMaxInf
-		let iMaxInf := fInf
+	if fInf > fMaxInf
+		let fMaxInf := fInf
 	endif
 	; RepNVBrotherhood
 	let rRepBOS := BuildRef 0 1173090
@@ -412,11 +416,11 @@ begin Function { }
 	if fFame >= 25 || fInf >= 25
 		let iKnown := 1
 	endif
-	if fInf > iMaxInf
-		let iMaxInf := fInf
+	if fInf > fMaxInf
+		let fMaxInf := fInf
 	endif
 	let iRepTier := 0
-	if iInf40 >= 2 || (iMaxInf >= 40 && fTotInf > fTotFame)
+	if iInf40 >= 2 || (fMaxInf >= 40.0 && fTotInf > fTotFame)
 		let iRepTier := 4
 	elseif iFame40 >= 2
 		let iRepTier := 3
@@ -449,7 +453,7 @@ begin Function { }
 
 	; --- 5. FALSE LIGHT CONVERGENCE (2+ intense rhythms aligned) ---
 	let iAlign := 0
-	if (Player.IsSpellTargetAlt rNight) || (Player.IsSpellTargetAlt rNoon)
+	if iVigil > 0
 		let iAlign := iAlign + 1
 	endif
 	if iWant > 0

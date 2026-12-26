@@ -1,7 +1,6 @@
-; Mojave Combat -- Process-persistent JIP handlers & runtime AmmoList injection
+; Mojave Combat -- Process-persistent JIP handlers
 SetNumericGameSetting "fMinDamMultiplier" 0.05
 SetNumericGameSetting "fMaxArmorRating" 90.0
-CallAfterSeconds 0.5 (CompileScript "MA_InjectAmmo.txt")
 SetOnHitEventHandler (CompileScript "MC_OnHit.txt") 1
 SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player
 SetOnMenuOpenEventHandler (CompileScript "MC_OnLevelMenuOpen.txt") 1 1027

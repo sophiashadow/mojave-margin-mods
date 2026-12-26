@@ -1,29 +1,33 @@
 # Mojave Margin Mods — Fallout: New Vegas Suite (`v3.2.0`)
 
-Four lightweight, script-minimal, pure-binary **Fallout: New Vegas** plugins (14 integrated systems) generated directly in Python from `FalloutNV.esm` templates — **zero `WEAP` / `ARMO` / `NPC_` / `WRLD` / `WTHR` / `FACT` / `LVLI` record edits**, zero heavy textures, zero compatibility-patch headaches.
+Four lightweight, script-minimal, pure-binary **Fallout: New Vegas** plugins (**14 integrated systems**, plus the *False Light: Convergence* cross-system synergy) generated directly in Python from `FalloutNV.esm` templates — **zero `WEAP` / `ARMO` / `NPC_` / `WRLD` / `WTHR` / `FACT` / `LVLI` edits to vanilla records**, zero heavy textures, and minimal override surface (one vanilla `CELL 0x00103DF9` override in `MojaveExodus.esp`).
 
-> **Latest `main` (post-`v3.2.0` quality, integration & expansion pass):** Migrated all 3 scripted plugins from `ActorHasEffect` to `IsSpellTargetAlt` (fixing `SPEL` detection across 50+ call sites), added Hardcore H2O/FOD/SLP effects to `MojaveFieldcraft.esp`, attached vanilla `AMEF` stats to all 8 specialty ammos and PA degradation DR% tiers in `MojaveCombat.esp`, closed Tithe's container cap-farming exploit via `ContainerMenu` (`1008`) handlers and added instant `OnCellEnter` *Vigil*/*Cloudbreak* refresh in `MojaveRhythms.esp`, fixed `EX_OnUseAid`, `EX_ClearBuff`, Biography stacking, Auditor-Hunter boss bypass, and Chapel teleport state in `MojaveExodus.esp`, made *Mask of the Poisoner* Workbench-only, added level-scaled bespoke Adversary loadouts & `90s` corpse cleanup, and added cross-suite synergies (`Mojave Coroner`, `Convergence`, `Fieldcraft` consumables, expanded Ledger status page). *Manual in-game testing pending before tagging `v3.3.0`.*
+> **Latest `main` (pre-playtest engineering candidate, post-`v3.2.0`):** Hardened across all four plugins and build/lint/test tooling — fixed `MA_InjectAmmo.txt` load timing (`gr_` → `ln_`), stripped orphaned `CTDA` subrecords from `ALCH` records, added vanilla `IsHardcore` (`0x024A`) conditions on Fieldcraft Hardcore effects, eliminated duplicate PA humanoid ammo drops, fixed `MT_EndWind.txt` stale shock after menu strip, fixed `PERK` subrecord ordering, differentiated *Improvised Weapon Repair Kit* (no-Wrench) and calibrated bulk Overcharge recipes (Science 45/55), fixed same-frame *Convergence* lag (`iVigil`) and barter shortfall accounting in `MojaveRhythms`, moved `EX_EmptyChairREF` inside the Chapel NAVM away from `MetalShelf02`, recalibrated flat Melee/Unarmed bonuses and Level-1 DT/damage, added `VCG01`/`MenuMode`/Act/live-cell guards, and exempted DLC weapon poisons from *Vow of Fasting*. See [`docs/PRE_PLAYTEST.md`](docs/PRE_PLAYTEST.md) for the full audit, compatibility matrix, and manual playtest checklist. *Manual in-game playtesting is still required; the suite is **not** tagged `v3.3.0` or marked release-ready.*
 
-> **Upgrade note (`v3.2.0`):** Expands combat & Dossier across **all 8 FNV creature types**, adds **Rank II Master** Dossier tiers + **Mojave Coroner Capstone**, adds zero-conflict **`OnDeath` specialty ammo loot drops**, fixes *Whisper*'s single-faction *Iron Dread* trap, adds **False Light: Convergence**, enables organic outdoor **8/8 Adversary Clock ambushes**, tracks **Mask of the Poisoner** in *History-Not-Icon*, adds **Mojave Trail Jerky** & **Flamer Fuel** recipes, and bakes the full cross-check directly into `package_suite.py`. From `v2.x`, **start a new save**.
+> **Upgrade note (`v3.2.0`):** Expands combat & Dossier across **all 8 FNV creature types**, adds **Rank II Master** Dossier tiers + **Mojave Coroner Capstone**, adds zero-conflict **`OnDeath` specialty ammo loot drops**, fixes *Whisper*'s single-faction *Iron Dread* trap, adds **False Light: Convergence** (cross-system synergy), enables organic outdoor **8/8 Adversary Clock ambushes**, tracks **Mask of the Poisoner** in *History-Not-Icon*, adds **Mojave Trail Jerky** & **Flamer Fuel** recipes, and bakes the full cross-check directly into `package_suite.py`. From `v2.x`, **start a new save**.
 
-Built to run cleanly alongside **xNVSE**, **JIP LN NVSE**, **JohnnyGuitar NVSE**, **ShowOff xNVSE**, **JSawyer Ultimate**, **BLEEDNV**, **S6S Perks**, **The Living Desert**, **Uncut Wasteland**, **JAM**, **B42 Inspect**, **Classic Fallout Weapons Remastered**, **AWOP Revised**, **Sweet Pain NV**, **MoreMojave**, **Dry Wells**, **Havasu Blues**, **FPGE**, and **New Vegas Bounties I–III** (including on Linux/Proton + AMD iGPUs).
+**Compatibility posture:** Because the suite edits no vanilla `WEAP`, `ARMO`, `NPC_`, `WRLD`, `WTHR`, `FACT`, or `LVLI` records, static record conflicts are limited to `MojaveExodus.esp`'s `CELL 0x00103DF9` (Doc Mitchell's House) override. Runtime interactions with overhauls and mod-added content (**JSawyer Ultimate**, **BLEEDNV**, **YUP**, **The Living Desert**, **Uncut Wasteland**, **JAM**, **B42 Inspect**, **Classic Fallout Weapons Remastered**, **AWOP Revised**, **Sweet Pain NV**, **MoreMojave**, **Dry Wells**, **Havasu Blues**, **FPGE**, **New Vegas Bounties I–III**) vary by plugin and **have not all been playtested in-game** — see the itemized matrix in [`docs/PRE_PLAYTEST.md`](docs/PRE_PLAYTEST.md).
 
-## Included Plugins (4 Plugins, 14 Systems)
+## Included Plugins (4 Plugins, 14 Systems + Convergence Synergy)
 
 | Plugin | Merged Systems | Highlights |
 |---|---|---|
-| **[`MojaveCombat.esp`](mojave-combat/README.md)** | Armor Works + Ballistics & Overhaul + Ammo Chemistry + Trauma & Recovery + Dossier & Mastery | `fMinDamMultiplier = 0.05`, DT/PA DR% tiers, single merged `MC_OnHit.txt` covering **all 8 creature types**, 3 build perks, 8 specialty ammo types + 11 recipes + `OnDeath` loot drops, out-of-combat Wounded Shock clear, and **6-track Rank I/II Dossier + *Mojave Coroner* Capstone**. |
-| **[`MojaveFieldcraft.esp`](mojave-fieldcraft/README.md)** | Fieldcraft & Survival + Ordnance & Salvage | **Zero-script pure ESP.** 4 Campfire consumables (incl. *Mojave Trail Jerky*) + **15** Campfire/Workbench survival, salvage, antivenom, repair-kit, flamer-fuel, energy-cell, and explosive recipes. |
-| **[`MojaveRhythms.esp`](mojave-rhythms/README.md)** | Vigil + Cloudbreak + Tithe & Ledger + Dosimeter + Whisper + **Convergence** | 5 living-world *FALSE LIGHT* tracks on one `30s` tick + gross `OnSell`/`OnDrop` barter tracking (`5s` reconciliation), fixed *Whisper* *Iron Dread* logic, and **False Light: Convergence** synergy bonus when 2+ intense rhythms align. |
+| **[`MojaveCombat.esp`](mojave-combat/README.md)** | Armor Works + Ballistics & Overhaul + Ammo Chemistry + Trauma & Recovery + Dossier & Mastery | `fMinDamMultiplier = 0.05`, `fMaxArmorRating = 90.0`, unified Player/NPC DT/PA DR% tiers, single merged `MC_OnHit.txt` covering **all 8 creature types**, 3 build perks, 8 specialty ammo types + **12 recipes** (11 ammo + *Field Doctor's Bag*) + `OnDeath` loot drops, Trauma recovery (`>= 65%` HP or `45s`), and **6-track Rank I/II Dossier + *Mojave Coroner* Capstone**. |
+| **[`MojaveFieldcraft.esp`](mojave-fieldcraft/README.md)** | Fieldcraft & Survival + Ordnance & Salvage | **Zero-script pure ESP.** 4 Campfire consumables (incl. *Mojave Trail Jerky*, with vanilla `IsHardcore` conditions) + **15** Campfire/Workbench survival, salvage, antivenom, no-Wrench repair-kit, flamer-fuel, energy-cell, and explosive recipes. |
+| **[`MojaveRhythms.esp`](mojave-rhythms/README.md)** | Vigil + Cloudbreak + Tithe & Ledger + Dosimeter + Whisper *(+ Convergence synergy)* | 5 living-world *FALSE LIGHT* tracks on one `30s` tick + `0.5s` `OnCellEnter` refresh + gross `OnSell`/`OnDrop`/`ContainerMenu 1008` barter tracking (`5s` reconciliation), fixed *Whisper* *Iron Dread* logic, and **False Light: Convergence** cross-system synergy bonus when 2+ intense rhythms align. |
 | **[`MojaveExodus.esp`](mojave-exodus/README.md)** | The Unwritten Margin + EXODUS: The Mojave Unmaking | Flagship expansion: 5 Masks, 3 Relics (*Unwritten Edge* with living weapon biography, *Confessor's Glass*, *Chainbreaker Seal*), *Vial of False Light* / *Draught of Unbinding* + recipes, 4 lore notes & Doc Mitchell footlocker, custom *Tolerant Chapel* cell, *Poisoner's Ledger* (`[;]`) with live **Mojave Dossier & Rhythms** status page, 5 Work/Transmute Relics, 3 Conducts, Burn Oath, adaptive Adversaries across 3 Acts, and 6 *Ways Out* at *The Empty Chair*. |
 
 ## Requirements
 - **Fallout: New Vegas Ultimate Edition** (`FalloutNV.esm`)
-- **xNVSE** (6.2.8+) + **JIP LN NVSE** + **ShowOff xNVSE** (required for `MojaveCombat.esp`, `MojaveRhythms.esp`, and `MojaveExodus.esp`; `MojaveFieldcraft.esp` is script-free)
+- **xNVSE** (6.2.8+) + **JIP LN NVSE** + **ShowOff xNVSE**
+  - `MojaveFieldcraft.esp`: `FalloutNV.esm` only (no script extender required)
+  - `MojaveCombat.esp`: **xNVSE**, **JIP LN NVSE**
+  - `MojaveRhythms.esp`: **xNVSE** (6.2.8+ for `OnSell`/`GetSoldItemInvRef`), **JIP LN NVSE**, **ShowOff xNVSE** (`GetCalculatedItemValue`)
+  - `MojaveExodus.esp`: **xNVSE**, **JIP LN NVSE**, **ShowOff xNVSE** (`GetPCHasScriptedFastTravelOverride`)
 - **Mod Organizer 2** (recommended)
 
 ## Installation & Load Order
-Download the MO2-ready `.zip` archives (or `Mojave-Margin-Suite-v3.2.0.zip`) from [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/latest), install in Mod Organizer 2, and load **after** `YUP`, `JSawyer Ultimate`, and `BLEEDNV`, and **before `Atmospheric Lighting Tweaks.esp`** (so ALT keeps its Doc Mitchell's House lighting over `MojaveExodus.esp`'s `CELL 0x00103DF9` override):
+Download the MO2-ready `.zip` archives (or `Mojave-Margin-Suite-v3.2.0.zip`) from [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/latest) *(or use staged archives under `releases/pre-playtest/` for manual pre-playtest runs)*, install in Mod Organizer 2, and load **after** `YUP`, `JSawyer Ultimate`, and `BLEEDNV`, and **before `Atmospheric Lighting Tweaks.esp`** (so ALT keeps its Doc Mitchell's House lighting over `MojaveExodus.esp`'s `CELL 0x00103DF9` override):
 1. `MojaveFieldcraft.esp`
 2. `MojaveCombat.esp`
 3. `MojaveRhythms.esp`
@@ -39,7 +43,8 @@ python3 mojave-exodus/build_mod.py && python3 mojave-exodus/verify_mod.py
 python3 tools/lint_nvse.py
 python3 tools/test_combat_balance.py
 python3 tools/test_suite_integrity.py
-python3 package_suite.py
+python3 package_suite.py --output-dir releases/pre-playtest --version pre-playtest
 ```
+*`package_suite.py` refuses to overwrite existing archives unless `--allow-overwrite` is passed explicitly, preserving published `v3.2.0` zips.*
 
 *No copyrighted game assets are included in this repository.*

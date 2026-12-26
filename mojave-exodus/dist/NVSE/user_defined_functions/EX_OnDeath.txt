@@ -136,23 +136,25 @@ begin Function { ref rDead, ref rKiller }
 	endif
 
 	; Advance Adversary Clock organically every kill; ambush outdoors at 8/8 in Acts I-II
-	let rGlob := BuildRef iEx 2057
-	let fVal := (GetGlobalValue rGlob) + 1
-	if fVal >= 8
-		if Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 3 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
-			SetGlobalValue "EX_AdvClock" 0
-			MessageExAlt 5.0 "#2|The Clock strikes eight: an Adversary steps out of the glare!"
-			call (CompileScript "EX_SpawnAdversary.txt") 0
+	if (GetGlobalValue (BuildRef iEx 2050)) < 3
+		let rGlob := BuildRef iEx 2057
+		let fVal := (GetGlobalValue rGlob) + 1
+		if fVal >= 8
+			if MenuMode == 0 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
+				SetGlobalValue "EX_AdvClock" 0
+				MessageExAlt 5.0 "#2|The Clock strikes eight: an Adversary steps out of the glare!"
+				call (CompileScript "EX_SpawnAdversary.txt") 0
+			else
+				SetGlobalValue "EX_AdvClock" 8
+			endif
 		else
-			SetGlobalValue "EX_AdvClock" 8
+			SetGlobalValue "EX_AdvClock" fVal
 		endif
-	else
-		SetGlobalValue "EX_AdvClock" fVal
 	endif
 
 	; Trigger Auditor-Hunter ambush outdoors if Burn Oath or heavy Gilt debt is owed
 	let rGlob := BuildRef iEx 2070
-	if (GetGlobalValue rGlob) == 1 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
+	if (GetGlobalValue rGlob) == 1 && MenuMode == 0 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 		SetGlobalValue "EX_HunterPending" 0
 		MessageExAlt 5.0 "#2|The Debt Arrives: A Tithe-House Auditor-Hunter has found you!"
 		call (CompileScript "EX_SpawnAdversary.txt") 1

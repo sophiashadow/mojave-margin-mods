@@ -5,5 +5,8 @@ begin Function { int iKey }
 	if MenuMode
 		return
 	endif
+	if (GetQuestRunning VCG01)
+		return
+	endif
 	call (CompileScript "EX_OpenLedger.txt")
 end
