@@ -41,6 +41,9 @@ MGEF_RESTORE_RAD = 0x0001517A
 MGEF_INC_BARTER = 0x00031D6A
 MGEF_INC_AP = 0x00031D77
 MGEF_INC_POISON_RES = 0x00031D79
+MGEF_RESTORE_DEHYDRATION = 0x00161F36  # av 73 (H2O)
+MGEF_RESTORE_STARVATION = 0x00162BCC   # av 74 (FOD)
+MGEF_RESTORE_SLEEP = 0x00162C8E        # av 75 (SLP)
 
 # Verified vanilla ALCH / MISC / AMMO / WEAP templates & ingredients
 ALCH_RADAWAY = 0x00015167
@@ -99,7 +102,7 @@ def make_alch(
     full: str,
     value: int,
     weight: float,
-    effects: list[tuple[int, int, int]],
+    effects: list[tuple[int, int, int] | tuple[int, int, int, int]],
 ) -> bytes:
     subs = [
         (sig, val)
@@ -110,9 +113,11 @@ def make_alch(
     clean.extend(subs)
     clean.append((b"DATA", struct.pack("<f", weight)))
     clean.append((b"ENIT", struct.pack("<IB3xIfI", value, 0x01, 0, 0.0, 0)))
-    for mgef, mag, dur in effects:
+    for eff in effects:
+        mgef, mag, dur = eff[0], eff[1], eff[2]
+        actor_val = eff[3] if len(eff) == 4 else -1
         clean.append((b"EFID", struct.pack("<I", mgef)))
-        clean.append((b"EFIT", struct.pack("<IIIIi", abs(mag), 0, dur, 0, -1)))
+        clean.append((b"EFIT", struct.pack("<IIIIi", abs(mag), 0, dur, 0, actor_val)))
     return make_rec(b"ALCH", form_id, rebuild_subs(clean))
 
 
@@ -137,6 +142,7 @@ def main() -> None:
                 (MGEF_RESTORE_HP, 5, 10),
                 (MGEF_INC_AP, 15, 60),
                 (MGEF_INC_POISON_RES, 15, 60),
+                (MGEF_RESTORE_DEHYDRATION, 25, 0, 73),
             ],
         ),
         make_alch(
@@ -151,6 +157,7 @@ def main() -> None:
                 (MGEF_INC_END, 1, 90),
                 (MGEF_RESTORE_RAD, 35, 1),
                 (MGEF_INC_RAD_RES, 15, 90),
+                (MGEF_RESTORE_DEHYDRATION, 120, 0, 73),
             ],
         ),
         make_alch(
@@ -165,6 +172,8 @@ def main() -> None:
                 (MGEF_INC_INT, 1, 120),
                 (MGEF_INC_AP, 20, 120),
                 (MGEF_INC_BARTER, 10, 120),
+                (MGEF_RESTORE_DEHYDRATION, 50, 0, 73),
+                (MGEF_RESTORE_SLEEP, 75, 0, 75),
             ],
         ),
         make_alch(
@@ -178,6 +187,7 @@ def main() -> None:
                 (MGEF_RESTORE_HP, 4, 10),
                 (MGEF_INC_END, 1, 120),
                 (MGEF_INC_POISON_RES, 10, 120),
+                (MGEF_RESTORE_STARVATION, 100, 0, 74),
             ],
         ),
     ]

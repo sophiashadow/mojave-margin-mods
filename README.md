@@ -2,6 +2,8 @@
 
 Four lightweight, script-minimal, pure-binary **Fallout: New Vegas** plugins (14 integrated systems) generated directly in Python from `FalloutNV.esm` templates — **zero `WEAP` / `ARMO` / `NPC_` / `WRLD` / `WTHR` / `FACT` / `LVLI` record edits**, zero heavy textures, zero compatibility-patch headaches.
 
+> **Latest `main` (post-`v3.2.0` quality, integration & expansion pass):** Migrated all 3 scripted plugins from `ActorHasEffect` to `IsSpellTargetAlt` (fixing `SPEL` detection across 50+ call sites), added Hardcore H2O/FOD/SLP effects to `MojaveFieldcraft.esp`, attached vanilla `AMEF` stats to all 8 specialty ammos and PA degradation DR% tiers in `MojaveCombat.esp`, closed Tithe's container cap-farming exploit via `ContainerMenu` (`1008`) handlers and added instant `OnCellEnter` *Vigil*/*Cloudbreak* refresh in `MojaveRhythms.esp`, fixed `EX_OnUseAid`, `EX_ClearBuff`, Biography stacking, Auditor-Hunter boss bypass, and Chapel teleport state in `MojaveExodus.esp`, made *Mask of the Poisoner* Workbench-only, added level-scaled bespoke Adversary loadouts & `90s` corpse cleanup, and added cross-suite synergies (`Mojave Coroner`, `Convergence`, `Fieldcraft` consumables, expanded Ledger status page). *Manual in-game testing pending before tagging `v3.3.0`.*
+
 > **Upgrade note (`v3.2.0`):** Expands combat & Dossier across **all 8 FNV creature types**, adds **Rank II Master** Dossier tiers + **Mojave Coroner Capstone**, adds zero-conflict **`OnDeath` specialty ammo loot drops**, fixes *Whisper*'s single-faction *Iron Dread* trap, adds **False Light: Convergence**, enables organic outdoor **8/8 Adversary Clock ambushes**, tracks **Mask of the Poisoner** in *History-Not-Icon*, adds **Mojave Trail Jerky** & **Flamer Fuel** recipes, and bakes the full cross-check directly into `package_suite.py`. From `v2.x`, **start a new save**.
 
 Built to run cleanly alongside **xNVSE**, **JIP LN NVSE**, **JohnnyGuitar NVSE**, **ShowOff xNVSE**, **JSawyer Ultimate**, **BLEEDNV**, **S6S Perks**, **The Living Desert**, **Uncut Wasteland**, **JAM**, **B42 Inspect**, **Classic Fallout Weapons Remastered**, **AWOP Revised**, **Sweet Pain NV**, **MoreMojave**, **Dry Wells**, **Havasu Blues**, **FPGE**, and **New Vegas Bounties I–III** (including on Linux/Proton + AMD iGPUs).
@@ -35,6 +37,8 @@ python3 mojave-fieldcraft/build_mod.py
 python3 mojave-rhythms/build_mod.py
 python3 mojave-exodus/build_mod.py && python3 mojave-exodus/verify_mod.py
 python3 tools/lint_nvse.py
+python3 tools/test_combat_balance.py
+python3 tools/test_suite_integrity.py
 python3 package_suite.py
 ```
 

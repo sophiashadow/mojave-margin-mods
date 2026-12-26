@@ -1,13 +1,18 @@
-begin Function { }
+begin Function { int iGen }
 	ref rShock
+	ref rGen
 	int iModIdx
 
 	let iModIdx := GetModIndex "MojaveCombat.esp"
 	if iModIdx == 255
 		return
 	endif
+	let rGen := BuildRef iModIdx 2056
+	if iGen != 0 && iGen != (GetGlobalValue rGen)
+		return
+	endif
 	let rShock := BuildRef iModIdx 2069
-	if Player.ActorHasEffect rShock
+	if Player.IsSpellTargetAlt rShock
 		Player.RemoveSpell rShock
 	endif
 end

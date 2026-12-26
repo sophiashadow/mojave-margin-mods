@@ -111,52 +111,52 @@ begin Function { }
 		let rAmmo := rAttacker.GetCurrentAmmo
 		if rAmmo
 			if rAmmo == (BuildRef iMc 2096)
-				; 5.56mm Margin Cold-Load
+				; 5.56mm Margin Cold-Load (AMEF: -5 DT, x0.85 CND)
 				if iIsPA || fDT >= 15
-					let fAmmoMult := 1.25
+					let fAmmoMult := 1.15
 				elseif fDT < 6
 					let fAmmoMult := 0.90
 				endif
 			elseif rAmmo == (BuildRef iMc 2097)
-				; .308 Hunter-Killer (JSP)
+				; .308 Hunter-Killer (JSP) (AMEF: x0.65 Spread, x1.50 CND)
 				if iIsPA
 					let fAmmoMult := 0.85
 				elseif (fDT < 12 && iIsRobot == 0) || iIsBeast || iIsGhoul
-					let fAmmoMult := 1.25
-				endif
-			elseif rAmmo == (BuildRef iMc 2098)
-				; 12 Gauge Flechette Breacher
-				if iIsPA || iIsInsect || fDT >= 10
 					let fAmmoMult := 1.20
 				endif
+			elseif rAmmo == (BuildRef iMc 2098)
+				; 12 Gauge Flechette Breacher (AMEF: -5 DT)
+				if iIsPA || iIsInsect || fDT >= 10
+					let fAmmoMult := 1.15
+				endif
 			elseif rAmmo == (BuildRef iMc 2099)
-				; Energy Cell Thermal Core
+				; Energy Cell Thermal Core (AMEF: -5 DT, x1.50 CND)
 				if iIsRobot || iIsPA
-					let fAmmoMult := 1.25
+					let fAmmoMult := 1.15
 				endif
 			elseif rAmmo == (BuildRef iMc 2100)
-				; Microfusion Cell Arc-Pulse
+				; Microfusion Cell Arc-Pulse (AMEF: -5 DT, x0.65 Spread)
 				if iIsRobot
-					let fAmmoMult := 1.35
-				elseif iIsPA
 					let fAmmoMult := 1.25
+				elseif iIsPA
+					let fAmmoMult := 1.15
 				endif
 			elseif rAmmo == (BuildRef iMc 2101)
-				; 10mm Margin Hollow-Core
+				; 10mm Margin Hollow-Core (AMEF: -2 DT, x0.85 CND)
 				if iIsPA
 					let fAmmoMult := 0.90
 				elseif (fDT < 9 && iIsRobot == 0) || iIsInsect || iIsGhoul || iIsBeast
 					let fAmmoMult := 1.20
 				endif
 			elseif rAmmo == (BuildRef iMc 2102)
-				; 5mm Tungsten Penetrator
+				; 5mm Tungsten Penetrator (AMEF: -15 DT, x0.95 DMG)
 				if iIsPA || fDT >= 15
-					let fAmmoMult := 1.25
+					let fAmmoMult := 1.15
 				endif
 			elseif rAmmo == (BuildRef iMc 2103)
-				; .44 Magnum Silver-Jacket
+				; .44 Magnum Silver-Jacket (AMEF: -2 DT, x0.65 Spread)
 				if iIsApex || fDT >= 10
-					let fAmmoMult := 1.25
+					let fAmmoMult := 1.20
 				endif
 			elseif rAmmo == (BuildRef 0 1409759) || rAmmo == (BuildRef 0 1409803)
 				; Vanilla Over Charge cells
@@ -174,11 +174,11 @@ begin Function { }
 
 	; --- 3. UNIFIED ARMOR-CLASS DR% SCALING (PLAYER AND NPCs IDENTICAL) ---
 	; Applied post-DT to both Player and NPCs so DR% never artificially inflates DT
-	; on Light/Leather armor and both Player and NPCs follow the exact same rules.
+	; on Light/Leather armor, respects Power Armor degradation, and keeps rules identical.
 	let fDR := 0.0
-	if iIsPA == 1 || fDT >= 22
+	if (iIsPA == 1 && fDT >= 12) || fDT >= 22
 		let fDR := 0.25
-	elseif fDT >= 15
+	elseif (iIsPA == 1 && fDT >= 6) || fDT >= 15
 		let fDR := 0.12
 	elseif fDT >= 10
 		let fDR := 0.06

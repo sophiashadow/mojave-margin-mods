@@ -1,4 +1,5 @@
 begin Function { }
+	int iEx
 	int iMc
 	int iMr
 	float fRobots
@@ -7,10 +8,16 @@ begin Function { }
 	float fApex
 	float fFauna
 	float fGhouls
+	float fCoroner
 	float fHeld
 	float fEarned
 	float fSpent
+	float fConv
 	float fRads
+	float fNyx
+	float fEris
+	float fLilith
+	float fBare
 
 	let fRobots := 0
 	let fPA := 0
@@ -18,6 +25,7 @@ begin Function { }
 	let fApex := 0
 	let fFauna := 0
 	let fGhouls := 0
+	let fCoroner := 0
 	let iMc := GetModIndex "MojaveCombat.esp"
 	if iMc != 255
 		let fRobots := GetGlobalValue (BuildRef iMc 2050)
@@ -26,18 +34,37 @@ begin Function { }
 		let fApex := GetGlobalValue (BuildRef iMc 2053)
 		let fFauna := GetGlobalValue (BuildRef iMc 2054)
 		let fGhouls := GetGlobalValue (BuildRef iMc 2055)
+		if Player.IsSpellTargetAlt (BuildRef iMc 2134)
+			let fCoroner := 1
+		endif
 	endif
 
 	let fHeld := 0
 	let fEarned := 0
 	let fSpent := 0
+	let fConv := 0
 	let iMr := GetModIndex "MojaveRhythms.esp"
 	if iMr != 255
 		let fHeld := GetGlobalValue (BuildRef iMr 2049)
 		let fEarned := GetGlobalValue (BuildRef iMr 2050)
 		let fSpent := GetGlobalValue (BuildRef iMr 2051)
+		if Player.IsSpellTargetAlt (BuildRef iMr 2108)
+			let fConv := 1
+		endif
+	endif
+
+	let fNyx := 0
+	let fEris := 0
+	let fLilith := 0
+	let fBare := 0
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx != 255
+		let fNyx := GetGlobalValue (BuildRef iEx 2059)
+		let fEris := GetGlobalValue (BuildRef iEx 2060)
+		let fLilith := GetGlobalValue (BuildRef iEx 2061)
+		let fBare := GetGlobalValue (BuildRef iEx 2062)
 	endif
 
 	let fRads := Player.GetAV RadiationRads
-	MessageBoxExAlt (CompileScript "EX_MenuSuiteStatus.txt") "^Mojave Dossier & Rhythms^Dossier I/II: Robots %g | PA %g | Humanoids %g%rApex %g | Fauna/Insects %g | Ghouls %g%rTithe: Held %g | Earned %g | Spent %g | %g Rads|Back to Ledger|Close" fRobots fPA fHum fApex fFauna fGhouls fHeld fEarned fSpent fRads
+	MessageBoxExAlt (CompileScript "EX_MenuSuiteStatus.txt") "^Mojave Dossier & Rhythms^Dossier I/II: Robots %g | PA %g | Hum %g | Apex %g | Fauna %g | Ghouls %g%rCoroner (1=On): %g | Convergence (1=On): %g | %g Rads%rTithe: Held %g | Earned %g | Spent %g%rMask Kills: Nyx %g | Eris %g | Lilith %g | Bare %g|Back to Ledger|Close" fRobots fPA fHum fApex fFauna fGhouls fCoroner fConv fRads fHeld fEarned fSpent fNyx fEris fLilith fBare
 end

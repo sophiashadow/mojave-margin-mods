@@ -1,5 +1,6 @@
-; Mojave Rhythms -- FALSE LIGHT living-world cadence (consolidated world tick + Tithe)
+; Mojave Rhythms -- FALSE LIGHT living-world cadence (consolidated world tick + OnCellEnter + Tithe)
 SetEventHandler "OnSell" (CompileScript "MTithe_OnSell.txt")
 SetEventHandler "OnDrop" (CompileScript "MTithe_OnDrop.txt")
+SetEventHandler "OnCellEnter" (CompileScript "MR_OnCellEnter.txt")
 CallAfterSeconds 1.0 (CompileScript "MR_WorldTick.txt")
 CallAfterSeconds 2.0 (CompileScript "MTithe_Tick.txt")

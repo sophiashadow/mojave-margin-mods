@@ -232,24 +232,24 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\t; --- 1. VIGIL (day/night outdoor rhythm) ---",
         "\tlet fHour := GameHour",
         "\tif iOutdoors == 1 && (fHour >= 20.0 || fHour < 5.0)",
-        "\t\tif Player.ActorHasEffect rNoon",
+        "\t\tif Player.IsSpellTargetAlt rNoon",
         "\t\t\tPlayer.RemoveSpell rNoon",
         "\t\tendif",
-        "\t\tif (Player.ActorHasEffect rNight) == 0",
+        "\t\tif (Player.IsSpellTargetAlt rNight) == 0",
         "\t\t\tPlayer.AddSpell rNight",
         "\t\tendif",
         "\telseif iOutdoors == 1 && fHour >= 10.0 && fHour < 16.0",
-        "\t\tif Player.ActorHasEffect rNight",
+        "\t\tif Player.IsSpellTargetAlt rNight",
         "\t\t\tPlayer.RemoveSpell rNight",
         "\t\tendif",
-        "\t\tif (Player.ActorHasEffect rNoon) == 0",
+        "\t\tif (Player.IsSpellTargetAlt rNoon) == 0",
         "\t\t\tPlayer.AddSpell rNoon",
         "\t\tendif",
         "\telse",
-        "\t\tif Player.ActorHasEffect rNight",
+        "\t\tif Player.IsSpellTargetAlt rNight",
         "\t\t\tPlayer.RemoveSpell rNight",
         "\t\tendif",
-        "\t\tif Player.ActorHasEffect rNoon",
+        "\t\tif Player.IsSpellTargetAlt rNoon",
         "\t\t\tPlayer.RemoveSpell rNoon",
         "\t\tendif",
         "\tendif",
@@ -293,7 +293,7 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
 
     for spell, want in [("rDust", 1), ("rHaze", 2), ("rRain", 3), ("rStorm", 4)]:
         lines += [
-            f"\tif iWant != {want} && Player.ActorHasEffect {spell}",
+            f"\tif iWant != {want} && Player.IsSpellTargetAlt {spell}",
             f"\t\tPlayer.RemoveSpell {spell}",
             "\tendif",
         ]
@@ -301,7 +301,7 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         outer = "if" if i == 0 else "elseif"
         lines += [
             f"\t{outer} iWant == {want}",
-            f"\t\tif (Player.ActorHasEffect {spell}) == 0",
+            f"\t\tif (Player.IsSpellTargetAlt {spell}) == 0",
             f"\t\t\tPlayer.AddSpell {spell}",
             "\t\tendif",
         ]
@@ -317,20 +317,20 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\telse",
         "\t\tlet iRadTier := 3",
         "\tendif",
-        "\tif iRadTier != 1 && Player.ActorHasEffect rClean",
+        "\tif iRadTier != 1 && Player.IsSpellTargetAlt rClean",
         "\t\tPlayer.RemoveSpell rClean",
         "\tendif",
-        "\tif iRadTier != 2 && Player.ActorHasEffect rWarm",
+        "\tif iRadTier != 2 && Player.IsSpellTargetAlt rWarm",
         "\t\tPlayer.RemoveSpell rWarm",
         "\tendif",
-        "\tif iRadTier != 3 && Player.ActorHasEffect rHot",
+        "\tif iRadTier != 3 && Player.IsSpellTargetAlt rHot",
         "\t\tPlayer.RemoveSpell rHot",
         "\tendif",
-        "\tif iRadTier == 1 && (Player.ActorHasEffect rClean) == 0",
+        "\tif iRadTier == 1 && (Player.IsSpellTargetAlt rClean) == 0",
         "\t\tPlayer.AddSpell rClean",
-        "\telseif iRadTier == 2 && (Player.ActorHasEffect rWarm) == 0",
+        "\telseif iRadTier == 2 && (Player.IsSpellTargetAlt rWarm) == 0",
         "\t\tPlayer.AddSpell rWarm",
-        "\telseif iRadTier == 3 && (Player.ActorHasEffect rHot) == 0",
+        "\telseif iRadTier == 3 && (Player.IsSpellTargetAlt rHot) == 0",
         "\t\tPlayer.AddSpell rHot",
         "\tendif",
         "",
@@ -375,31 +375,31 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\telseif iKnown == 0",
         "\t\tlet iRepTier := 1",
         "\tendif",
-        "\tif iRepTier != 1 && Player.ActorHasEffect rGhost",
+        "\tif iRepTier != 1 && Player.IsSpellTargetAlt rGhost",
         "\t\tPlayer.RemoveSpell rGhost",
         "\tendif",
-        "\tif iRepTier != 2 && Player.ActorHasEffect rCivic",
+        "\tif iRepTier != 2 && Player.IsSpellTargetAlt rCivic",
         "\t\tPlayer.RemoveSpell rCivic",
         "\tendif",
-        "\tif iRepTier != 3 && Player.ActorHasEffect rSovereign",
+        "\tif iRepTier != 3 && Player.IsSpellTargetAlt rSovereign",
         "\t\tPlayer.RemoveSpell rSovereign",
         "\tendif",
-        "\tif iRepTier != 4 && Player.ActorHasEffect rDread",
+        "\tif iRepTier != 4 && Player.IsSpellTargetAlt rDread",
         "\t\tPlayer.RemoveSpell rDread",
         "\tendif",
-        "\tif iRepTier == 1 && (Player.ActorHasEffect rGhost) == 0",
+        "\tif iRepTier == 1 && (Player.IsSpellTargetAlt rGhost) == 0",
         "\t\tPlayer.AddSpell rGhost",
-        "\telseif iRepTier == 2 && (Player.ActorHasEffect rCivic) == 0",
+        "\telseif iRepTier == 2 && (Player.IsSpellTargetAlt rCivic) == 0",
         "\t\tPlayer.AddSpell rCivic",
-        "\telseif iRepTier == 3 && (Player.ActorHasEffect rSovereign) == 0",
+        "\telseif iRepTier == 3 && (Player.IsSpellTargetAlt rSovereign) == 0",
         "\t\tPlayer.AddSpell rSovereign",
-        "\telseif iRepTier == 4 && (Player.ActorHasEffect rDread) == 0",
+        "\telseif iRepTier == 4 && (Player.IsSpellTargetAlt rDread) == 0",
         "\t\tPlayer.AddSpell rDread",
         "\tendif",
         "",
         "\t; --- 5. FALSE LIGHT CONVERGENCE (2+ intense rhythms aligned) ---",
         "\tlet iAlign := 0",
-        "\tif (Player.ActorHasEffect rNight) || (Player.ActorHasEffect rNoon)",
+        "\tif (Player.IsSpellTargetAlt rNight) || (Player.IsSpellTargetAlt rNoon)",
         "\t\tlet iAlign := iAlign + 1",
         "\tendif",
         "\tif iWant > 0",
@@ -412,15 +412,14 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\t\tlet iAlign := iAlign + 1",
         "\tendif",
         "\tif iAlign >= 2",
-        "\t\tif (Player.ActorHasEffect rConv) == 0",
+        "\t\tif (Player.IsSpellTargetAlt rConv) == 0",
         "\t\t\tPlayer.AddSpell rConv",
         '\t\t\tMessageExAlt 4.5 "#5|False Light Convergence: Rhythms align (+10%% Crit, +15 AP, +1 LCK)."',
         "\t\tendif",
-        "\telseif Player.ActorHasEffect rConv",
+        "\telseif Player.IsSpellTargetAlt rConv",
         "\t\tPlayer.RemoveSpell rConv",
         "\tendif",
         "",
-        '\tCallAfterSeconds 30 (CompileScript "MR_WorldTick.txt")',
         "end",
         "",
     ]
@@ -431,7 +430,7 @@ def main() -> None:
     mgefs, repus, base_weathers = resolve_fnv_forms()
     dlc_weathers = resolve_dlc_weathers()
 
-    # 1. GLOBs (0x01000801..0x01000807, dec 2049..2055) -- Tithe ledger
+    # 1. GLOBs (0x01000801..0x01000808, dec 2049..2056) -- Tithe ledger
     glob_recs = [
         make_glob(fid(0x01), "MT_Held", 0.0),
         make_glob(fid(0x02), "MT_Earned", 0.0),
@@ -440,6 +439,7 @@ def main() -> None:
         make_glob(fid(0x05), "MT_BarterNet", 0.0),
         make_glob(fid(0x06), "MT_DroppedPool", 0.0),
         make_glob(fid(0x07), "MT_DroppedTick", 0.0),
+        make_glob(fid(0x08), "MT_ContOpenCaps", -1.0),
     ]
 
     # 2. SPELs
@@ -575,17 +575,89 @@ def main() -> None:
         if p.exists():
             p.unlink()
 
-    # --- Startup ScriptRunner ---
+    # --- Startup ScriptRunners ---
+    write_nvse_script(SCRIPTS_DIR / "gr_MojaveRhythms.txt", """\
+; Mojave Rhythms -- Process-persistent JIP handlers (ContainerMenu anti-exploit)
+SetOnMenuOpenEventHandler (CompileScript "MTithe_OnContOpen.txt") 1 1008
+SetOnMenuCloseEventHandler (CompileScript "MTithe_OnContClose.txt") 1 1008
+""")
+
     write_nvse_script(SCRIPTS_DIR / "ln_MojaveRhythms.txt", """\
-; Mojave Rhythms -- FALSE LIGHT living-world cadence (consolidated world tick + Tithe)
+; Mojave Rhythms -- FALSE LIGHT living-world cadence (consolidated world tick + OnCellEnter + Tithe)
 SetEventHandler "OnSell" (CompileScript "MTithe_OnSell.txt")
 SetEventHandler "OnDrop" (CompileScript "MTithe_OnDrop.txt")
+SetEventHandler "OnCellEnter" (CompileScript "MR_OnCellEnter.txt")
 CallAfterSeconds 1.0 (CompileScript "MR_WorldTick.txt")
 CallAfterSeconds 2.0 (CompileScript "MTithe_Tick.txt")
 """)
 
-    # --- Consolidated World Tick (Vigil + Cloudbreak + Dosimeter + Whisper, 30s) ---
-    write_nvse_script(UDF_DIR / "MR_WorldTick.txt", build_world_tick(base_weathers, dlc_weathers, repus))
+    # --- ContainerMenu (1008) anti-cap-farming handlers ---
+    write_nvse_script(UDF_DIR / "MTithe_OnContOpen.txt", """\
+begin Function { int iMenuID }
+\tint iModIdx
+\tfloat fCaps
+
+\tif iMenuID != 1008
+\t\treturn
+\tendif
+\tlet iModIdx := GetModIndex "MojaveRhythms.esp"
+\tif iModIdx == 255
+\t\treturn
+\tendif
+\tlet fCaps := Player.GetItemCount (BuildRef 0 15)
+\tSetGlobalValue "MT_ContOpenCaps" fCaps
+end
+""")
+
+    write_nvse_script(UDF_DIR / "MTithe_OnContClose.txt", """\
+begin Function { int iMenuID }
+\tint iModIdx
+\tref rOpen
+\tref rDropPool
+\tref rDropTick
+\tfloat fOpen
+\tfloat fClose
+\tfloat fDiff
+
+\tif iMenuID != 1008
+\t\treturn
+\tendif
+\tlet iModIdx := GetModIndex "MojaveRhythms.esp"
+\tif iModIdx == 255
+\t\treturn
+\tendif
+\tlet rOpen := BuildRef iModIdx 2056
+\tlet fOpen := GetGlobalValue rOpen
+\tif fOpen < 0
+\t\treturn
+\tendif
+\tlet fClose := Player.GetItemCount (BuildRef 0 15)
+\tSetGlobalValue "MT_ContOpenCaps" -1
+\tlet fDiff := fOpen - fClose
+\tif fDiff > 0.5
+\t\tlet rDropPool := BuildRef iModIdx 2054
+\t\tlet rDropTick := BuildRef iModIdx 2055
+\t\tSetGlobalValue "MT_DroppedPool" ((GetGlobalValue rDropPool) + fDiff)
+\t\tSetGlobalValue "MT_DroppedTick" ((GetGlobalValue rDropTick) + fDiff)
+\tendif
+end
+""")
+
+    # --- Consolidated World Evaluation + 30s Scheduler + Instant OnCellEnter Refresh ---
+    write_nvse_script(UDF_DIR / "MR_UpdateWorld.txt", build_world_tick(base_weathers, dlc_weathers, repus))
+
+    write_nvse_script(UDF_DIR / "MR_WorldTick.txt", """\
+begin Function { }
+\tcall (CompileScript "MR_UpdateWorld.txt")
+\tCallAfterSeconds 30 (CompileScript "MR_WorldTick.txt")
+end
+""")
+
+    write_nvse_script(UDF_DIR / "MR_OnCellEnter.txt", """\
+begin Function { ref rCell }
+\tCallAfterSeconds 0.5 (CompileScript "MR_UpdateWorld.txt")
+end
+""")
 
     # --- Tithe & Ledger (gross barter tracking + anti-drop-farming + 5s reconciliation) ---
     write_nvse_script(UDF_DIR / "MTithe_OnSell.txt", """\
@@ -699,7 +771,7 @@ begin Function { }
 \tfloat fDelta
 \tfloat fSpendDelta
 
-\tif MenuMode 1053
+\tif MenuMode 1053 || MenuMode 1008
 \t\tCallAfterSeconds 5.0 (CompileScript "MTithe_Tick.txt")
 \t\treturn
 \tendif
@@ -777,61 +849,61 @@ begin Function { }
 
 \t; Purse tier (exclusive)
 \tif fCaps < 500
-\t\tif Player.ActorHasEffect rFat
+\t\tif Player.IsSpellTargetAlt rFat
 \t\t\tPlayer.RemoveSpell rFat
 \t\tendif
-\t\tif Player.ActorHasEffect rHeavy
+\t\tif Player.IsSpellTargetAlt rHeavy
 \t\t\tPlayer.RemoveSpell rHeavy
 \t\tendif
-\t\tif (Player.ActorHasEffect rEmpty) == 0
+\t\tif (Player.IsSpellTargetAlt rEmpty) == 0
 \t\t\tPlayer.AddSpell rEmpty
 \t\tendif
 \telseif fCaps < 2000
-\t\tif Player.ActorHasEffect rEmpty
+\t\tif Player.IsSpellTargetAlt rEmpty
 \t\t\tPlayer.RemoveSpell rEmpty
 \t\tendif
-\t\tif Player.ActorHasEffect rHeavy
+\t\tif Player.IsSpellTargetAlt rHeavy
 \t\t\tPlayer.RemoveSpell rHeavy
 \t\tendif
-\t\tif (Player.ActorHasEffect rFat) == 0
+\t\tif (Player.IsSpellTargetAlt rFat) == 0
 \t\t\tPlayer.AddSpell rFat
 \t\tendif
 \telse
-\t\tif Player.ActorHasEffect rEmpty
+\t\tif Player.IsSpellTargetAlt rEmpty
 \t\t\tPlayer.RemoveSpell rEmpty
 \t\tendif
-\t\tif Player.ActorHasEffect rFat
+\t\tif Player.IsSpellTargetAlt rFat
 \t\t\tPlayer.RemoveSpell rFat
 \t\tendif
-\t\tif (Player.ActorHasEffect rHeavy) == 0
+\t\tif (Player.IsSpellTargetAlt rHeavy) == 0
 \t\t\tPlayer.AddSpell rHeavy
 \t\tendif
 \tendif
 
 \t; Ledger ranks (cumulative)
-\tif fEarned >= 1000 && (Player.ActorHasEffect rFirstCoin) == 0
+\tif fEarned >= 1000 && (Player.IsSpellTargetAlt rFirstCoin) == 0
 \t\tPlayer.AddSpell rFirstCoin
 \t\tMessageExAlt 4.5 "#4|Ledger Unlocked: First Coin (+1 Luck)"
 \tendif
-\tif fEarned >= 5000 && (Player.ActorHasEffect rMarketSense) == 0
+\tif fEarned >= 5000 && (Player.IsSpellTargetAlt rMarketSense) == 0
 \t\tPlayer.AddSpell rMarketSense
 \t\tMessageExAlt 4.5 "#4|Ledger Unlocked: Market Sense (+3 Barter)"
 \tendif
-\tif fEarned >= 10000 && (Player.ActorHasEffect rLedgerMastery) == 0
+\tif fEarned >= 10000 && (Player.IsSpellTargetAlt rLedgerMastery) == 0
 \t\tPlayer.AddSpell rLedgerMastery
 \t\tMessageExAlt 4.5 "#4|Ledger Unlocked: Ledger Mastery (+6 Barter)"
 \tendif
 
 \t; Tithe ranks (cumulative)
-\tif fSpent >= 1000 && (Player.ActorHasEffect rDebtorsEase) == 0
+\tif fSpent >= 1000 && (Player.IsSpellTargetAlt rDebtorsEase) == 0
 \t\tPlayer.AddSpell rDebtorsEase
 \t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Debtor's Ease (+1 Charisma)"
 \tendif
-\tif fSpent >= 5000 && (Player.ActorHasEffect rSpendersSway) == 0
+\tif fSpent >= 5000 && (Player.IsSpellTargetAlt rSpendersSway) == 0
 \t\tPlayer.AddSpell rSpendersSway
 \t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Spender's Sway (+3 Speech)"
 \tendif
-\tif fSpent >= 10000 && (Player.ActorHasEffect rProdigalsGrace) == 0
+\tif fSpent >= 10000 && (Player.IsSpellTargetAlt rProdigalsGrace) == 0
 \t\tPlayer.AddSpell rProdigalsGrace
 \t\tMessageExAlt 4.5 "#4|Tithe Unlocked: Prodigal's Grace (+6 Speech)"
 \tendif

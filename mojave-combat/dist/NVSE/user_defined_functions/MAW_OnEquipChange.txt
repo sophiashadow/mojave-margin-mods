@@ -1,6 +1,0 @@
-begin Function { ref rActor, ref rItem }
-	if rActor != Player
-		return
-	endif
-	CallAfterSeconds 0.05 (CompileScript "MAW_Update.txt")
-end

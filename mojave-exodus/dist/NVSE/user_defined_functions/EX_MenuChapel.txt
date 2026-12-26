@@ -41,6 +41,7 @@ begin Function { int iBtn }
 			SetGlobalValue "EX_RelicPurse" 1
 		endif
 		call (CompileScript "EX_ClearCounters.txt")
+		SetGlobalValue "EX_OathNotified" 0
 		Player.RestoreAV Health 999
 		MessageExAlt 4.0 "#4|Chapel Prepare complete: Spent Relics recharged, counters cleared."
 	elseif iBtn == 1 || iBtn == 2 || iBtn == 3
@@ -52,6 +53,7 @@ begin Function { int iBtn }
 		SetGlobalValue "EX_Road" iBtn
 		SetGlobalValue "EX_ActBossSlain" 0
 		SetGlobalValue "EX_OathBurned" 0
+		SetGlobalValue "EX_OathNotified" 0
 		MessageExAlt 4.5 "#4|Act II: Death begun. Confront your Road's Adversary outdoors."
 	elseif iBtn == 4
 		if (GetGlobalValue rAct) != 2 || (GetGlobalValue rSlain) == 0
@@ -61,6 +63,7 @@ begin Function { int iBtn }
 		SetGlobalValue "EX_Act" 3
 		SetGlobalValue "EX_ActBossSlain" 0
 		SetGlobalValue "EX_OathBurned" 0
+		SetGlobalValue "EX_OathNotified" 0
 		MessageExAlt 5.0 "#4|Act III: Temperance. The Empty Chair awaits your Way Out."
 	endif
 end

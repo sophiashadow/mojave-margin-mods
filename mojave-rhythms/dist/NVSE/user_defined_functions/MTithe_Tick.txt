@@ -28,7 +28,7 @@ begin Function { }
 	float fDelta
 	float fSpendDelta
 
-	if MenuMode 1053
+	if MenuMode 1053 || MenuMode 1008
 		CallAfterSeconds 5.0 (CompileScript "MTithe_Tick.txt")
 		return
 	endif
@@ -106,61 +106,61 @@ begin Function { }
 
 	; Purse tier (exclusive)
 	if fCaps < 500
-		if Player.ActorHasEffect rFat
+		if Player.IsSpellTargetAlt rFat
 			Player.RemoveSpell rFat
 		endif
-		if Player.ActorHasEffect rHeavy
+		if Player.IsSpellTargetAlt rHeavy
 			Player.RemoveSpell rHeavy
 		endif
-		if (Player.ActorHasEffect rEmpty) == 0
+		if (Player.IsSpellTargetAlt rEmpty) == 0
 			Player.AddSpell rEmpty
 		endif
 	elseif fCaps < 2000
-		if Player.ActorHasEffect rEmpty
+		if Player.IsSpellTargetAlt rEmpty
 			Player.RemoveSpell rEmpty
 		endif
-		if Player.ActorHasEffect rHeavy
+		if Player.IsSpellTargetAlt rHeavy
 			Player.RemoveSpell rHeavy
 		endif
-		if (Player.ActorHasEffect rFat) == 0
+		if (Player.IsSpellTargetAlt rFat) == 0
 			Player.AddSpell rFat
 		endif
 	else
-		if Player.ActorHasEffect rEmpty
+		if Player.IsSpellTargetAlt rEmpty
 			Player.RemoveSpell rEmpty
 		endif
-		if Player.ActorHasEffect rFat
+		if Player.IsSpellTargetAlt rFat
 			Player.RemoveSpell rFat
 		endif
-		if (Player.ActorHasEffect rHeavy) == 0
+		if (Player.IsSpellTargetAlt rHeavy) == 0
 			Player.AddSpell rHeavy
 		endif
 	endif
 
 	; Ledger ranks (cumulative)
-	if fEarned >= 1000 && (Player.ActorHasEffect rFirstCoin) == 0
+	if fEarned >= 1000 && (Player.IsSpellTargetAlt rFirstCoin) == 0
 		Player.AddSpell rFirstCoin
 		MessageExAlt 4.5 "#4|Ledger Unlocked: First Coin (+1 Luck)"
 	endif
-	if fEarned >= 5000 && (Player.ActorHasEffect rMarketSense) == 0
+	if fEarned >= 5000 && (Player.IsSpellTargetAlt rMarketSense) == 0
 		Player.AddSpell rMarketSense
 		MessageExAlt 4.5 "#4|Ledger Unlocked: Market Sense (+3 Barter)"
 	endif
-	if fEarned >= 10000 && (Player.ActorHasEffect rLedgerMastery) == 0
+	if fEarned >= 10000 && (Player.IsSpellTargetAlt rLedgerMastery) == 0
 		Player.AddSpell rLedgerMastery
 		MessageExAlt 4.5 "#4|Ledger Unlocked: Ledger Mastery (+6 Barter)"
 	endif
 
 	; Tithe ranks (cumulative)
-	if fSpent >= 1000 && (Player.ActorHasEffect rDebtorsEase) == 0
+	if fSpent >= 1000 && (Player.IsSpellTargetAlt rDebtorsEase) == 0
 		Player.AddSpell rDebtorsEase
 		MessageExAlt 4.5 "#4|Tithe Unlocked: Debtor's Ease (+1 Charisma)"
 	endif
-	if fSpent >= 5000 && (Player.ActorHasEffect rSpendersSway) == 0
+	if fSpent >= 5000 && (Player.IsSpellTargetAlt rSpendersSway) == 0
 		Player.AddSpell rSpendersSway
 		MessageExAlt 4.5 "#4|Tithe Unlocked: Spender's Sway (+3 Speech)"
 	endif
-	if fSpent >= 10000 && (Player.ActorHasEffect rProdigalsGrace) == 0
+	if fSpent >= 10000 && (Player.IsSpellTargetAlt rProdigalsGrace) == 0
 		Player.AddSpell rProdigalsGrace
 		MessageExAlt 4.5 "#4|Tithe Unlocked: Prodigal's Grace (+6 Speech)"
 	endif

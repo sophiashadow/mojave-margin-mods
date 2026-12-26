@@ -2,11 +2,11 @@
 
 Zero-script, pure-binary **Fallout: New Vegas** crafting plugin merging **Fieldcraft & Survival** and **Ordnance & Salvage** — zero `WEAP` / `ARMO` / `AMMO` / `NPC_` edits, zero xNVSE requirement, zero runtime overhead.
 
-## Consumables (4)
-- **Wasteland Tincture** — `+50 HP` over `10s`, `+15 AP`, `+15 Poison Resist` (`60s`)
-- **Desert Electrolyte** — `+40 AP`, `+1 END`, `-35 Rads`, `+15 Rad Resist` (`90s`)
-- **Scavenger's Cold Brew** — `+2 PER`, `+1 INT`, `+20 AP`, `+10 Barter` (`120s`)
-- **Mojave Trail Jerky** — `+40 HP` over `10s`, `+1 END`, `+10 Poison Resist` (`120s`)
+## Consumables (4) — *Hardcore H2O / FOD / SLP supported*
+- **Wasteland Tincture** — `+50 HP` over `10s`, `+15 AP`, `+15 Poison Resist` (`60s`), `-25 H2O`
+- **Desert Electrolyte** — `+40 AP`, `+1 END`, `-35 Rads`, `+15 Rad Resist` (`90s`), `-120 H2O`
+- **Scavenger's Cold Brew** — `+2 PER`, `+1 INT`, `+20 AP`, `+10 Barter` (`120s`), `-50 H2O`, `-75 SLP`
+- **Mojave Trail Jerky** — `+40 HP` over `10s`, `+1 END`, `+10 Poison Resist` (`120s`), `-100 FOD`
 
 ## Recipes (15)
 **Campfire & Survival**

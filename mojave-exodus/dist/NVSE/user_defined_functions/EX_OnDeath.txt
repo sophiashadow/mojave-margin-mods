@@ -1,6 +1,9 @@
 begin Function { ref rDead, ref rKiller }
 	int iEx
 	int iSkill
+	int iAct
+	int iRoad
+	int iIsBoss
 	ref rBase
 	ref rAdv1
 	ref rAdv2
@@ -9,13 +12,14 @@ begin Function { ref rDead, ref rKiller }
 	ref rWeap
 	ref rEdge
 	ref rGlob
-	ref rSpel
+	ref rBio1
+	ref rBio2
+	ref rBio3
 	ref rMaskNyx
 	ref rMaskEris
 	ref rMaskLilith
 	ref rMaskBare
 	ref rMaskPoisoner
-	ref rHead
 	float fVal
 
 	if rKiller != Player || rDead == 0 || rDead == Player
@@ -47,7 +51,7 @@ begin Function { ref rDead, ref rKiller }
 		SetGlobalValue "EX_HistBare" ((GetGlobalValue rGlob) + 1)
 	endif
 
-	; Track Living Weapon Biography (Melee / Unwritten Edge kills)
+	; Track Living Weapon Biography (Melee / Unwritten Edge kills, non-stacking tiers)
 	let rWeap := Player.GetEqObj 5
 	if rWeap
 		let iSkill := GetWeaponSkill rWeap
@@ -55,27 +59,36 @@ begin Function { ref rDead, ref rKiller }
 			let rGlob := BuildRef iEx 2071
 			let fVal := (GetGlobalValue rGlob) + 1
 			SetGlobalValue "EX_EdgeKills" fVal
-			if fVal == 5
-				let rSpel := BuildRef iEx 2111
-				Player.AddSpell rSpel
+			let rBio1 := BuildRef iEx 2111
+			let rBio2 := BuildRef iEx 2112
+			let rBio3 := BuildRef iEx 2113
+			if fVal >= 30 && (Player.IsSpellTargetAlt rBio3) == 0
+				if Player.IsSpellTargetAlt rBio1
+					Player.RemoveSpell rBio1
+				endif
+				if Player.IsSpellTargetAlt rBio2
+					Player.RemoveSpell rBio2
+				endif
+				Player.AddSpell rBio3
+				if rEdge != 0
+					SetNameEx "Unwritten Edge (Witness)" rEdge
+				endif
+				MessageExAlt 4.5 "#4|Biography III: Witness of the Empty Chair (+15 Melee, +10%% Crit)"
+			elseif fVal >= 15 && fVal < 30 && (Player.IsSpellTargetAlt rBio2) == 0
+				if Player.IsSpellTargetAlt rBio1
+					Player.RemoveSpell rBio1
+				endif
+				Player.AddSpell rBio2
+				if rEdge != 0
+					SetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
+				endif
+				MessageExAlt 4.5 "#4|Biography II: Chain-Cutter (+10 Melee, +5%% Crit)"
+			elseif fVal >= 5 && fVal < 15 && (Player.IsSpellTargetAlt rBio1) == 0
+				Player.AddSpell rBio1
 				if rEdge != 0
 					SetNameEx "Unwritten Edge (Blooded)" rEdge
 				endif
 				MessageExAlt 4.5 "#4|Biography I: Blooded Edge (+5 Melee)"
-			elseif fVal == 15
-				let rSpel := BuildRef iEx 2112
-				Player.AddSpell rSpel
-				if rEdge != 0
-					SetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
-				endif
-				MessageExAlt 4.5 "#4|Biography II: Chain-Cutter (+10 Melee, +5% Crit)"
-			elseif fVal == 30
-				let rSpel := BuildRef iEx 2113
-				Player.AddSpell rSpel
-				if rEdge != 0
-					SetNameEx "Unwritten Edge (Witness)" rEdge
-				endif
-				MessageExAlt 4.5 "#4|Biography III: Witness of the Empty Chair (+15 Melee, +10% Crit)"
 			endif
 		endif
 	endif
@@ -87,20 +100,38 @@ begin Function { ref rDead, ref rKiller }
 	let rAdv3 := BuildRef iEx 2162
 	let rAdv4 := BuildRef iEx 2163
 	if rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
-		let rGlob := BuildRef iEx 2073
-		SetGlobalValue "EX_ActBossSlain" 1
-		let rGlob := BuildRef iEx 2058
-		SetGlobalValue "EX_ChainsCut" ((GetGlobalValue rGlob) + 1)
-		let rGlob := BuildRef iEx 2052
-		SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 2)
-		let rGlob := BuildRef iEx 2055
-		let fVal := GetGlobalValue rGlob
-		if fVal < 3
-			SetGlobalValue "EX_NamedFreed" (fVal + 1)
+		SetGlobalValue "EX_AdvActive" 0
+		let iAct := GetGlobalValue (BuildRef iEx 2050)
+		let iRoad := GetGlobalValue (BuildRef iEx 2051)
+		let iIsBoss := 0
+		if iAct == 1 && rBase == rAdv1
+			let iIsBoss := 1
+		elseif iAct == 2 && iRoad == 1 && rBase == rAdv3
+			let iIsBoss := 1
+		elseif iAct == 2 && iRoad == 2 && rBase == rAdv2
+			let iIsBoss := 1
+		elseif iAct == 2 && iRoad == 3 && rBase == rAdv4
+			let iIsBoss := 1
 		endif
-		let rGlob := BuildRef iEx 2057
-		SetGlobalValue "EX_AdvClock" 0
-		MessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
+		if iIsBoss == 1
+			SetGlobalValue "EX_ActBossSlain" 1
+			let rGlob := BuildRef iEx 2058
+			SetGlobalValue "EX_ChainsCut" ((GetGlobalValue rGlob) + 1)
+			let rGlob := BuildRef iEx 2052
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 2)
+			let rGlob := BuildRef iEx 2055
+			let fVal := GetGlobalValue rGlob
+			if fVal < 3
+				SetGlobalValue "EX_NamedFreed" (fVal + 1)
+			endif
+			SetGlobalValue "EX_AdvClock" 0
+			MessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
+		else
+			let rGlob := BuildRef iEx 2052
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 1)
+			MessageExAlt 5.0 "#4|Debt Paid! Auditor-Hunter defeated (Gnosis +1)."
+		endif
+		CallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 rDead
 		return
 	endif
 
@@ -108,7 +139,7 @@ begin Function { ref rDead, ref rKiller }
 	let rGlob := BuildRef iEx 2057
 	let fVal := (GetGlobalValue rGlob) + 1
 	if fVal >= 8
-		if Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2073)) == 0
+		if Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 			SetGlobalValue "EX_AdvClock" 0
 			MessageExAlt 5.0 "#2|The Clock strikes eight: an Adversary steps out of the glare!"
 			call (CompileScript "EX_SpawnAdversary.txt") 0

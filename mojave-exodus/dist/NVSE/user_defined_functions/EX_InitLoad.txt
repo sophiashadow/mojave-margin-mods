@@ -1,11 +1,14 @@
 begin Function { }
 	int iEx
+	int iMf
 	ref rInit
 	ref rLedger
 	ref rLantern
 	ref rRubric
 	ref rEdge
 	ref rBioGlob
+	ref rAidList
+	ref rFcItem
 	float fKills
 
 	let iEx := GetModIndex "MojaveExodus.esp"
@@ -22,7 +25,50 @@ begin Function { }
 		Player.AddItem rLedger 1 1
 		Player.AddItem rLantern 1 1
 		Player.AddItem rRubric 1 1
-		MessageExAlt 5.5 "#4|EXODUS awakened: Press the semicolon key or use The Poisoner's Ledger."
+		MessageExAlt 6.0 "#4|EXODUS awakened: Press [;] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
+	endif
+
+	; Reset session-only ambush/notification flags on load
+	SetGlobalValue "EX_AdvActive" 0
+	SetGlobalValue "EX_OathNotified" 0
+
+	; Inject MojaveFieldcraft consumables into EX_UseAidItems for Vow of Fasting
+	let iMf := GetModIndex "MojaveFieldcraft.esp"
+	if iMf != 255
+		let rAidList := BuildRef iEx 2153
+		let rFcItem := BuildRef iMf 2049
+		if (IsInList rAidList rFcItem) == 0
+			ListAddForm rAidList rFcItem
+		endif
+		let rFcItem := BuildRef iMf 2050
+		if (IsInList rAidList rFcItem) == 0
+			ListAddForm rAidList rFcItem
+		endif
+		let rFcItem := BuildRef iMf 2051
+		if (IsInList rAidList rFcItem) == 0
+			ListAddForm rAidList rFcItem
+		endif
+		let rFcItem := BuildRef iMf 2052
+		if (IsInList rAidList rFcItem) == 0
+			ListAddForm rAidList rFcItem
+		endif
+	endif
+
+	; Re-schedule orphaned timed buffs/counters cleared on save/load
+	if Player.IsSpellTargetAlt (BuildRef iEx 2096)
+		CallAfterSeconds 15 (CompileScript "EX_ClearBuff.txt") 0 2096
+	endif
+	if Player.IsSpellTargetAlt (BuildRef iEx 2097)
+		CallAfterSeconds 15 (CompileScript "EX_ClearBuff.txt") 0 2097
+	endif
+	if Player.IsSpellTargetAlt (BuildRef iEx 2098)
+		CallAfterSeconds 15 (CompileScript "EX_ClearBuff.txt") 0 2098
+	endif
+	if Player.IsSpellTargetAlt (BuildRef iEx 2107)
+		CallAfterSeconds 15 (CompileScript "EX_ClearBuff.txt") 0 2107
+	endif
+	if (Player.IsSpellTargetAlt (BuildRef iEx 2108)) || (Player.IsSpellTargetAlt (BuildRef iEx 2109)) || (Player.IsSpellTargetAlt (BuildRef iEx 2110))
+		CallAfterSeconds 15 (CompileScript "EX_ClearCounters.txt")
 	endif
 
 	let rEdge := BuildRef iEx 2504

@@ -9,8 +9,9 @@ Checks every .txt script across all mods in the repository:
   4. Balanced `if` / `endif` counts in every .txt file.
   5. Every `CompileScript "Foo.txt"` target exists in that mod's user_defined_functions/.
   6. Strict Latin-1 encoding with CRLF (\\r\\n) line endings.
-  7. Zero `HasSpell` calls (use `ActorHasEffect` in FNV xNVSE/JIP).
+  7. Zero `HasSpell` or `ActorHasEffect` calls (use `IsSpellTargetAlt` for SPEL checks).
   8. Every `SetGlobalValue` call uses a quoted `"EDID"` string as its first argument.
+  9. Process-persistent JIP event handlers registered in `gr_*.txt`, not `ln_*.txt`.
 """
 from __future__ import annotations
 
@@ -65,7 +66,9 @@ def lint_mod(mod_dir: pathlib.Path) -> list[str]:
             if re.search(r'\b0x[0-9a-fA-F]+\b', line):
                 errors.append(f"{rel}:{idx}: xNVSE CompileScript rejects 0x hex literals; use decimal integer")
             if re.search(r'\bHasSpell\b', line, re.IGNORECASE):
-                errors.append(f"{rel}:{idx}: use ActorHasEffect instead of HasSpell")
+                errors.append(f"{rel}:{idx}: use IsSpellTargetAlt instead of HasSpell")
+            if re.search(r'\bActorHasEffect\b', line, re.IGNORECASE):
+                errors.append(f"{rel}:{idx}: use IsSpellTargetAlt for SPEL checks instead of ActorHasEffect (which expects an MGEF)")
             if re.search(r'\bSetGlobalValue\s+(?!")', line, re.IGNORECASE):
                 errors.append(f"{rel}:{idx}: SetGlobalValue first arg must be a quoted \"EDID\" string")
 
@@ -95,11 +98,18 @@ def lint_mod(mod_dir: pathlib.Path) -> list[str]:
                 if not re.match(r"^end$", nonempty[-1], re.IGNORECASE):
                     errors.append(f"{rel}: UDF must end with 'end', got: {nonempty[-1]!r}")
 
-        # Sanity: no stray `gr_` + `ln_` duplicate warnings for SetOnHitEventHandler
+        # Sanity: no stray `gr_` + `ln_` duplicate warnings for process-persistent JIP handlers
         if scripts_dir in path.parents and path.name.lower().startswith("ln_"):
             for idx, line in enumerate(lines, 1):
-                if re.search(r"\bSetOnHitEventHandler\b", line, re.IGNORECASE):
-                    errors.append(f"{rel}:{idx}: SetOnHitEventHandler persists across loads; register in gr_*.txt")
+                for handler in (
+                    "SetOnHitEventHandler",
+                    "SetOnMenuOpenEventHandler",
+                    "SetOnMenuCloseEventHandler",
+                    "SetOnUseAidItemEventHandler",
+                    "SetOnKeyDownEventHandler",
+                ):
+                    if re.search(rf"\b{handler}\b", line, re.IGNORECASE):
+                        errors.append(f"{rel}:{idx}: {handler} persists across loads; register in gr_*.txt")
 
     return errors
 

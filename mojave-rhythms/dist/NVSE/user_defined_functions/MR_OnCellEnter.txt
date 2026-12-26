@@ -1,0 +1,3 @@
+begin Function { ref rCell }
+	CallAfterSeconds 0.5 (CompileScript "MR_UpdateWorld.txt")
+end

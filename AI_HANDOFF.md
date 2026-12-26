@@ -26,19 +26,41 @@ _Last updated: 2026-12-26_
   4. Balanced `if` / `endif`
   5. `CompileScript` targets exist
   6. Latin-1 + CRLF line endings
-  7. **No `HasSpell`** (use `ActorHasEffect`)
+  7. **No `HasSpell` or `ActorHasEffect`** (use `IsSpellTargetAlt` for `SPEL` checks; `ActorHasEffect` expects an `MGEF`)
   8. **`SetGlobalValue` first arg must be a quoted `"EDID"` string**
-  9. `SetOnHitEventHandler` registered in `gr_*.txt`, not `ln_*.txt`
+  9. Process-persistent JIP handlers (`SetOnHitEventHandler`, `SetOnMenuOpenEventHandler`, `SetOnMenuCloseEventHandler`, `SetOnUseAidItemEventHandler`, `SetOnKeyDownEventHandler`) registered in `gr_*.txt`, not `ln_*.txt`
+- `tools/test_combat_balance.py` checks unified Player/NPC DR% parity, PA degradation DR% tiers, `AMEF` `RCIL` subrecords on custom ammos, `IsSpellTargetAlt`, and damage invariants.
+- `tools/test_suite_integrity.py` checks suite-wide invariants across all 4 built ESPs and 46 NVSE scripts.
 - `package_suite.py` runs the full FormID, internal-ref, `CELL 0x00103DF9`, `BuildRef`, `GetFormFromMod`, `SetGlobalValue`, and `GetIsCreatureType` cross-check automatically before zipping.
 - `releases/` is gitignored and holds packaged `v3.2.0` MO2 zips.
 
+## Recent pass on `main` (post-`babcfe3`)
+- **Critical fix — `ActorHasEffect` → `IsSpellTargetAlt`:** Replaced 50+ `SPEL` checks across `MojaveCombat`, `MojaveRhythms`, and `MojaveExodus`; hardened `tools/lint_nvse.py`.
+- **`MojaveFieldcraft.esp`:** Added verified vanilla Hardcore effects (`RestoreDehydrationLevel`, `RestoreStarvationLevel`, `RestoreSleepDeprivationLevel`) to all 4 consumables (zero FormID changes).
+- **`MojaveCombat.esp`:** Attached vanilla `AMEF` (`RCIL`) subrecords to all 8 custom `AMMO` records and calibrated `MC_OnHit.txt` multipliers; added Power Armor degradation guards to DR% tiers (`(iIsPA == 1 && fDT >= 12) || fDT >= 22`, `(iIsPA == 1 && fDT >= 6) || fDT >= 15`); added `MT_ShockGen` (`0x01000808`) generation guard + `GetPermAV Health` (with `GetBaseAV` fallback) to Trauma UDFs; removed redundant `MAW_OnEquipChange.txt` and added orphaned Trauma timer recovery in `MAW_Update.txt`.
+- **`MojaveRhythms.esp`:** Added `MT_ContOpenCaps` (`0x01000808`), `gr_MojaveRhythms.txt`, `MTithe_OnContOpen.txt`, and `MTithe_OnContClose.txt` (`ContainerMenu` `1008`) to block container cap-farming exploits; skipped `MTithe_Tick.txt` during `MenuMode 1053 || MenuMode 1008`; split pure evaluation into `MR_UpdateWorld.txt` with `MR_OnCellEnter.txt` (`OnCellEnter` `0.5s` refresh) so interior/exterior transitions update *Vigil*/*Cloudbreak* immediately without extra `30s` loops.
+- **`MojaveExodus.esp`:** Added `EX_AdvActive` (`0x0100081A`) and `EX_OathNotified` (`0x0100081B`); guarded `EX_OnUseAid.txt` with `GetSelf != Player`; added `UM_VialFalseLight` / `UM_DraughtUnbinding` to `EX_UseAidItems` and runtime injection for `MojaveFieldcraft.esp` consumables; fixed `EX_ClearBuff.txt` to take `int iSpelLocal`; added orphaned buff/counter recovery in `EX_InitLoad.txt`; fixed non-stacking Biography upgrades (`>=` + `RemoveSpell`), `EX_ToggleChapel.txt` (`GetParentCell == 0x01000900`), and Auditor-Hunter vs Act/Road Boss credit in `EX_OnDeath.txt`; added *Mojave Coroner* counter shortening (`60s` → `35s`) and *Convergence* line in `EX_SpawnAdversary.txt`; expanded `EX_OpenSuiteStatus.txt` with Coroner, Convergence, and Mask History; added Doc Mitchell Margin Footlocker hint in `EX_InitLoad.txt` and `EX_NoteChapelRubric`; made *Mask of the Poisoner* Workbench-only (removed from `UM_MarginFootlocker` and updated `UM_NoteTreatise`); added `EX_CleanupActor.txt` (`90s` post-death `Disable` + `MarkForDelete`), removed unused `rHead`, added `MenuMode` guard, tightened spawn offset to `650` units, and added level-scaled bespoke equipment/loot loadouts for all 4 Adversaries in `EX_SpawnAdversary.txt`.
+
 ## Recent fixes folded into `v3.0.0–v3.2.0`
-- Merged uncommitted `v2.1.1` xNVSE fixes across ALL 4 plugins (including `Cloudbreak` and `Tithe`): `HasSpell` → `ActorHasEffect`, `SetGlobalValue rVar` → `SetGlobalValue "EDID"`, and `EX_UseAidItems` FLST filter (`0x01000869`) on `SetOnUseAidItemEventHandler`.
+- Merged uncommitted `v2.1.1` xNVSE fixes across ALL 4 plugins (including `Cloudbreak` and `Tithe`): `HasSpell` → `ActorHasEffect` (superseded by `IsSpellTargetAlt` above), `SetGlobalValue rVar` → `SetGlobalValue "EDID"`, and `EX_UseAidItems` FLST filter (`0x01000869`) on `SetOnUseAidItemEventHandler`.
 - Fixed `GetIsCreatureType 4` → `6` (Robot) across `MojaveCombat.esp` and expanded `MC_OnHit.txt` + Dossier Rank I/II + Capstone to cover all 8 FNV creature types plus zero-conflict `OnDeath` specialty ammo loot drops.
 - Consolidated 4 world timers into one `30s` `MR_WorldTick.txt`, merged `MBO_OnHit` + `MA_OnHit` into `MC_OnHit.txt`, added `EX_OnHit` NPC-vs-NPC early-out, and relaxed `MTithe_Tick.txt` to `5s`.
 - Upgraded **Tithe** to gross barter tracking (`OnSell` + `GetSoldItemInvRef` + ShowOff `GetCalculatedItemValue 1` + `OnDrop` anti-drop-farming + non-barter reconciliation skipping `MenuMode 1053`), fixed *Whisper*'s single-faction *Iron Dread* trap, and added **False Light: Convergence**.
 - Documented load order: load the 4 plugins after `YUP` / `JSawyer Ultimate` / `BLEEDNV` and **before `Atmospheric Lighting Tweaks.esp`** (so ALT retains Doc Mitchell's House lighting).
 
 ## Status / next steps
-- `v3.2.0` is committed, tagged, pushed to `origin/main`, published on [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/tag/v3.2.0) (all 5 zips attached), and deployed into MO2 (`Mojave Fieldcraft`, `Mojave Combat`, `Mojave Rhythms`, `Mojave Exodus` right before `Atmospheric Lighting Tweaks.esp`).
-- In-game testing recommended on a **new save** for: all 8 creature types & `OnDeath` ammo loot drops, Dosimeter/Whisper/Convergence thresholds, Tithe gross barter tracking & drop-farming guard, DLC Cloudbreak weather, `8/8` EXODUS Clock ambushes, and the *Mojave Dossier & Rhythms* Ledger page.
+- The full quality, integration, and deferred pass is committed on `main` and synced to local MO2 (`~/Games/fallout-nv/mo2/mods/Mojave Fieldcraft`, `Mojave Combat`, `Mojave Rhythms`, `Mojave Exodus`, loaded right before `Atmospheric Lighting Tweaks.esp`).
+- `v3.2.0` remains the latest tagged/published [**GitHub Release**](https://github.com/sophiashadow/mojave-margin-mods/releases/tag/v3.2.0) until manual in-game verification passes.
+
+## Roadmap & Future Expansion Backlog
+1. **Manual in-game verification (new save recommended):**
+   - **Fieldcraft (Hardcore ON):** Confirm *Wasteland Tincture*, *Desert Electrolyte*, *Scavenger's Cold Brew*, and *Mojave Trail Jerky* reduce H2O/FOD/SLP as specified.
+   - **Combat:** Verify `AMEF` stats display on all 8 specialty ammo types; test fresh vs worn/broken Power Armor DR% tiers; trigger *Second Wind* → *Wounded Shock*, save/reload mid-buff, and confirm clean expiry; verify Dossier unlocks without spam and *Mojave Coroner* unlocks after all 6 Rank I tracks.
+   - **Rhythms:** Confirm `IsSpellTargetAlt` keeps *Vigil*/*Cloudbreak*/*Dosimeter*/*Whisper*/*Purse* tiers mutually exclusive; confirm container deposit/withdraw (`ContainerMenu 1008`) does not inflate `MT_Earned`/`MT_Spent`; confirm `OnCellEnter` refreshes *Vigil*/*Cloudbreak* within ~1s of stepping indoors/outdoors; verify *False Light: Convergence*.
+   - **Exodus:** Confirm NPC aid use does not break *Vow of Fasting*, while *Vial*/*Draught*/Fieldcraft items do; confirm *Ophite Key* + *Severed Crown* expire individually across reload (`EX_ClearBuff`); confirm fast-travel/console exit out of Chapel still lets Lantern return cleanly (`GetParentCell`); confirm one-shot Oath-Burn prompt, Act I Auditor-Hunter awards `Gnosis +1` without skipping Act I boss, Biography tiers replace without stacking, *Mask of the Poisoner* is Workbench-only, all 4 Adversaries equip/scale/drop loot and clean up `90s` post-death, and *Mojave Dossier & Rhythms* renders all 16 `%g` values cleanly (plus `35s` *Coroner* counter reduction & *Convergence* arrival line).
+2. **Release `v3.3.0`:** After in-game sign-off, bump `VERSION` in `package_suite.py`, rebuild zips, tag `v3.3.0`, and publish GitHub Release.
+3. **Future lightweight expansions (optional, post-`v3.3.0`):**
+   - Bespoke `CSTY` combat styles for Exodus Adversaries (Cataloguer, Auditor, Warden, Sentinel) for deeper tactical positioning beyond vanilla gang templates.
+   - Optional regional encounters and world-level environmental lore markers tied to `EX_Act` and *Whisper* standing.
+   - Modded-weather fallback classification in *Cloudbreak* (currently matches explicit base + 4 DLC `WTHR` FormIDs).
+   - Optional Medicine-skill scaling on *Trauma & Recovery* shock threshold/duration.

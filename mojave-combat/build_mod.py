@@ -83,6 +83,17 @@ AMMO_12GA_SLUG = 0x0013E447
 AMMO_SEC_OC = 0x001582DF
 AMMO_MFC_OC = 0x0015830B
 
+# Verified vanilla AMEF FormIDs for specialty ammo stats (RCIL subrecords)
+AMEF_556_DT_RED = 0x00160C67      # -5 DT
+AMEF_BULK_CND_BONUS = 0x00158310  # x0.85 CND decay
+AMEF_MATCH_SPREAD = 0x00160C4C    # x0.65 Spread
+AMEF_JSP_CND_PEN = 0x0017BA45     # x1.50 CND decay
+AMEF_OC_DT_BYPASS = 0x0017BA42    # -5 DT bypass
+AMEF_OC_CND_PEN = 0x001582DE      # x1.50 CND decay
+AMEF_MAGNUM_DT_RED = 0x0017BA46   # -2 DT
+AMEF_AP_DT_RED = 0x00157B58       # -15 DT
+AMEF_AP_DMG_PEN = 0x001582E7      # x0.95 DMG
+
 # Trauma recipe ingredients/output
 ALCH_DOCTOR_BAG = 0x000CB05C
 ALCH_STIMPAK = 0x00015169
@@ -144,9 +155,19 @@ def clone_perk(
     return make_rec(b"PERK", form_id, rebuild_subs(head + subs))
 
 
-def make_ammo(tmpl_payload: bytes, form_id: int, edid: str, full: str, onam: str) -> bytes:
-    subs = [(s, v) for s, v in parse_subs(tmpl_payload) if s not in (b"EDID", b"FULL", b"ONAM", b"SCRI")]
+def make_ammo(
+    tmpl_payload: bytes,
+    form_id: int,
+    edid: str,
+    full: str,
+    onam: str,
+    amef_fids: list[int] | None = None,
+) -> bytes:
+    subs = [(s, v) for s, v in parse_subs(tmpl_payload) if s not in (b"EDID", b"FULL", b"ONAM", b"SCRI", b"RCIL")]
     out = [(b"EDID", cstr(edid)), (b"FULL", cstr(full)), (b"ONAM", cstr(onam))] + subs
+    if amef_fids:
+        for amef in amef_fids:
+            out.append((b"RCIL", struct.pack("<I", amef)))
     return make_rec(b"AMMO", form_id, rebuild_subs(out))
 
 
@@ -166,7 +187,7 @@ def build_esp() -> int:
     }
     tmpls = index_templates(FNV_ESM, wanted)
 
-    # 1. GLOBs (0x01000801..0x01000807, dec 2049..2055)
+    # 1. GLOBs (0x01000801..0x01000808, dec 2049..2056)
     glob_recs = [
         make_glob(fid(0x01), "MA_Initialized", 0.0),      # 2049
         make_glob(fid(0x02), "MD_KillsRobots", 0.0),      # 2050
@@ -175,6 +196,7 @@ def build_esp() -> int:
         make_glob(fid(0x05), "MD_KillsApex", 0.0),        # 2053
         make_glob(fid(0x06), "MD_KillsFauna", 0.0),       # 2054
         make_glob(fid(0x07), "MD_KillsGhouls", 0.0),      # 2055
+        make_glob(fid(0x08), "MT_ShockGen", 0.0),         # 2056
     ]
 
     # 2. SPELs (0x01000810..0x0100081B, 0x01000850..0x01000856)
@@ -316,14 +338,22 @@ def build_esp() -> int:
     f_44 = fid(0x37)
 
     ammo_recs = [
-        make_ammo(tmpls[TMPL_556][2], f_556m, "MA_Ammo556Margin", "5.56mm, Margin Cold-Load", "5.56 MC"),
-        make_ammo(tmpls[TMPL_308][2], f_308hk, "MA_Ammo308HK", ".308, Hunter-Killer (JSP)", ".308 HK"),
-        make_ammo(tmpls[TMPL_12GA][2], f_12fl, "MA_Ammo12GaFlechette", "12 Gauge, Flechette Breacher", "12G FL"),
-        make_ammo(tmpls[TMPL_SEC][2], f_sect, "MA_AmmoSECThermal", "Energy Cell, Thermal Core", "EC TH"),
-        make_ammo(tmpls[TMPL_MFC][2], f_mfca, "MA_AmmoMFCFlux", "Microfusion Cell, Arc-Pulse", "MFC AP"),
-        make_ammo(tmpls[TMPL_10MM][2], f_10mm, "MA_Ammo10mmMargin", "10mm, Margin Hollow-Core", "10mm MC"),
-        make_ammo(tmpls[TMPL_5MM][2], f_5mm, "MA_Ammo5mmTungsten", "5mm, Tungsten Penetrator", "5mm TP"),
-        make_ammo(tmpls[TMPL_44][2], f_44, "MA_Ammo44Silver", ".44 Magnum, Silver-Jacket", ".44 SJ"),
+        make_ammo(tmpls[TMPL_556][2], f_556m, "MA_Ammo556Margin", "5.56mm, Margin Cold-Load", "5.56 MC",
+                  [AMEF_556_DT_RED, AMEF_BULK_CND_BONUS]),
+        make_ammo(tmpls[TMPL_308][2], f_308hk, "MA_Ammo308HK", ".308, Hunter-Killer (JSP)", ".308 HK",
+                  [AMEF_MATCH_SPREAD, AMEF_JSP_CND_PEN]),
+        make_ammo(tmpls[TMPL_12GA][2], f_12fl, "MA_Ammo12GaFlechette", "12 Gauge, Flechette Breacher", "12G FL",
+                  [AMEF_556_DT_RED]),
+        make_ammo(tmpls[TMPL_SEC][2], f_sect, "MA_AmmoSECThermal", "Energy Cell, Thermal Core", "EC TH",
+                  [AMEF_OC_DT_BYPASS, AMEF_OC_CND_PEN]),
+        make_ammo(tmpls[TMPL_MFC][2], f_mfca, "MA_AmmoMFCFlux", "Microfusion Cell, Arc-Pulse", "MFC AP",
+                  [AMEF_OC_DT_BYPASS, AMEF_MATCH_SPREAD]),
+        make_ammo(tmpls[TMPL_10MM][2], f_10mm, "MA_Ammo10mmMargin", "10mm, Margin Hollow-Core", "10mm MC",
+                  [AMEF_MAGNUM_DT_RED, AMEF_BULK_CND_BONUS]),
+        make_ammo(tmpls[TMPL_5MM][2], f_5mm, "MA_Ammo5mmTungsten", "5mm, Tungsten Penetrator", "5mm TP",
+                  [AMEF_AP_DT_RED, AMEF_AP_DMG_PEN]),
+        make_ammo(tmpls[TMPL_44][2], f_44, "MA_Ammo44Silver", ".44 Magnum, Silver-Jacket", ".44 SJ",
+                  [AMEF_MAGNUM_DT_RED, AMEF_MATCH_SPREAD]),
     ]
 
     # 5. RCPEs (0x01000840..0x0100084B, dec 2112..2123)
@@ -398,8 +428,8 @@ def build_esp() -> int:
 
 
 def build_scripts() -> None:
-    # Remove replaced split OnHit UDFs so packages stay clean
-    for stale in ("MBO_OnHit.txt", "MA_OnHit.txt"):
+    # Remove replaced/obsolete UDFs so packages stay clean
+    for stale in ("MBO_OnHit.txt", "MA_OnHit.txt", "MAW_OnEquipChange.txt"):
         p = UDF_DIR / stale
         if p.exists():
             p.unlink()
@@ -417,21 +447,22 @@ SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player
 ; Mojave Combat -- Save-load xNVSE handlers & init
 SetNumericGameSetting "fMinDamMultiplier" 0.05
 SetNumericGameSetting "fMaxArmorRating" 90.0
-SetEventHandler "OnEquip" (CompileScript "MAW_OnEquipChange.txt")
-SetEventHandler "OnUnequip" (CompileScript "MAW_OnEquipChange.txt")
 SetEventHandler "OnDeath" (CompileScript "MD_OnDeath.txt")
 CallAfterSeconds 0.25 (CompileScript "MAW_Update.txt")
 CallAfterSeconds 1.5 (CompileScript "MA_InitLoad.txt")
 """)
 
-    # --- Armor Works (legacy DR% ability cleanup; unified DR% now runs in MC_OnHit.txt) ---
+    # --- Armor Works cleanup & Trauma load-recovery ---
     write_nvse_script(UDF_DIR / "MAW_Update.txt", """\
 begin Function { }
 \tref rLight
 \tref rMedium
 \tref rHeavy
 \tref rPower
+\tref rWind
+\tref rShock
 \tint iModIdx
+\tint iGen
 
 \tlet iModIdx := GetModIndex "MojaveCombat.esp"
 \tif iModIdx == 255
@@ -444,27 +475,30 @@ begin Function { }
 \tlet rPower := BuildRef iModIdx 2067
 
 \t; Remove legacy Player-only pre-DT DR abilities so Player & NPCs share identical rules
-\tif Player.ActorHasEffect rLight
+\tif Player.IsSpellTargetAlt rLight
 \t\tPlayer.RemoveSpell rLight
 \tendif
-\tif Player.ActorHasEffect rMedium
+\tif Player.IsSpellTargetAlt rMedium
 \t\tPlayer.RemoveSpell rMedium
 \tendif
-\tif Player.ActorHasEffect rHeavy
+\tif Player.IsSpellTargetAlt rHeavy
 \t\tPlayer.RemoveSpell rHeavy
 \tendif
-\tif Player.ActorHasEffect rPower
+\tif Player.IsSpellTargetAlt rPower
 \t\tPlayer.RemoveSpell rPower
 \tendif
-end
-""")
 
-    write_nvse_script(UDF_DIR / "MAW_OnEquipChange.txt", """\
-begin Function { ref rActor, ref rItem }
-\tif rActor != Player
-\t\treturn
+\t; Re-schedule orphaned Trauma timers cleared by save/load
+\tlet rWind := BuildRef iModIdx 2068
+\tlet rShock := BuildRef iModIdx 2069
+\tif Player.IsSpellTargetAlt rWind
+\t\tCallAfterSeconds 5.0 (CompileScript "MT_EndWind.txt")
 \tendif
-\tCallAfterSeconds 0.05 (CompileScript "MAW_Update.txt")
+\tif Player.IsSpellTargetAlt rShock
+\t\tlet iGen := GetGlobalValue (BuildRef iModIdx 2056)
+\t\tCallAfterSeconds 5.0 (CompileScript "MT_CheckRecovery.txt")
+\t\tCallAfterSeconds 30 (CompileScript "MT_ClearShock.txt") 0 iGen
+\tendif
 end
 """)
 
@@ -583,52 +617,52 @@ begin Function { }
 \t\tlet rAmmo := rAttacker.GetCurrentAmmo
 \t\tif rAmmo
 \t\t\tif rAmmo == (BuildRef iMc 2096)
-\t\t\t\t; 5.56mm Margin Cold-Load
+\t\t\t\t; 5.56mm Margin Cold-Load (AMEF: -5 DT, x0.85 CND)
 \t\t\t\tif iIsPA || fDT >= 15
-\t\t\t\t\tlet fAmmoMult := 1.25
+\t\t\t\t\tlet fAmmoMult := 1.15
 \t\t\t\telseif fDT < 6
 \t\t\t\t\tlet fAmmoMult := 0.90
 \t\t\t\tendif
 \t\t\telseif rAmmo == (BuildRef iMc 2097)
-\t\t\t\t; .308 Hunter-Killer (JSP)
+\t\t\t\t; .308 Hunter-Killer (JSP) (AMEF: x0.65 Spread, x1.50 CND)
 \t\t\t\tif iIsPA
 \t\t\t\t\tlet fAmmoMult := 0.85
 \t\t\t\telseif (fDT < 12 && iIsRobot == 0) || iIsBeast || iIsGhoul
-\t\t\t\t\tlet fAmmoMult := 1.25
-\t\t\t\tendif
-\t\t\telseif rAmmo == (BuildRef iMc 2098)
-\t\t\t\t; 12 Gauge Flechette Breacher
-\t\t\t\tif iIsPA || iIsInsect || fDT >= 10
 \t\t\t\t\tlet fAmmoMult := 1.20
 \t\t\t\tendif
+\t\t\telseif rAmmo == (BuildRef iMc 2098)
+\t\t\t\t; 12 Gauge Flechette Breacher (AMEF: -5 DT)
+\t\t\t\tif iIsPA || iIsInsect || fDT >= 10
+\t\t\t\t\tlet fAmmoMult := 1.15
+\t\t\t\tendif
 \t\t\telseif rAmmo == (BuildRef iMc 2099)
-\t\t\t\t; Energy Cell Thermal Core
+\t\t\t\t; Energy Cell Thermal Core (AMEF: -5 DT, x1.50 CND)
 \t\t\t\tif iIsRobot || iIsPA
-\t\t\t\t\tlet fAmmoMult := 1.25
+\t\t\t\t\tlet fAmmoMult := 1.15
 \t\t\t\tendif
 \t\t\telseif rAmmo == (BuildRef iMc 2100)
-\t\t\t\t; Microfusion Cell Arc-Pulse
+\t\t\t\t; Microfusion Cell Arc-Pulse (AMEF: -5 DT, x0.65 Spread)
 \t\t\t\tif iIsRobot
-\t\t\t\t\tlet fAmmoMult := 1.35
-\t\t\t\telseif iIsPA
 \t\t\t\t\tlet fAmmoMult := 1.25
+\t\t\t\telseif iIsPA
+\t\t\t\t\tlet fAmmoMult := 1.15
 \t\t\t\tendif
 \t\t\telseif rAmmo == (BuildRef iMc 2101)
-\t\t\t\t; 10mm Margin Hollow-Core
+\t\t\t\t; 10mm Margin Hollow-Core (AMEF: -2 DT, x0.85 CND)
 \t\t\t\tif iIsPA
 \t\t\t\t\tlet fAmmoMult := 0.90
 \t\t\t\telseif (fDT < 9 && iIsRobot == 0) || iIsInsect || iIsGhoul || iIsBeast
 \t\t\t\t\tlet fAmmoMult := 1.20
 \t\t\t\tendif
 \t\t\telseif rAmmo == (BuildRef iMc 2102)
-\t\t\t\t; 5mm Tungsten Penetrator
+\t\t\t\t; 5mm Tungsten Penetrator (AMEF: -15 DT, x0.95 DMG)
 \t\t\t\tif iIsPA || fDT >= 15
-\t\t\t\t\tlet fAmmoMult := 1.25
+\t\t\t\t\tlet fAmmoMult := 1.15
 \t\t\t\tendif
 \t\t\telseif rAmmo == (BuildRef iMc 2103)
-\t\t\t\t; .44 Magnum Silver-Jacket
+\t\t\t\t; .44 Magnum Silver-Jacket (AMEF: -2 DT, x0.65 Spread)
 \t\t\t\tif iIsApex || fDT >= 10
-\t\t\t\t\tlet fAmmoMult := 1.25
+\t\t\t\t\tlet fAmmoMult := 1.20
 \t\t\t\tendif
 \t\t\telseif rAmmo == (BuildRef 0 1409759) || rAmmo == (BuildRef 0 1409803)
 \t\t\t\t; Vanilla Over Charge cells
@@ -646,11 +680,11 @@ begin Function { }
 
 \t; --- 3. UNIFIED ARMOR-CLASS DR% SCALING (PLAYER AND NPCs IDENTICAL) ---
 \t; Applied post-DT to both Player and NPCs so DR% never artificially inflates DT
-\t; on Light/Leather armor and both Player and NPCs follow the exact same rules.
+\t; on Light/Leather armor, respects Power Armor degradation, and keeps rules identical.
 \tlet fDR := 0.0
-\tif iIsPA == 1 || fDT >= 22
+\tif (iIsPA == 1 && fDT >= 12) || fDT >= 22
 \t\tlet fDR := 0.25
-\telseif fDT >= 15
+\telseif (iIsPA == 1 && fDT >= 6) || fDT >= 15
 \t\tlet fDR := 0.12
 \telseif fDT >= 10
 \t\tlet fDR := 0.06
@@ -771,16 +805,21 @@ end
 
     # --- Trauma & Recovery ---
     write_nvse_script(UDF_DIR / "MT_ClearShock.txt", """\
-begin Function { }
+begin Function { int iGen }
 \tref rShock
+\tref rGen
 \tint iModIdx
 
 \tlet iModIdx := GetModIndex "MojaveCombat.esp"
 \tif iModIdx == 255
 \t\treturn
 \tendif
+\tlet rGen := BuildRef iModIdx 2056
+\tif iGen != 0 && iGen != (GetGlobalValue rGen)
+\t\treturn
+\tendif
 \tlet rShock := BuildRef iModIdx 2069
-\tif Player.ActorHasEffect rShock
+\tif Player.IsSpellTargetAlt rShock
 \t\tPlayer.RemoveSpell rShock
 \tendif
 end
@@ -790,6 +829,7 @@ end
 begin Function { }
 \tref rShock
 \tint iModIdx
+\tfloat fMaxHP
 \tfloat fPct
 
 \tif Player.GetDead
@@ -800,10 +840,17 @@ begin Function { }
 \t\treturn
 \tendif
 \tlet rShock := BuildRef iModIdx 2069
-\tif (Player.ActorHasEffect rShock) == 0
+\tif (Player.IsSpellTargetAlt rShock) == 0
 \t\treturn
 \tendif
-\tlet fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
+\tlet fMaxHP := Player.GetPermAV Health
+\tif fMaxHP <= 0
+\t\tlet fMaxHP := Player.GetBaseAV Health
+\tendif
+\tif fMaxHP <= 0
+\t\treturn
+\tendif
+\tlet fPct := (Player.GetAV Health) / fMaxHP
 \tif fPct >= 0.65
 \t\tPlayer.RemoveSpell rShock
 \t\tMessageExAlt 3.5 "#4|Patched up: Wounded Shock cleared."
@@ -817,7 +864,10 @@ end
 begin Function { }
 \tref rWind
 \tref rShock
+\tref rGen
 \tint iModIdx
+\tint iGen
+\tfloat fMaxHP
 \tfloat fPct
 
 \tlet iModIdx := GetModIndex "MojaveCombat.esp"
@@ -826,15 +876,25 @@ begin Function { }
 \tendif
 \tlet rWind := BuildRef iModIdx 2068
 \tlet rShock := BuildRef iModIdx 2069
-\tif Player.ActorHasEffect rWind
+\tif Player.IsSpellTargetAlt rWind
 \t\tPlayer.RemoveSpell rWind
 \tendif
-\tlet fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
-\tif fPct < 0.65 && (Player.ActorHasEffect rShock) == 0
+\tlet fMaxHP := Player.GetPermAV Health
+\tif fMaxHP <= 0
+\t\tlet fMaxHP := Player.GetBaseAV Health
+\tendif
+\tif fMaxHP <= 0
+\t\treturn
+\tendif
+\tlet fPct := (Player.GetAV Health) / fMaxHP
+\tif fPct < 0.65 && (Player.IsSpellTargetAlt rShock) == 0
+\t\tlet rGen := BuildRef iModIdx 2056
+\t\tlet iGen := (GetGlobalValue rGen) + 1
+\t\tSetGlobalValue "MT_ShockGen" iGen
 \t\tPlayer.AddSpell rShock
 \t\tMessageExAlt 4.0 "#6|Adrenaline faded: Wounded Shock (-1 PER, -10 AP). Patch up."
 \t\tCallAfterSeconds 5.0 (CompileScript "MT_CheckRecovery.txt")
-\t\tCallAfterSeconds 45 (CompileScript "MT_ClearShock.txt")
+\t\tCallAfterSeconds 45 (CompileScript "MT_ClearShock.txt") 0 iGen
 \tendif
 end
 """)
@@ -862,7 +922,10 @@ begin Function { }
 \t\treturn
 \tendif
 
-\tlet fMaxHP := Player.GetBaseAV Health
+\tlet fMaxHP := Player.GetPermAV Health
+\tif fMaxHP <= 0
+\t\tlet fMaxHP := Player.GetBaseAV Health
+\tendif
 \tif fMaxHP <= 0
 \t\treturn
 \tendif
@@ -872,11 +935,11 @@ begin Function { }
 \tlet rWind := BuildRef iModIdx 2068
 \tlet rShock := BuildRef iModIdx 2069
 
-\tif fPct < 0.30 && (Player.ActorHasEffect rWind) == 0 && (Player.ActorHasEffect rShock) == 0
+\tif fPct < 0.30 && (Player.IsSpellTargetAlt rWind) == 0 && (Player.IsSpellTargetAlt rShock) == 0
 \t\tPlayer.AddSpell rWind
 \t\tMessageExAlt 4.0 "#4|Second Wind! (+15 AP, +1 AGI, +1 END for 15s)"
 \t\tCallAfterSeconds 15 (CompileScript "MT_EndWind.txt")
-\telseif fPct >= 0.65 && Player.ActorHasEffect rShock
+\telseif fPct >= 0.65 && Player.IsSpellTargetAlt rShock
 \t\tPlayer.RemoveSpell rShock
 \tendif
 end
@@ -917,11 +980,11 @@ begin Function { ref rDead, ref rKiller }
 \t\t\tlet rPerkII := BuildRef iModIdx 2128
 \t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\tSetGlobalValue "MD_KillsRobots" fVal
-\t\t\tif fVal >= 15 && (Player.ActorHasEffect rPerk) == 0
+\t\t\tif fVal >= 15 && (Player.IsSpellTargetAlt rPerk) == 0
 \t\t\t\tPlayer.AddSpell rPerk
 \t\t\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Scrapper's Eye (+1 PER, +5 Energy, +5 Science)"
 \t\t\tendif
-\t\t\tif fVal >= 40 && (Player.ActorHasEffect rPerkII) == 0
+\t\t\tif fVal >= 40 && (Player.IsSpellTargetAlt rPerkII) == 0
 \t\t\t\tPlayer.AddSpell rPerkII
 \t\t\t\tMessageExAlt 4.5 "#5|Master Dossier: Scrapper's Eye II (+1 INT, +5 Energy, +5 Science)"
 \t\t\tendif
@@ -938,11 +1001,11 @@ begin Function { ref rDead, ref rKiller }
 \t\t\tlet rPerkII := BuildRef iModIdx 2131
 \t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\tSetGlobalValue "MD_KillsApex" fVal
-\t\t\tif fVal >= 15 && (Player.ActorHasEffect rPerk) == 0
+\t\t\tif fVal >= 15 && (Player.IsSpellTargetAlt rPerk) == 0
 \t\t\t\tPlayer.AddSpell rPerk
 \t\t\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Apex Stalker (+1 END, +5 Survival, +10 Poison Resist)"
 \t\t\tendif
-\t\t\tif fVal >= 40 && (Player.ActorHasEffect rPerkII) == 0
+\t\t\tif fVal >= 40 && (Player.IsSpellTargetAlt rPerkII) == 0
 \t\t\t\tPlayer.AddSpell rPerkII
 \t\t\t\tMessageExAlt 4.5 "#5|Master Dossier: Apex Stalker II (+1 STR, +5%% Crit, +10 Poison Resist)"
 \t\t\tendif
@@ -955,11 +1018,11 @@ begin Function { ref rDead, ref rKiller }
 \t\t\tlet rPerkII := BuildRef iModIdx 2132
 \t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\tSetGlobalValue "MD_KillsFauna" fVal
-\t\t\tif fVal >= 15 && (Player.ActorHasEffect rPerk) == 0
+\t\t\tif fVal >= 15 && (Player.IsSpellTargetAlt rPerk) == 0
 \t\t\t\tPlayer.AddSpell rPerk
 \t\t\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Venom & Hide (+15 Poison Resist, +5 Survival, +5 Guns)"
 \t\t\tendif
-\t\t\tif fVal >= 40 && (Player.ActorHasEffect rPerkII) == 0
+\t\t\tif fVal >= 40 && (Player.IsSpellTargetAlt rPerkII) == 0
 \t\t\t\tPlayer.AddSpell rPerkII
 \t\t\t\tMessageExAlt 4.5 "#5|Master Dossier: Venom & Hide II (+1 AGI, +10 Poison Resist)"
 \t\t\tendif
@@ -969,11 +1032,11 @@ begin Function { ref rDead, ref rKiller }
 \t\t\tlet rPerkII := BuildRef iModIdx 2133
 \t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\tSetGlobalValue "MD_KillsGhouls" fVal
-\t\t\tif fVal >= 20 && (Player.ActorHasEffect rPerk) == 0
+\t\t\tif fVal >= 20 && (Player.IsSpellTargetAlt rPerk) == 0
 \t\t\t\tPlayer.AddSpell rPerk
 \t\t\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Ash-Walker (+15 Rad Resist, +5 Medicine, +5%% Crit)"
 \t\t\tendif
-\t\t\tif fVal >= 50 && (Player.ActorHasEffect rPerkII) == 0
+\t\t\tif fVal >= 50 && (Player.IsSpellTargetAlt rPerkII) == 0
 \t\t\t\tPlayer.AddSpell rPerkII
 \t\t\t\tMessageExAlt 4.5 "#5|Master Dossier: Ash-Walker II (+1 END, +15 Rad Resist)"
 \t\t\tendif
@@ -988,11 +1051,11 @@ begin Function { ref rDead, ref rKiller }
 \t\t\t\tlet rPerkII := BuildRef iModIdx 2129
 \t\t\t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\t\t\tSetGlobalValue "MD_KillsPowerArmor" fVal
-\t\t\t\tif fVal >= 5 && (Player.ActorHasEffect rPerk) == 0
+\t\t\t\tif fVal >= 5 && (Player.IsSpellTargetAlt rPerk) == 0
 \t\t\t\t\tPlayer.AddSpell rPerk
 \t\t\t\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Tin-Can Opener (+1 STR, +5 Melee, +5 Explosives)"
 \t\t\t\tendif
-\t\t\t\tif fVal >= 15 && (Player.ActorHasEffect rPerkII) == 0
+\t\t\t\tif fVal >= 15 && (Player.IsSpellTargetAlt rPerkII) == 0
 \t\t\t\t\tPlayer.AddSpell rPerkII
 \t\t\t\t\tMessageExAlt 4.5 "#5|Master Dossier: Tin-Can Opener II (+1 END, +5 Explosives, +5 Melee)"
 \t\t\t\tendif
@@ -1012,11 +1075,11 @@ begin Function { ref rDead, ref rKiller }
 \t\tlet rPerkII := BuildRef iModIdx 2130
 \t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\tSetGlobalValue "MD_KillsHumanoids" fVal
-\t\tif fVal >= 25 && (Player.ActorHasEffect rPerk) == 0
+\t\tif fVal >= 25 && (Player.IsSpellTargetAlt rPerk) == 0
 \t\t\tPlayer.AddSpell rPerk
 \t\t\tMessageExAlt 4.5 "#4|Dossier Unlocked: Desert Coroner (+5 Medicine, +10 Max HP)"
 \t\tendif
-\t\tif fVal >= 75 && (Player.ActorHasEffect rPerkII) == 0
+\t\tif fVal >= 75 && (Player.IsSpellTargetAlt rPerkII) == 0
 \t\t\tPlayer.AddSpell rPerkII
 \t\t\tMessageExAlt 4.5 "#5|Master Dossier: Desert Coroner II (+1 PER, +15 Max HP)"
 \t\tendif
@@ -1033,8 +1096,8 @@ begin Function { ref rDead, ref rKiller }
 
 \t; Capstone: all 6 Rank I Dossier abilities unlocked
 \tlet rCap := BuildRef iModIdx 2134
-\tif (Player.ActorHasEffect rCap) == 0
-\t\tif (Player.ActorHasEffect (BuildRef iModIdx 2070)) && (Player.ActorHasEffect (BuildRef iModIdx 2071)) && (Player.ActorHasEffect (BuildRef iModIdx 2072)) && (Player.ActorHasEffect (BuildRef iModIdx 2073)) && (Player.ActorHasEffect (BuildRef iModIdx 2074)) && (Player.ActorHasEffect (BuildRef iModIdx 2075))
+\tif (Player.IsSpellTargetAlt rCap) == 0
+\t\tif (Player.IsSpellTargetAlt (BuildRef iModIdx 2070)) && (Player.IsSpellTargetAlt (BuildRef iModIdx 2071)) && (Player.IsSpellTargetAlt (BuildRef iModIdx 2072)) && (Player.IsSpellTargetAlt (BuildRef iModIdx 2073)) && (Player.IsSpellTargetAlt (BuildRef iModIdx 2074)) && (Player.IsSpellTargetAlt (BuildRef iModIdx 2075))
 \t\t\tPlayer.AddSpell rCap
 \t\t\tMessageExAlt 5.5 "#5|Dossier Capstone Unlocked: Mojave Coroner (+1 LCK, +10 AP, +5%% Crit)"
 \t\tendif

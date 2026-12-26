@@ -1,8 +1,6 @@
 ; Mojave Combat -- Save-load xNVSE handlers & init
 SetNumericGameSetting "fMinDamMultiplier" 0.05
 SetNumericGameSetting "fMaxArmorRating" 90.0
-SetEventHandler "OnEquip" (CompileScript "MAW_OnEquipChange.txt")
-SetEventHandler "OnUnequip" (CompileScript "MAW_OnEquipChange.txt")
 SetEventHandler "OnDeath" (CompileScript "MD_OnDeath.txt")
 CallAfterSeconds 0.25 (CompileScript "MAW_Update.txt")
 CallAfterSeconds 1.5 (CompileScript "MA_InitLoad.txt")

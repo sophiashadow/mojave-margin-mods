@@ -1,6 +1,6 @@
 begin Function { }
 	int iEx
-	ref rInChapel
+	ref rChapel
 	ref rAnchor
 	ref rArrival
 
@@ -13,11 +13,11 @@ begin Function { }
 		return
 	endif
 
-	let rInChapel := BuildRef iEx 2072
+	let rChapel := BuildRef iEx 2304
 	let rAnchor := BuildRef iEx 2287
 	let rArrival := BuildRef iEx 2272
 
-	if (GetGlobalValue rInChapel) == 0
+	if Player.GetParentCell != rChapel
 		rAnchor.MoveTo Player
 		SetGlobalValue "EX_InChapel" 1
 		Player.MoveTo rArrival

@@ -1,0 +1,14 @@
+begin Function { int iMenuID }
+	int iModIdx
+	float fCaps
+
+	if iMenuID != 1008
+		return
+	endif
+	let iModIdx := GetModIndex "MojaveRhythms.esp"
+	if iModIdx == 255
+		return
+	endif
+	let fCaps := Player.GetItemCount (BuildRef 0 15)
+	SetGlobalValue "MT_ContOpenCaps" fCaps
+end

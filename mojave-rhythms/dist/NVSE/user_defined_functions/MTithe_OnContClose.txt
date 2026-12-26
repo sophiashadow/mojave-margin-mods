@@ -1,0 +1,31 @@
+begin Function { int iMenuID }
+	int iModIdx
+	ref rOpen
+	ref rDropPool
+	ref rDropTick
+	float fOpen
+	float fClose
+	float fDiff
+
+	if iMenuID != 1008
+		return
+	endif
+	let iModIdx := GetModIndex "MojaveRhythms.esp"
+	if iModIdx == 255
+		return
+	endif
+	let rOpen := BuildRef iModIdx 2056
+	let fOpen := GetGlobalValue rOpen
+	if fOpen < 0
+		return
+	endif
+	let fClose := Player.GetItemCount (BuildRef 0 15)
+	SetGlobalValue "MT_ContOpenCaps" -1
+	let fDiff := fOpen - fClose
+	if fDiff > 0.5
+		let rDropPool := BuildRef iModIdx 2054
+		let rDropTick := BuildRef iModIdx 2055
+		SetGlobalValue "MT_DroppedPool" ((GetGlobalValue rDropPool) + fDiff)
+		SetGlobalValue "MT_DroppedTick" ((GetGlobalValue rDropTick) + fDiff)
+	endif
+end

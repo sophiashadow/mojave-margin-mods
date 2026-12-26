@@ -1,0 +1,426 @@
+begin Function { }
+	ref rNight
+	ref rNoon
+	ref rDust
+	ref rHaze
+	ref rRain
+	ref rStorm
+	ref rClean
+	ref rWarm
+	ref rHot
+	ref rGhost
+	ref rCivic
+	ref rSovereign
+	ref rDread
+	ref rConv
+	ref rCur
+	ref rWindClear
+	ref rWindDust
+	ref rHazeWaste
+	ref rHazeBlack
+	ref rHazeJacob
+	ref rHazeSearch
+	ref rHazeSearch2
+	ref rHazeStrip
+	ref rHazeUrban
+	ref rHazeDam
+	ref rStormBattle
+	ref rStormFinal
+	ref rStormLegate
+	ref rRainNarrows
+	ref rRainZion
+	ref rHazeDMFog
+	ref rStormToxicCloud
+	ref rStormToxic
+	ref rHazeLRFogHigh
+	ref rHazeLRFog
+	ref rStormNuked
+	ref rStormNuke
+	ref rStormDivide
+	ref rStormForbidden
+	ref rRepNCR
+	ref rRepLegion
+	ref rRepStrip
+	ref rRepFollowers
+	ref rRepGoodsprings
+	ref rRepBOS
+	int iModIdx
+	int iHH
+	int iDM
+	int iLR
+	int iOWB
+	int iOutdoors
+	int iWant
+	int iRadTier
+	int iFame40
+	int iInf40
+	int iKnown
+	int iMaxInf
+	int iRepTier
+	int iAlign
+	float fHour
+	float fRads
+	float fFame
+	float fInf
+	float fTotFame
+	float fTotInf
+
+	let iModIdx := GetModIndex "MojaveRhythms.esp"
+	if iModIdx == 255
+		return
+	endif
+
+	let rNight := BuildRef iModIdx 2064
+	let rNoon := BuildRef iModIdx 2065
+	let rDust := BuildRef iModIdx 2068
+	let rHaze := BuildRef iModIdx 2069
+	let rRain := BuildRef iModIdx 2070
+	let rStorm := BuildRef iModIdx 2071
+	let rClean := BuildRef iModIdx 2096
+	let rWarm := BuildRef iModIdx 2097
+	let rHot := BuildRef iModIdx 2098
+	let rGhost := BuildRef iModIdx 2104
+	let rCivic := BuildRef iModIdx 2105
+	let rSovereign := BuildRef iModIdx 2106
+	let rDread := BuildRef iModIdx 2107
+	let rConv := BuildRef iModIdx 2108
+
+	let iOutdoors := 1
+	if Player.IsInInterior
+		let iOutdoors := 0
+	endif
+
+	; --- 1. VIGIL (day/night outdoor rhythm) ---
+	let fHour := GameHour
+	if iOutdoors == 1 && (fHour >= 20.0 || fHour < 5.0)
+		if Player.IsSpellTargetAlt rNoon
+			Player.RemoveSpell rNoon
+		endif
+		if (Player.IsSpellTargetAlt rNight) == 0
+			Player.AddSpell rNight
+		endif
+	elseif iOutdoors == 1 && fHour >= 10.0 && fHour < 16.0
+		if Player.IsSpellTargetAlt rNight
+			Player.RemoveSpell rNight
+		endif
+		if (Player.IsSpellTargetAlt rNoon) == 0
+			Player.AddSpell rNoon
+		endif
+	else
+		if Player.IsSpellTargetAlt rNight
+			Player.RemoveSpell rNight
+		endif
+		if Player.IsSpellTargetAlt rNoon
+			Player.RemoveSpell rNoon
+		endif
+	endif
+
+	; --- 2. CLOUDBREAK (outdoor weather attunement) ---
+	; NVWastelandClearWindy
+	let rWindClear := BuildRef 0 1173218
+	; HVDustStorm
+	let rWindDust := BuildRef 0 931730
+	; NVWastelandHazy
+	let rHazeWaste := BuildRef 0 1051214
+	; NVBlackMountainWeather
+	let rHazeBlack := BuildRef 0 1448330
+	; NVJacobstownWeather
+	let rHazeJacob := BuildRef 0 1461156
+	; NVSearchlightWeather
+	let rHazeSearch := BuildRef 0 1512068
+	; NVSearchlightWeather2
+	let rHazeSearch2 := BuildRef 0 1520999
+	; NVTheStripWeather
+	let rHazeStrip := BuildRef 0 1446465
+	; NVUrbanClear
+	let rHazeUrban := BuildRef 0 1520996
+	; NVHooverDamWeather
+	let rHazeDam := BuildRef 0 1521289
+	; NVHooverBattleWeather
+	let rStormBattle := BuildRef 0 1523699
+	; NVHooverFinalBattle
+	let rStormFinal := BuildRef 0 1523839
+	; NVLegateBattleWeather
+	let rStormLegate := BuildRef 0 1521127
+
+	let iHH := GetModIndex "HonestHearts.esm"
+	if iHH != 255
+		; NVDLC02TheNarrowsRainWeather
+		let rRainNarrows := BuildRef iHH 60904
+		; NVDLC02ZVRainWeather
+		let rRainZion := BuildRef iHH 68728
+	endif
+
+	let iDM := GetModIndex "DeadMoney.esm"
+	if iDM != 255
+		; NVDLC01FogWeather
+		let rHazeDMFog := BuildRef iDM 15727
+		; NVDLC01ToxicCloudWeather
+		let rStormToxicCloud := BuildRef iDM 58332
+		; NVDLC01ToxicWeather
+		let rStormToxic := BuildRef iDM 24534
+	endif
+
+	let iLR := GetModIndex "LonesomeRoad.esm"
+	if iLR != 255
+		; NVDLC04HRWeatherFoggy
+		let rHazeLRFogHigh := BuildRef iLR 53052
+		; NVDLC04LRWeatherFoggy
+		let rHazeLRFog := BuildRef iLR 32175
+		; NVDLC04NukedWeather
+		let rStormNuked := BuildRef iLR 48983
+		; NVDLC04NukeWeather
+		let rStormNuke := BuildRef iLR 48330
+		; NVDLC04DivideWeather
+		let rStormDivide := BuildRef iLR 11493
+	endif
+
+	let iOWB := GetModIndex "OldWorldBlues.esm"
+	if iOWB != 255
+		; NVDLC03ForbiddenZoneWeather
+		let rStormForbidden := BuildRef iOWB 58758
+	endif
+
+	let iWant := 0
+	if iOutdoors == 1
+		let rCur := GetCurrentWeather
+		if rCur != 0
+			if rCur == rWindClear || rCur == rWindDust
+				let iWant := 1
+			elseif rCur == rHazeWaste || rCur == rHazeBlack || rCur == rHazeJacob || rCur == rHazeSearch || rCur == rHazeSearch2 || rCur == rHazeStrip || rCur == rHazeUrban || rCur == rHazeDam || rCur == rHazeDMFog || rCur == rHazeLRFogHigh || rCur == rHazeLRFog
+				let iWant := 2
+			elseif rCur == rRainNarrows || rCur == rRainZion
+				let iWant := 3
+			elseif rCur == rStormBattle || rCur == rStormFinal || rCur == rStormLegate || rCur == rStormToxicCloud || rCur == rStormToxic || rCur == rStormNuked || rCur == rStormNuke || rCur == rStormDivide || rCur == rStormForbidden
+				let iWant := 4
+			endif
+		endif
+	endif
+
+	if iWant != 1 && Player.IsSpellTargetAlt rDust
+		Player.RemoveSpell rDust
+	endif
+	if iWant != 2 && Player.IsSpellTargetAlt rHaze
+		Player.RemoveSpell rHaze
+	endif
+	if iWant != 3 && Player.IsSpellTargetAlt rRain
+		Player.RemoveSpell rRain
+	endif
+	if iWant != 4 && Player.IsSpellTargetAlt rStorm
+		Player.RemoveSpell rStorm
+	endif
+	if iWant == 1
+		if (Player.IsSpellTargetAlt rDust) == 0
+			Player.AddSpell rDust
+		endif
+	elseif iWant == 2
+		if (Player.IsSpellTargetAlt rHaze) == 0
+			Player.AddSpell rHaze
+		endif
+	elseif iWant == 3
+		if (Player.IsSpellTargetAlt rRain) == 0
+			Player.AddSpell rRain
+		endif
+	elseif iWant == 4
+		if (Player.IsSpellTargetAlt rStorm) == 0
+			Player.AddSpell rStorm
+		endif
+	endif
+
+	; --- 3. DOSIMETER (radiation risk/reward tiers) ---
+	let fRads := Player.GetAV RadiationRads
+	if fRads < 200
+		let iRadTier := 1
+	elseif fRads < 600
+		let iRadTier := 2
+	else
+		let iRadTier := 3
+	endif
+	if iRadTier != 1 && Player.IsSpellTargetAlt rClean
+		Player.RemoveSpell rClean
+	endif
+	if iRadTier != 2 && Player.IsSpellTargetAlt rWarm
+		Player.RemoveSpell rWarm
+	endif
+	if iRadTier != 3 && Player.IsSpellTargetAlt rHot
+		Player.RemoveSpell rHot
+	endif
+	if iRadTier == 1 && (Player.IsSpellTargetAlt rClean) == 0
+		Player.AddSpell rClean
+	elseif iRadTier == 2 && (Player.IsSpellTargetAlt rWarm) == 0
+		Player.AddSpell rWarm
+	elseif iRadTier == 3 && (Player.IsSpellTargetAlt rHot) == 0
+		Player.AddSpell rHot
+	endif
+
+	; --- 4. WHISPER (major faction reputation standing) ---
+	let iFame40 := 0
+	let iInf40 := 0
+	let iKnown := 0
+	let iMaxInf := 0
+	let fTotFame := 0
+	let fTotInf := 0
+	; RepNVNCR
+	let rRepNCR := BuildRef 0 1000414
+	let fFame := GetReputation rRepNCR 1
+	let fInf := GetReputation rRepNCR 0
+	let fTotFame := fTotFame + fFame
+	let fTotInf := fTotInf + fInf
+	if fFame >= 40
+		let iFame40 := iFame40 + 1
+	endif
+	if fInf >= 40
+		let iInf40 := iInf40 + 1
+	endif
+	if fFame >= 25 || fInf >= 25
+		let iKnown := 1
+	endif
+	if fInf > iMaxInf
+		let iMaxInf := fInf
+	endif
+	; RepNVCaesarsLegion
+	let rRepLegion := BuildRef 0 1000413
+	let fFame := GetReputation rRepLegion 1
+	let fInf := GetReputation rRepLegion 0
+	let fTotFame := fTotFame + fFame
+	let fTotInf := fTotInf + fInf
+	if fFame >= 40
+		let iFame40 := iFame40 + 1
+	endif
+	if fInf >= 40
+		let iInf40 := iInf40 + 1
+	endif
+	if fFame >= 25 || fInf >= 25
+		let iKnown := 1
+	endif
+	if fInf > iMaxInf
+		let iMaxInf := fInf
+	endif
+	; RepNVTheStrip
+	let rRepStrip := BuildRef 0 1150817
+	let fFame := GetReputation rRepStrip 1
+	let fInf := GetReputation rRepStrip 0
+	let fTotFame := fTotFame + fFame
+	let fTotInf := fTotInf + fInf
+	if fFame >= 40
+		let iFame40 := iFame40 + 1
+	endif
+	if fInf >= 40
+		let iInf40 := iInf40 + 1
+	endif
+	if fFame >= 25 || fInf >= 25
+		let iKnown := 1
+	endif
+	if fInf > iMaxInf
+		let iMaxInf := fInf
+	endif
+	; RepNVFollowers
+	let rRepFollowers := BuildRef 0 1198801
+	let fFame := GetReputation rRepFollowers 1
+	let fInf := GetReputation rRepFollowers 0
+	let fTotFame := fTotFame + fFame
+	let fTotInf := fTotInf + fInf
+	if fFame >= 40
+		let iFame40 := iFame40 + 1
+	endif
+	if fInf >= 40
+		let iInf40 := iInf40 + 1
+	endif
+	if fFame >= 25 || fInf >= 25
+		let iKnown := 1
+	endif
+	if fInf > iMaxInf
+		let iMaxInf := fInf
+	endif
+	; RepNVGoodsprings
+	let rRepGoodsprings := BuildRef 0 1068066
+	let fFame := GetReputation rRepGoodsprings 1
+	let fInf := GetReputation rRepGoodsprings 0
+	let fTotFame := fTotFame + fFame
+	let fTotInf := fTotInf + fInf
+	if fFame >= 40
+		let iFame40 := iFame40 + 1
+	endif
+	if fInf >= 40
+		let iInf40 := iInf40 + 1
+	endif
+	if fFame >= 25 || fInf >= 25
+		let iKnown := 1
+	endif
+	if fInf > iMaxInf
+		let iMaxInf := fInf
+	endif
+	; RepNVBrotherhood
+	let rRepBOS := BuildRef 0 1173090
+	let fFame := GetReputation rRepBOS 1
+	let fInf := GetReputation rRepBOS 0
+	let fTotFame := fTotFame + fFame
+	let fTotInf := fTotInf + fInf
+	if fFame >= 40
+		let iFame40 := iFame40 + 1
+	endif
+	if fInf >= 40
+		let iInf40 := iInf40 + 1
+	endif
+	if fFame >= 25 || fInf >= 25
+		let iKnown := 1
+	endif
+	if fInf > iMaxInf
+		let iMaxInf := fInf
+	endif
+	let iRepTier := 0
+	if iInf40 >= 2 || (iMaxInf >= 40 && fTotInf > fTotFame)
+		let iRepTier := 4
+	elseif iFame40 >= 2
+		let iRepTier := 3
+	elseif iFame40 >= 1
+		let iRepTier := 2
+	elseif iKnown == 0
+		let iRepTier := 1
+	endif
+	if iRepTier != 1 && Player.IsSpellTargetAlt rGhost
+		Player.RemoveSpell rGhost
+	endif
+	if iRepTier != 2 && Player.IsSpellTargetAlt rCivic
+		Player.RemoveSpell rCivic
+	endif
+	if iRepTier != 3 && Player.IsSpellTargetAlt rSovereign
+		Player.RemoveSpell rSovereign
+	endif
+	if iRepTier != 4 && Player.IsSpellTargetAlt rDread
+		Player.RemoveSpell rDread
+	endif
+	if iRepTier == 1 && (Player.IsSpellTargetAlt rGhost) == 0
+		Player.AddSpell rGhost
+	elseif iRepTier == 2 && (Player.IsSpellTargetAlt rCivic) == 0
+		Player.AddSpell rCivic
+	elseif iRepTier == 3 && (Player.IsSpellTargetAlt rSovereign) == 0
+		Player.AddSpell rSovereign
+	elseif iRepTier == 4 && (Player.IsSpellTargetAlt rDread) == 0
+		Player.AddSpell rDread
+	endif
+
+	; --- 5. FALSE LIGHT CONVERGENCE (2+ intense rhythms aligned) ---
+	let iAlign := 0
+	if (Player.IsSpellTargetAlt rNight) || (Player.IsSpellTargetAlt rNoon)
+		let iAlign := iAlign + 1
+	endif
+	if iWant > 0
+		let iAlign := iAlign + 1
+	endif
+	if iRadTier >= 2
+		let iAlign := iAlign + 1
+	endif
+	if iRepTier >= 3
+		let iAlign := iAlign + 1
+	endif
+	if iAlign >= 2
+		if (Player.IsSpellTargetAlt rConv) == 0
+			Player.AddSpell rConv
+			MessageExAlt 4.5 "#5|False Light Convergence: Rhythms align (+10%% Crit, +15 AP, +1 LCK)."
+		endif
+	elseif Player.IsSpellTargetAlt rConv
+		Player.RemoveSpell rConv
+	endif
+
+end

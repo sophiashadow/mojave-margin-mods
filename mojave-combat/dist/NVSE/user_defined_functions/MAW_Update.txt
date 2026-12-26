@@ -3,7 +3,10 @@ begin Function { }
 	ref rMedium
 	ref rHeavy
 	ref rPower
+	ref rWind
+	ref rShock
 	int iModIdx
+	int iGen
 
 	let iModIdx := GetModIndex "MojaveCombat.esp"
 	if iModIdx == 255
@@ -16,16 +19,28 @@ begin Function { }
 	let rPower := BuildRef iModIdx 2067
 
 	; Remove legacy Player-only pre-DT DR abilities so Player & NPCs share identical rules
-	if Player.ActorHasEffect rLight
+	if Player.IsSpellTargetAlt rLight
 		Player.RemoveSpell rLight
 	endif
-	if Player.ActorHasEffect rMedium
+	if Player.IsSpellTargetAlt rMedium
 		Player.RemoveSpell rMedium
 	endif
-	if Player.ActorHasEffect rHeavy
+	if Player.IsSpellTargetAlt rHeavy
 		Player.RemoveSpell rHeavy
 	endif
-	if Player.ActorHasEffect rPower
+	if Player.IsSpellTargetAlt rPower
 		Player.RemoveSpell rPower
+	endif
+
+	; Re-schedule orphaned Trauma timers cleared by save/load
+	let rWind := BuildRef iModIdx 2068
+	let rShock := BuildRef iModIdx 2069
+	if Player.IsSpellTargetAlt rWind
+		CallAfterSeconds 5.0 (CompileScript "MT_EndWind.txt")
+	endif
+	if Player.IsSpellTargetAlt rShock
+		let iGen := GetGlobalValue (BuildRef iModIdx 2056)
+		CallAfterSeconds 5.0 (CompileScript "MT_CheckRecovery.txt")
+		CallAfterSeconds 30 (CompileScript "MT_ClearShock.txt") 0 iGen
 	endif
 end

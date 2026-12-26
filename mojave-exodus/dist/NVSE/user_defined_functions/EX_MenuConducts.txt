@@ -18,13 +18,13 @@ begin Function { int iBtn }
 	let rS1 := BuildRef iEx 2104
 	let rS2 := BuildRef iEx 2105
 	let rS3 := BuildRef iEx 2106
-	if Player.ActorHasEffect rS1
+	if Player.IsSpellTargetAlt rS1
 		Player.RemoveSpell rS1
 	endif
-	if Player.ActorHasEffect rS2
+	if Player.IsSpellTargetAlt rS2
 		Player.RemoveSpell rS2
 	endif
-	if Player.ActorHasEffect rS3
+	if Player.IsSpellTargetAlt rS3
 		Player.RemoveSpell rS3
 	endif
 

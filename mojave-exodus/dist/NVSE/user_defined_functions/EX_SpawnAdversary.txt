@@ -1,5 +1,8 @@
 begin Function { int iForceAuditor }
 	int iEx
+	int iMc
+	int iMr
+	int iHasCoroner
 	ref rAct
 	ref rRoad
 	ref rClock
@@ -19,9 +22,14 @@ begin Function { int iForceAuditor }
 	float fE
 	float fL
 	float fTot
+	float fCntDur
+	float fLvl
 
 	let iEx := GetModIndex "MojaveExodus.esp"
 	if iEx == 255
+		return
+	endif
+	if MenuMode
 		return
 	endif
 	if Player.IsInInterior
@@ -46,6 +54,25 @@ begin Function { int iForceAuditor }
 		let rEnemy := BuildRef iEx 2163
 	endif
 
+	; Cross-suite synergy: Mojave Coroner shortens Adversary Mask counter duration
+	let fCntDur := 60.0
+	let iHasCoroner := 0
+	let iMc := GetModIndex "MojaveCombat.esp"
+	if iMc != 255
+		if Player.IsSpellTargetAlt (BuildRef iMc 2134)
+			let fCntDur := 35.0
+			let iHasCoroner := 1
+		endif
+	endif
+
+	; Cross-suite synergy: False Light Convergence atmospheric reaction
+	let iMr := GetModIndex "MojaveRhythms.esp"
+	if iMr != 255
+		if Player.IsSpellTargetAlt (BuildRef iMr 2108)
+			MessageExAlt 4.5 "#5|The Convergence hums in the glare as your Adversary arrives."
+		endif
+	endif
+
 	; History, Not Icon check
 	let rH1 := BuildRef iEx 2059
 	let rH2 := BuildRef iEx 2060
@@ -59,18 +86,30 @@ begin Function { int iForceAuditor }
 		if fN > (fTot * 0.60)
 			let rCnt := BuildRef iEx 2108
 			Player.AddSpell rCnt
-			MessageExAlt 5.0 "#2|They read your Veil: Mask of Nyx countered for 60s."
-			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
+			if iHasCoroner == 1
+				MessageExAlt 5.0 "#2|They read your Veil: Mask of Nyx countered for 35s (Coroner)."
+			else
+				MessageExAlt 5.0 "#2|They read your Veil: Mask of Nyx countered for 60s."
+			endif
+			CallAfterSeconds fCntDur (CompileScript "EX_ClearCounters.txt")
 		elseif fE > (fTot * 0.60)
 			let rCnt := BuildRef iEx 2109
 			Player.AddSpell rCnt
-			MessageExAlt 5.0 "#2|They measured your Blade: Mask of Eris countered for 60s."
-			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
+			if iHasCoroner == 1
+				MessageExAlt 5.0 "#2|They measured your Blade: Mask of Eris countered for 35s (Coroner)."
+			else
+				MessageExAlt 5.0 "#2|They measured your Blade: Mask of Eris countered for 60s."
+			endif
+			CallAfterSeconds fCntDur (CompileScript "EX_ClearCounters.txt")
 		elseif fL > (fTot * 0.60)
 			let rCnt := BuildRef iEx 2110
 			Player.AddSpell rCnt
-			MessageExAlt 5.0 "#2|They shielded against your Eye: Mask of Lilith countered for 60s."
-			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
+			if iHasCoroner == 1
+				MessageExAlt 5.0 "#2|They shielded against your Eye: Mask of Lilith countered for 35s (Coroner)."
+			else
+				MessageExAlt 5.0 "#2|They shielded against your Eye: Mask of Lilith countered for 60s."
+			endif
+			CallAfterSeconds fCntDur (CompileScript "EX_ClearCounters.txt")
 		else
 			SetGlobalValue "EX_Untaggable" ((GetGlobalValue rUntag) + 1)
 			if (GetGlobalValue rClock) > 0
@@ -80,15 +119,51 @@ begin Function { int iForceAuditor }
 		endif
 	endif
 
-	; Spawn 950 units ahead of player using Sin/Cos of Z angle
+	; Spawn 650 units ahead of player using Sin/Cos of Z angle
 	let fAng := Player.GetAngle Z
-	let fX := (Player.GetPos X) + (950.0 * (Sin fAng))
-	let fY := (Player.GetPos Y) + (950.0 * (Cos fAng))
-	let fZ := (Player.GetPos Z) + 32.0
+	let fX := (Player.GetPos X) + (650.0 * (Sin fAng))
+	let fY := (Player.GetPos Y) + (650.0 * (Cos fAng))
+	let fZ := (Player.GetPos Z) + 16.0
 
 	let rRef := Player.PlaceAtMe rEnemy 1
-	rRef.SetPos X fX
-	rRef.SetPos Y fY
-	rRef.SetPos Z fZ
-	rRef.StartCombat Player
+	if rRef != 0
+		SetGlobalValue "EX_AdvActive" 1
+		let fLvl := Player.GetLevel
+		if rEnemy == (BuildRef iEx 2160)
+			; Inquisition Cataloguer: ranged Energy specialist
+			rRef.ModAV Health (40 + (fLvl * 8))
+			rRef.AddItem (BuildRef 0 17206) 1 1
+			rRef.EquipItem (BuildRef 0 17206) 0 1
+			rRef.AddItem (BuildRef 0 17541) 24 1
+			rRef.AddItem (BuildRef 0 209023) 1 1
+			rRef.EquipItem (BuildRef 0 209023) 0 1
+			rRef.AddItem (BuildRef iEx 2506) 1 1
+		elseif rEnemy == (BuildRef iEx 2161)
+			; Tithe-House Auditor-Hunter: marksman & debt collector
+			rRef.ModAV Health (60 + (fLvl * 10))
+			rRef.AddItem (BuildRef 0 17203) 1 1
+			rRef.EquipItem (BuildRef 0 17203) 0 1
+			rRef.AddItem (BuildRef 0 439612) 16 1
+			rRef.AddItem (BuildRef 0 132128) 1 1
+			rRef.EquipItem (BuildRef 0 132128) 0 1
+			rRef.AddItem (BuildRef 0 15) 150 1
+		elseif rEnemy == (BuildRef iEx 2162)
+			; Chapter-House Warden: armored melee bruiser
+			rRef.ModAV Health (90 + (fLvl * 12))
+			rRef.AddItem (BuildRef 0 17234) 1 1
+			rRef.EquipItem (BuildRef 0 17234) 0 1
+			rRef.AddItem (BuildRef 0 132128) 1 1
+			rRef.EquipItem (BuildRef 0 132128) 0 1
+			rRef.AddItem (BuildRef iEx 2507) 1 1
+		elseif rEnemy == (BuildRef iEx 2163)
+			; Geometry Sentinel: hardened automaton
+			rRef.ModAV Health (100 + (fLvl * 12))
+			rRef.ModAV DamageThreshold 8
+			rRef.AddItem (BuildRef 0 211910) 2 1
+		endif
+		rRef.SetPos X fX
+		rRef.SetPos Y fY
+		rRef.SetPos Z fZ
+		rRef.StartCombat Player
+	endif
 end

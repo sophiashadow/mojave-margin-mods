@@ -1,0 +1,6 @@
+begin Function { ref rActor }
+	if rActor != 0 && rActor.GetDead
+		rActor.Disable
+		rActor.MarkForDelete
+	endif
+end

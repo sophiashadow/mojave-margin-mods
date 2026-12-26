@@ -1,11 +1,11 @@
 # Mojave Rhythms
 
-Unifies five living-world **FALSE LIGHT** rhythm tracks into a single lightweight plugin — **zero `WTHR` / `NPC_` / `FACT` / `WEAP` / `ARMO` edits**. Four world-state checks share one consolidated `30s` tick (`MR_WorldTick.txt`) to keep script overhead minimal on large modlists.
+Unifies five living-world **FALSE LIGHT** rhythm tracks into a single lightweight plugin — **zero `WTHR` / `NPC_` / `FACT` / `WEAP` / `ARMO` edits**. Four world-state checks share one pure evaluator (`MR_UpdateWorld.txt`), driven by a consolidated `30s` tick (`MR_WorldTick.txt`) and an instant `0.5s` `OnCellEnter` refresh (`MR_OnCellEnter.txt`) so interior/exterior transitions clear or apply *Vigil*/*Cloudbreak* promptly.
 
 ## Integrated Systems
 1. **Vigil** *(30s unified tick)* — Outdoor day/night rhythm: *Night Watch* (`20:00–05:00`, `+10 Sneak`, `+1 PER`, `+5% Crit`) and *Noon Glare* (`10:00–16:00`, `+10 Energy`, `-1 PER`). Clears indoors.
 2. **Cloudbreak** *(30s unified tick)* — Weather-attuned gifts for real Mojave & optional DLC skies: *Dust Squall*, *Haze Veil*, *Sky Weeps* (Honest Hearts rain), and *False Light Storm* (battle / toxic / Divide / nuclear skies). Clears indoors.
-3. **Tithe & Ledger** *(gross `OnSell` + `OnDrop` tracking + 5s non-barter reconciliation)* — Persistent `GLOB` cap ledger with **9 economy modifiers**: exclusive Purse tiers (*Empty Pockets*, *Fat Purse*, *Coin-Heavy*), cumulative earned Ledger ranks (*First Coin*, *Market Sense*, *Ledger Mastery*), and cumulative spent Tithe ranks (*Debtor's Ease*, *Spender's Sway*, *Prodigal's Grace*). Tracks gross buys and sells separately via `OnSell` + `GetCalculatedItemValue 1` and ignores dropped/re-picked caps via `OnDrop`.
+3. **Tithe & Ledger** *(gross `OnSell` + `OnDrop` + `ContainerMenu 1008` tracking + 5s non-barter reconciliation)* — Persistent `GLOB` cap ledger with **9 economy modifiers**: exclusive Purse tiers (*Empty Pockets*, *Fat Purse*, *Coin-Heavy*), cumulative earned Ledger ranks (*First Coin*, *Market Sense*, *Ledger Mastery*), and cumulative spent Tithe ranks (*Debtor's Ease*, *Spender's Sway*, *Prodigal's Grace*). Tracks gross buys and sells separately via `OnSell` + `GetCalculatedItemValue 1`, ignores dropped/re-picked caps via `OnDrop`, and ignores caps moved into/out of containers via `gr_MojaveRhythms.txt` (`MTithe_OnContOpen`/`MTithe_OnContClose`).
 4. **Dosimeter** *(30s unified tick)* — Radiation risk/reward tiers:
    - **Clean Blood** (`< 200 rads`): `+1 END`, `+5 Medicine`
    - **Warm Ash** (`200–599 rads`): `+10 Energy Weapons`, `+10 Rad Resist`, `-1 CHA`

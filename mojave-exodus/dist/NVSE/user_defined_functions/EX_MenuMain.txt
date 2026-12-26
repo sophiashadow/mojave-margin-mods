@@ -4,6 +4,7 @@ begin Function { int iBtn }
 	ref rPull
 	ref rHunter
 	ref rBuff
+	float fMaxHP
 	float fPct
 
 	let iEx := GetModIndex "MojaveExodus.esp"
@@ -17,7 +18,11 @@ begin Function { int iBtn }
 		call (CompileScript "EX_OpenConducts.txt")
 	elseif iBtn == 2
 		let rOath := BuildRef iEx 2069
-		let fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
+		let fMaxHP := Player.GetPermAV Health
+		if fMaxHP <= 0
+			let fMaxHP := Player.GetBaseAV Health
+		endif
+		let fPct := (Player.GetAV Health) / fMaxHP
 		if (GetGlobalValue rOath) != 0
 			MessageExAlt 3.5 "#0|Your Oath is already burned for this Act."
 		elseif fPct > 0.35
@@ -31,7 +36,7 @@ begin Function { int iBtn }
 			Player.RestoreAV Health 999
 			let rBuff := BuildRef iEx 2107
 			Player.AddSpell rBuff
-			CallAfterSeconds 20 (CompileScript "EX_ClearBuff.txt")
+			CallAfterSeconds 20 (CompileScript "EX_ClearBuff.txt") 0 2107
 			MessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull +1. An Auditor hunts you."
 		endif
 	elseif iBtn == 3

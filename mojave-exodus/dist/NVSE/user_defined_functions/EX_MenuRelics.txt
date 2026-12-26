@@ -36,7 +36,7 @@ begin Function { int iBtn }
 		if iBtn == 0 && (GetGlobalValue rG) == 1
 			SetGlobalValue "EX_RelicOphite" 0
 			Player.AddSpell (BuildRef iEx 2096)
-			CallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt")
+			CallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt") 0 2096
 			MessageExAlt 4.5 "#1|Worked Ophite Key: +20 Science, +20 Sneak, +2 PER (120s)."
 		elseif iBtn == 1 && (GetGlobalValue rG) >= 0
 			SetGlobalValue "EX_RelicOphite" -1
@@ -87,7 +87,7 @@ begin Function { int iBtn }
 			SetGlobalValue "EX_RelicCrown" 0
 			SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 2)
 			Player.AddSpell (BuildRef iEx 2097)
-			CallAfterSeconds 45 (CompileScript "EX_ClearBuff.txt")
+			CallAfterSeconds 45 (CompileScript "EX_ClearBuff.txt") 0 2097
 			MessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
 		elseif iBtn == 5 && (GetGlobalValue rG) >= 0
 			SetGlobalValue "EX_RelicCrown" -1
@@ -110,7 +110,7 @@ begin Function { int iBtn }
 		if iBtn == 6 && (GetGlobalValue rG) == 1
 			SetGlobalValue "EX_RelicLamp" 0
 			Player.AddSpell (BuildRef iEx 2098)
-			CallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt")
+			CallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt") 0 2098
 			MessageExAlt 4.5 "#1|Worked Ward-Keeper's Lamp: +2 PER, +15 Medicine (120s)."
 		elseif iBtn == 7 && (GetGlobalValue rG) >= 0
 			SetGlobalValue "EX_RelicLamp" -1

@@ -7,8 +7,10 @@ begin Function { }
 	ref rCond
 	ref rCondSpel
 	ref rOath
+	ref rOathNotif
 	ref rBody
 	ref rBare
+	float fMaxHP
 	float fPct
 
 	let rTarget := GetSelf
@@ -33,7 +35,7 @@ begin Function { }
 				if iSkill == 34 || iSkill == 41 || iSkill == 35
 					SetGlobalValue "EX_Conduct" 0
 					let rCondSpel := BuildRef iEx 2104
-					if Player.ActorHasEffect rCondSpel
+					if Player.IsSpellTargetAlt rCondSpel
 						Player.RemoveSpell rCondSpel
 					endif
 					MessageExAlt 4.0 "#0|Conduct Broken: Vow of the Blade violated by ranged fire."
@@ -49,17 +51,25 @@ begin Function { }
 			if rBody
 				SetGlobalValue "EX_Conduct" 0
 				let rCondSpel := BuildRef iEx 2106
-				if Player.ActorHasEffect rCondSpel
+				if Player.IsSpellTargetAlt rCondSpel
 					Player.RemoveSpell rCondSpel
 				endif
 				MessageExAlt 4.0 "#0|Conduct Broken: Vow of the Bare Face violated by armor."
 			endif
 		endif
 
-		let fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
-		let rOath := BuildRef iEx 2069
-		if fPct <= 0.35 && (GetGlobalValue rOath) == 0
-			MessageExAlt 3.0 "#5|Oath-Burn Ready: Open Ledger with the semicolon key to survive this moment."
+		let fMaxHP := Player.GetPermAV Health
+		if fMaxHP <= 0
+			let fMaxHP := Player.GetBaseAV Health
+		endif
+		if fMaxHP > 0
+			let fPct := (Player.GetAV Health) / fMaxHP
+			let rOath := BuildRef iEx 2069
+			let rOathNotif := BuildRef iEx 2075
+			if fPct <= 0.35 && (GetGlobalValue rOath) == 0 && (GetGlobalValue rOathNotif) == 0
+				SetGlobalValue "EX_OathNotified" 1
+				MessageExAlt 3.5 "#5|Oath-Burn Ready: Open Ledger with [;] to survive this moment."
+			endif
 		endif
 	endif
 end

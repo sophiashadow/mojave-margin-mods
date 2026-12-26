@@ -20,7 +20,10 @@ begin Function { }
 		return
 	endif
 
-	let fMaxHP := Player.GetBaseAV Health
+	let fMaxHP := Player.GetPermAV Health
+	if fMaxHP <= 0
+		let fMaxHP := Player.GetBaseAV Health
+	endif
 	if fMaxHP <= 0
 		return
 	endif
@@ -30,11 +33,11 @@ begin Function { }
 	let rWind := BuildRef iModIdx 2068
 	let rShock := BuildRef iModIdx 2069
 
-	if fPct < 0.30 && (Player.ActorHasEffect rWind) == 0 && (Player.ActorHasEffect rShock) == 0
+	if fPct < 0.30 && (Player.IsSpellTargetAlt rWind) == 0 && (Player.IsSpellTargetAlt rShock) == 0
 		Player.AddSpell rWind
 		MessageExAlt 4.0 "#4|Second Wind! (+15 AP, +1 AGI, +1 END for 15s)"
 		CallAfterSeconds 15 (CompileScript "MT_EndWind.txt")
-	elseif fPct >= 0.65 && Player.ActorHasEffect rShock
+	elseif fPct >= 0.65 && Player.IsSpellTargetAlt rShock
 		Player.RemoveSpell rShock
 	endif
 end

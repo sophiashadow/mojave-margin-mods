@@ -61,10 +61,10 @@ ARMORS = {
 
 
 def unified_dr_tier(dt: float, is_pa: bool) -> float:
-    """Matches MC_OnHit.txt section 3 identically for Player and NPCs."""
-    if is_pa or dt >= 22.0:
+    """Matches MC_OnHit.txt section 3 identically for Player and NPCs, respecting PA degradation."""
+    if (is_pa and dt >= 12.0) or dt >= 22.0:
         return 0.25
-    if dt >= 15.0:
+    if (is_pa and dt >= 6.0) or dt >= 15.0:
         return 0.12
     if dt >= 10.0:
         return 0.06
@@ -136,9 +136,15 @@ def assert_built_artifacts() -> None:
     assert "let fHitDmg := rTarget.GetHitHealthDamage\r\n\tif fHitDmg <= 0.05" in mc, "MC_OnHit.txt early-out not lowered to 0.05"
     assert "if fDelta > 0.10" in mc and "elseif fDelta < -0.10" in mc, "MC_OnHit.txt delta threshold not lowered to 0.10"
 
-    # Inspect actual built ESP records for legacy FormIDs with 0 DR magnitude
+    # Verify IsSpellTargetAlt migration and removal of legacy OnEquip handler
+    assert "IsSpellTargetAlt" in maw and "ActorHasEffect" not in maw, "MAW_Update.txt must use IsSpellTargetAlt"
+    assert "OnEquip" not in ln and "OnUnequip" not in ln, "ln_MojaveCombat.txt should not register redundant OnEquip/OnUnequip"
+    assert not (COMBAT_DIST / "NVSE/user_defined_functions/MAW_OnEquipChange.txt").exists(), "Stale MAW_OnEquipChange.txt must be removed"
+
+    # Inspect actual built ESP records for legacy FormIDs with 0 DR magnitude and AMEF RCILs on all 8 custom AMMOs
     buf = ESP_PATH.read_bytes()
     seen_legacy: dict[int, int] = {}
+    ammo_rcils: dict[int, list[int]] = {}
 
     def walk(start: int, end: int) -> None:
         off = start
@@ -158,6 +164,12 @@ def assert_built_artifacts() -> None:
                 subs = esp_lib.parse_subs(payload)
                 mag = next(struct.unpack("<I", v[:4])[0] for k, v in subs if k == b"EFIT")
                 seen_legacy[rfid] = mag
+            elif sig == b"AMMO" and 0x01000830 <= rfid <= 0x01000837:
+                payload = buf[off + 24 : off + 24 + sz]
+                if flags & 0x00040000:
+                    payload = zlib.decompress(payload[4:])
+                subs = esp_lib.parse_subs(payload)
+                ammo_rcils[rfid] = [struct.unpack("<I", v)[0] for k, v in subs if k == b"RCIL"]
             off += 24 + sz
 
     walk(0, len(buf))
@@ -167,8 +179,13 @@ def assert_built_artifacts() -> None:
         0x01000812: 0,
         0x01000813: 0,
     }, f"Legacy MAW_Abil* records unexpected: {seen_legacy}"
+    assert len(ammo_rcils) == 8, f"Expected 8 custom AMMO records, found {len(ammo_rcils)}"
+    for rfid, rcils in ammo_rcils.items():
+        assert len(rcils) >= 1, f"Custom AMMO 0x{rfid:08X} missing AMEF RCIL subrecords"
 
-    # Verify exact DR% tier constants in MC_OnHit.txt match unified_dr_tier()
+    # Verify PA degradation DR% guard & exact DR% tier constants in MC_OnHit.txt
+    assert "(iIsPA == 1 && fDT >= 12) || fDT >= 22" in dr_section, "MC_OnHit.txt missing PA degradation check (DT>=12)"
+    assert "(iIsPA == 1 && fDT >= 6) || fDT >= 15" in dr_section, "MC_OnHit.txt missing PA degradation check (DT>=6)"
     for val in ("0.25", "0.12", "0.06"):
         assert re.search(rf"let fDR := {re.escape(val)}\b", dr_section), f"MC_OnHit.txt missing DR tier {val}"
 
@@ -221,6 +238,21 @@ def assert_balance_invariants() -> None:
     assert calc_damage(w_9mm, ARMORS["t51b"]) < 1.0
     assert calc_damage(w_plasma, ARMORS["t51b"]) > calc_damage(w_hunting, ARMORS["t51b"])
     assert calc_damage(w_sledge, ARMORS["t51b"]) > 30.0
+
+    # 6. Power Armor degradation reduces DR% tiers
+    pa_fresh = Armor("T-51b Fresh", 25.0, is_pa=True)
+    pa_worn = Armor("T-51b Worn", 10.0, is_pa=True)
+    pa_broken = Armor("T-51b Broken", 4.0, is_pa=True)
+    assert unified_dr_tier(pa_fresh.dt, True) == 0.25
+    assert unified_dr_tier(pa_worn.dt, True) == 0.12
+    assert unified_dr_tier(pa_broken.dt, True) == 0.0
+    assert calc_damage(w_hunting, pa_broken) > calc_damage(w_hunting, pa_worn) > calc_damage(w_hunting, pa_fresh)
+
+    # 7. Specialty ammo calibrated payoff (AMEF + MC_OnHit.txt)
+    w_556_mc = Weapon("Service 5.56 MC", 18, 41, ammo_dt_sub=5.0)
+    w_5mm_tp = Weapon("Minigun 5mm TP", 12, 41, ammo_dmg_mult=0.95, ammo_dt_sub=15.0)
+    assert calc_damage(w_556_mc, ARMORS["combat"], ammo_bonus_mult=1.15) > calc_damage(w_service, ARMORS["combat"]) * 1.5
+    assert calc_damage(w_5mm_tp, ARMORS["t51b"], ammo_bonus_mult=1.15) > calc_damage(Weapon("Minigun", 12, 41), ARMORS["t51b"]) * 1.5
 
 
 def main() -> None:
