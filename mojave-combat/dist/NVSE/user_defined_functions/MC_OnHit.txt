@@ -30,7 +30,7 @@ begin Function { }
 		return
 	endif
 	let fHitDmg := rTarget.GetHitHealthDamage
-	if fHitDmg <= 0.5
+	if fHitDmg <= 0.05
 		return
 	endif
 
@@ -172,30 +172,30 @@ begin Function { }
 		endif
 	endif
 
-	; --- 3. UNIVERSAL NPC ARMOR-CLASS DR% SCALING ---
-	; Skip Player because Armor Works already applies Player DR% via Ability.
+	; --- 3. UNIFIED ARMOR-CLASS DR% SCALING (PLAYER AND NPCs IDENTICAL) ---
+	; Applied post-DT to both Player and NPCs so DR% never artificially inflates DT
+	; on Light/Leather armor and both Player and NPCs follow the exact same rules.
 	let fDR := 0.0
-	if rTarget != Player
-		if iIsPA == 1 || fDT >= 22
-			let fDR := 0.40
-		elseif fDT >= 15
-			let fDR := 0.25
-		elseif fDT >= 9
-			let fDR := 0.16
-		elseif fDT >= 3
-			let fDR := 0.08
-		endif
+	if iIsPA == 1 || fDT >= 22
+		let fDR := 0.25
+	elseif fDT >= 15
+		let fDR := 0.12
+	elseif fDT >= 10
+		let fDR := 0.06
 	endif
 
 	let fDelta := fHitDmg * ((fTypeMult * fAmmoMult * (1.0 - fDR)) - 1.0)
-	if fDelta > 0.25
+	if fDelta > 0.10
 		let fCurHP := rTarget.GetAV Health
 		if fCurHP > fDelta + 0.5
 			rTarget.DamageAV Health fDelta
-		else
+		elseif fCurHP > 0.2
 			rTarget.DamageAV Health (fCurHP - 0.1)
 		endif
-	elseif fDelta < -0.25
-		rTarget.RestoreAV Health (-fDelta)
+	elseif fDelta < -0.10
+		let fCurHP := rTarget.GetAV Health
+		if fCurHP > 0.0
+			rTarget.RestoreAV Health (-fDelta)
+		endif
 	endif
 end

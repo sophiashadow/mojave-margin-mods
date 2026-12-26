@@ -3,10 +3,6 @@ begin Function { }
 	ref rMedium
 	ref rHeavy
 	ref rPower
-	ref rBody
-	float fDT
-	int iIsPA
-	int iTier
 	int iModIdx
 
 	let iModIdx := GetModIndex "MojaveCombat.esp"
@@ -19,47 +15,17 @@ begin Function { }
 	let rHeavy := BuildRef iModIdx 2066
 	let rPower := BuildRef iModIdx 2067
 
-	let fDT := Player.GetAV DamageThreshold
-	let iIsPA := 0
-	let rBody := Player.GetEqObj 2
-	if rBody
-		if IsPowerArmor rBody
-			let iIsPA := 1
-		endif
-	endif
-
-	if iIsPA == 1 || fDT >= 22
-		let iTier := 4
-	elseif fDT >= 15
-		let iTier := 3
-	elseif fDT >= 9
-		let iTier := 2
-	elseif fDT >= 3
-		let iTier := 1
-	else
-		let iTier := 0
-	endif
-
-	if iTier != 1 && Player.ActorHasEffect rLight
+	; Remove legacy Player-only pre-DT DR abilities so Player & NPCs share identical rules
+	if Player.ActorHasEffect rLight
 		Player.RemoveSpell rLight
 	endif
-	if iTier != 2 && Player.ActorHasEffect rMedium
+	if Player.ActorHasEffect rMedium
 		Player.RemoveSpell rMedium
 	endif
-	if iTier != 3 && Player.ActorHasEffect rHeavy
+	if Player.ActorHasEffect rHeavy
 		Player.RemoveSpell rHeavy
 	endif
-	if iTier != 4 && Player.ActorHasEffect rPower
+	if Player.ActorHasEffect rPower
 		Player.RemoveSpell rPower
-	endif
-
-	if iTier == 1 && (Player.ActorHasEffect rLight) == 0
-		Player.AddSpell rLight
-	elseif iTier == 2 && (Player.ActorHasEffect rMedium) == 0
-		Player.AddSpell rMedium
-	elseif iTier == 3 && (Player.ActorHasEffect rHeavy) == 0
-		Player.AddSpell rHeavy
-	elseif iTier == 4 && (Player.ActorHasEffect rPower) == 0
-		Player.AddSpell rPower
 	endif
 end

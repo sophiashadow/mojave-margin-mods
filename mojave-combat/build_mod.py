@@ -179,11 +179,12 @@ def build_esp() -> int:
 
     # 2. SPELs (0x01000810..0x0100081B, 0x01000850..0x01000856)
     spel_recs = [
-        # Armor Works (2064..2067)
-        make_ability(fid(0x10), "MAW_AbilLight", "Armor Tier: Light (+8% DR)", [(MGEF_INC_DR, 8)]),
-        make_ability(fid(0x11), "MAW_AbilMedium", "Armor Tier: Medium (+16% DR)", [(MGEF_INC_DR, 16)]),
-        make_ability(fid(0x12), "MAW_AbilHeavy", "Armor Tier: Heavy (+25% DR)", [(MGEF_INC_DR, 25)]),
-        make_ability(fid(0x13), "MAW_AbilPower", "Armor Tier: Power Armor (+40% DR)", [(MGEF_INC_DR, 40)]),
+        # Armor Works legacy FormIDs (2064..2067) preserved for save compatibility;
+        # DR% scaling is now applied uniformly to BOTH Player and NPCs in MC_OnHit.txt.
+        make_ability(fid(0x10), "MAW_AbilLight", "Armor Tier: Light (Unified DR)", [(MGEF_INC_DR, 0)]),
+        make_ability(fid(0x11), "MAW_AbilMedium", "Armor Tier: Medium (Unified DR)", [(MGEF_INC_DR, 0)]),
+        make_ability(fid(0x12), "MAW_AbilHeavy", "Armor Tier: Heavy (Unified DR)", [(MGEF_INC_DR, 0)]),
+        make_ability(fid(0x13), "MAW_AbilPower", "Armor Tier: Power Armor (Unified DR)", [(MGEF_INC_DR, 0)]),
         # Trauma (2068..2069)
         make_ability(fid(0x14), "MT_SecondWind", "Second Wind", [
             (MGEF_INC_AP, 15),
@@ -406,6 +407,7 @@ def build_scripts() -> None:
     write_nvse_script(SCRIPTS_DIR / "gr_MojaveCombat.txt", """\
 ; Mojave Combat -- Process-persistent JIP handlers & runtime AmmoList injection
 SetNumericGameSetting "fMinDamMultiplier" 0.05
+SetNumericGameSetting "fMaxArmorRating" 90.0
 CallAfterSeconds 0.5 (CompileScript "MA_InjectAmmo.txt")
 SetOnHitEventHandler (CompileScript "MC_OnHit.txt") 1
 SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player
@@ -414,6 +416,7 @@ SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player
     write_nvse_script(SCRIPTS_DIR / "ln_MojaveCombat.txt", """\
 ; Mojave Combat -- Save-load xNVSE handlers & init
 SetNumericGameSetting "fMinDamMultiplier" 0.05
+SetNumericGameSetting "fMaxArmorRating" 90.0
 SetEventHandler "OnEquip" (CompileScript "MAW_OnEquipChange.txt")
 SetEventHandler "OnUnequip" (CompileScript "MAW_OnEquipChange.txt")
 SetEventHandler "OnDeath" (CompileScript "MD_OnDeath.txt")
@@ -421,17 +424,13 @@ CallAfterSeconds 0.25 (CompileScript "MAW_Update.txt")
 CallAfterSeconds 1.5 (CompileScript "MA_InitLoad.txt")
 """)
 
-    # --- Armor Works ---
+    # --- Armor Works (legacy DR% ability cleanup; unified DR% now runs in MC_OnHit.txt) ---
     write_nvse_script(UDF_DIR / "MAW_Update.txt", """\
 begin Function { }
 \tref rLight
 \tref rMedium
 \tref rHeavy
 \tref rPower
-\tref rBody
-\tfloat fDT
-\tint iIsPA
-\tint iTier
 \tint iModIdx
 
 \tlet iModIdx := GetModIndex "MojaveCombat.esp"
@@ -444,48 +443,18 @@ begin Function { }
 \tlet rHeavy := BuildRef iModIdx 2066
 \tlet rPower := BuildRef iModIdx 2067
 
-\tlet fDT := Player.GetAV DamageThreshold
-\tlet iIsPA := 0
-\tlet rBody := Player.GetEqObj 2
-\tif rBody
-\t\tif IsPowerArmor rBody
-\t\t\tlet iIsPA := 1
-\t\tendif
-\tendif
-
-\tif iIsPA == 1 || fDT >= 22
-\t\tlet iTier := 4
-\telseif fDT >= 15
-\t\tlet iTier := 3
-\telseif fDT >= 9
-\t\tlet iTier := 2
-\telseif fDT >= 3
-\t\tlet iTier := 1
-\telse
-\t\tlet iTier := 0
-\tendif
-
-\tif iTier != 1 && Player.ActorHasEffect rLight
+\t; Remove legacy Player-only pre-DT DR abilities so Player & NPCs share identical rules
+\tif Player.ActorHasEffect rLight
 \t\tPlayer.RemoveSpell rLight
 \tendif
-\tif iTier != 2 && Player.ActorHasEffect rMedium
+\tif Player.ActorHasEffect rMedium
 \t\tPlayer.RemoveSpell rMedium
 \tendif
-\tif iTier != 3 && Player.ActorHasEffect rHeavy
+\tif Player.ActorHasEffect rHeavy
 \t\tPlayer.RemoveSpell rHeavy
 \tendif
-\tif iTier != 4 && Player.ActorHasEffect rPower
+\tif Player.ActorHasEffect rPower
 \t\tPlayer.RemoveSpell rPower
-\tendif
-
-\tif iTier == 1 && (Player.ActorHasEffect rLight) == 0
-\t\tPlayer.AddSpell rLight
-\telseif iTier == 2 && (Player.ActorHasEffect rMedium) == 0
-\t\tPlayer.AddSpell rMedium
-\telseif iTier == 3 && (Player.ActorHasEffect rHeavy) == 0
-\t\tPlayer.AddSpell rHeavy
-\telseif iTier == 4 && (Player.ActorHasEffect rPower) == 0
-\t\tPlayer.AddSpell rPower
 \tendif
 end
 """)
@@ -533,7 +502,7 @@ begin Function { }
 \t\treturn
 \tendif
 \tlet fHitDmg := rTarget.GetHitHealthDamage
-\tif fHitDmg <= 0.5
+\tif fHitDmg <= 0.05
 \t\treturn
 \tendif
 
@@ -675,31 +644,31 @@ begin Function { }
 \t\tendif
 \tendif
 
-\t; --- 3. UNIVERSAL NPC ARMOR-CLASS DR% SCALING ---
-\t; Skip Player because Armor Works already applies Player DR% via Ability.
+\t; --- 3. UNIFIED ARMOR-CLASS DR% SCALING (PLAYER AND NPCs IDENTICAL) ---
+\t; Applied post-DT to both Player and NPCs so DR% never artificially inflates DT
+\t; on Light/Leather armor and both Player and NPCs follow the exact same rules.
 \tlet fDR := 0.0
-\tif rTarget != Player
-\t\tif iIsPA == 1 || fDT >= 22
-\t\t\tlet fDR := 0.40
-\t\telseif fDT >= 15
-\t\t\tlet fDR := 0.25
-\t\telseif fDT >= 9
-\t\t\tlet fDR := 0.16
-\t\telseif fDT >= 3
-\t\t\tlet fDR := 0.08
-\t\tendif
+\tif iIsPA == 1 || fDT >= 22
+\t\tlet fDR := 0.25
+\telseif fDT >= 15
+\t\tlet fDR := 0.12
+\telseif fDT >= 10
+\t\tlet fDR := 0.06
 \tendif
 
 \tlet fDelta := fHitDmg * ((fTypeMult * fAmmoMult * (1.0 - fDR)) - 1.0)
-\tif fDelta > 0.25
+\tif fDelta > 0.10
 \t\tlet fCurHP := rTarget.GetAV Health
 \t\tif fCurHP > fDelta + 0.5
 \t\t\trTarget.DamageAV Health fDelta
-\t\telse
+\t\telseif fCurHP > 0.2
 \t\t\trTarget.DamageAV Health (fCurHP - 0.1)
 \t\tendif
-\telseif fDelta < -0.25
-\t\trTarget.RestoreAV Health (-fDelta)
+\telseif fDelta < -0.10
+\t\tlet fCurHP := rTarget.GetAV Health
+\t\tif fCurHP > 0.0
+\t\t\trTarget.RestoreAV Health (-fDelta)
+\t\tendif
 \tendif
 end
 """)

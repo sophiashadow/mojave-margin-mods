@@ -3,11 +3,11 @@
 Unified event-driven **Fallout: New Vegas** combat overhaul merging five systems into a single plugin — **zero `WEAP` / `ARMO` / `NPC_` / `LVLI` edits**, zero polling loops.
 
 ## Integrated Systems
-1. **Armor Works** — Lowers `fMinDamMultiplier` (`0.20` → `0.05`) and scales Player DR% (`+8%` / `+16%` / `+25%` / `+40%`) via `OnEquip`/`OnUnequip` from worn DT and Power Armor flag.
+1. **Armor Works** — Sets `fMinDamMultiplier` (`0.20` → `0.05`) and `fMaxArmorRating` (`85.0` → `90.0`) following a Threshold-inspired philosophy. Legacy pre-DT Player-only DR% abilities (`MAW_Abil*`, FormIDs preserved) are retired and cleaned up on load so **Player and NPC armor use the exact same DR% rules**.
 2. **Ballistics & Overhaul + Ammo Chemistry (`MC_OnHit.txt`)** — Single merged `OnHit` handler covering **all 8 FNV creature types** (`0` Animal, `1` Mutated Animal, `2` Insect, `3` Abomination, `4` Super Mutant, `5` Feral Ghoul, `6` Robot, `7` Giant):
    - Universal damage-type matrix (**Energy** vs PA/Robots/Insects/Heavy, weaker vs Ghouls; **Guns** vs light flesh/Beasts/Ghouls; **Melee/Unarmed** close quarters; **Explosives** vs PA/Robots/Insects/Apex/Heavy).
    - **8 selectable specialty ammo types** injected at runtime into vanilla `AmmoList*` FormLists (works with base, DLC, and CFWR weapons), 11 Reloading/Workbench recipes, **plus zero-conflict `OnDeath` loot drops** (no `LVLI` edits).
-   - Universal NPC armor DR% scaling (skips Player to avoid double-dipping with Armor Works).
+   - **Unified post-DT Armor-Class DR% scaling** applied identically to **both Player and NPCs**: `0%` (`DT < 10`, incl. Leather), `6%` (`DT 10–14`), `12%` (`DT 15–21`), `25%` (`Power Armor` or `DT >= 22`).
    - 3 playable perks (*Field Alchemist*, *Armor Breaker*, *Ballistic Phalanx*).
 3. **Trauma & Recovery** — Event-driven low-HP **Second Wind** (`+15 AP`, `+1 AGI`, `+1 END` for `15s`) → **Wounded Shock** (`-1 PER`, `-10 AP`), cleared promptly out-of-combat when healed to `>= 65%` HP (`MT_CheckRecovery.txt`, 5s only while Shock is active) or after `45s`, plus a Campfire **Field Doctor's Bag** recipe.
 4. **Dossier & Mastery (6 Tracks, Rank I + Rank II + Capstone)** — Persistent `GLOB` kill counters (`OnDeath`):
