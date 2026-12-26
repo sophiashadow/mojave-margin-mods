@@ -56,6 +56,39 @@ begin Function { }
 	let rSpendersSway := BuildRef iModIdx 2087
 	let rProdigalsGrace := BuildRef iModIdx 2088
 
+	; Suppress Tithe/Ledger SPECIAL abilities during intro quest VCG01 or CharGen/Vigor-Tester menus
+	if (GetQuestRunning VCG01) || MenuMode 1048 || MenuMode 1074
+		if Player.IsSpellTargetAlt rEmpty
+			Player.RemoveSpell rEmpty
+		endif
+		if Player.IsSpellTargetAlt rFat
+			Player.RemoveSpell rFat
+		endif
+		if Player.IsSpellTargetAlt rHeavy
+			Player.RemoveSpell rHeavy
+		endif
+		if Player.IsSpellTargetAlt rFirstCoin
+			Player.RemoveSpell rFirstCoin
+		endif
+		if Player.IsSpellTargetAlt rMarketSense
+			Player.RemoveSpell rMarketSense
+		endif
+		if Player.IsSpellTargetAlt rLedgerMastery
+			Player.RemoveSpell rLedgerMastery
+		endif
+		if Player.IsSpellTargetAlt rDebtorsEase
+			Player.RemoveSpell rDebtorsEase
+		endif
+		if Player.IsSpellTargetAlt rSpendersSway
+			Player.RemoveSpell rSpendersSway
+		endif
+		if Player.IsSpellTargetAlt rProdigalsGrace
+			Player.RemoveSpell rProdigalsGrace
+		endif
+		CallAfterSeconds 5.0 (CompileScript "MTithe_Tick.txt")
+		return
+	endif
+
 	let fCaps := Player.GetItemCount rCaps
 
 	if (GetGlobalValue rInit) == 0

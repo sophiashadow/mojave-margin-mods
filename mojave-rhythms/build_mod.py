@@ -224,6 +224,53 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\tlet rDread := BuildRef iModIdx 2107",
         "\tlet rConv := BuildRef iModIdx 2108",
         "",
+        "\t; Suppress world/SPECIAL abilities during intro quest VCG01 or CharGen/Vigor-Tester menus",
+        "\tif (GetQuestRunning VCG01) || MenuMode 1048 || MenuMode 1074",
+        "\t\tif Player.IsSpellTargetAlt rNight",
+        "\t\t\tPlayer.RemoveSpell rNight",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rNoon",
+        "\t\t\tPlayer.RemoveSpell rNoon",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rDust",
+        "\t\t\tPlayer.RemoveSpell rDust",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rHaze",
+        "\t\t\tPlayer.RemoveSpell rHaze",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rRain",
+        "\t\t\tPlayer.RemoveSpell rRain",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rStorm",
+        "\t\t\tPlayer.RemoveSpell rStorm",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rClean",
+        "\t\t\tPlayer.RemoveSpell rClean",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rWarm",
+        "\t\t\tPlayer.RemoveSpell rWarm",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rHot",
+        "\t\t\tPlayer.RemoveSpell rHot",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rGhost",
+        "\t\t\tPlayer.RemoveSpell rGhost",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rCivic",
+        "\t\t\tPlayer.RemoveSpell rCivic",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rSovereign",
+        "\t\t\tPlayer.RemoveSpell rSovereign",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rDread",
+        "\t\t\tPlayer.RemoveSpell rDread",
+        "\t\tendif",
+        "\t\tif Player.IsSpellTargetAlt rConv",
+        "\t\t\tPlayer.RemoveSpell rConv",
+        "\t\tendif",
+        "\t\treturn",
+        "\tendif",
+        "",
         "\tlet iOutdoors := 1",
         "\tif Player.IsInInterior",
         "\t\tlet iOutdoors := 0",
@@ -577,9 +624,13 @@ def main() -> None:
 
     # --- Startup ScriptRunners ---
     write_nvse_script(SCRIPTS_DIR / "gr_MojaveRhythms.txt", """\
-; Mojave Rhythms -- Process-persistent JIP handlers (ContainerMenu anti-exploit)
+; Mojave Rhythms -- Process-persistent JIP handlers (ContainerMenu anti-exploit + CharGen/Vigor-Tester guard)
 SetOnMenuOpenEventHandler (CompileScript "MTithe_OnContOpen.txt") 1 1008
 SetOnMenuCloseEventHandler (CompileScript "MTithe_OnContClose.txt") 1 1008
+SetOnMenuOpenEventHandler (CompileScript "MR_OnCharGenOpen.txt") 1 1048
+SetOnMenuOpenEventHandler (CompileScript "MR_OnCharGenOpen.txt") 1 1074
+SetOnMenuCloseEventHandler (CompileScript "MR_OnCharGenClose.txt") 1 1048
+SetOnMenuCloseEventHandler (CompileScript "MR_OnCharGenClose.txt") 1 1074
 """)
 
     write_nvse_script(SCRIPTS_DIR / "ln_MojaveRhythms.txt", """\
@@ -640,6 +691,123 @@ begin Function { int iMenuID }
 \t\tSetGlobalValue "MT_DroppedPool" ((GetGlobalValue rDropPool) + fDiff)
 \t\tSetGlobalValue "MT_DroppedTick" ((GetGlobalValue rDropTick) + fDiff)
 \tendif
+end
+""")
+
+    # --- CharGenMenu (1048) & LoveTesterMenu (1074) SPECIAL buff guard ---
+    write_nvse_script(UDF_DIR / "MR_OnCharGenOpen.txt", """\
+begin Function { int iMenuID }
+\tint iModIdx
+\tref rSpel
+
+\tif iMenuID != 1048 && iMenuID != 1074
+\t\treturn
+\tendif
+\tlet iModIdx := GetModIndex "MojaveRhythms.esp"
+\tif iModIdx == 255
+\t\treturn
+\tendif
+\tlet rSpel := BuildRef iModIdx 2064
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2065
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2068
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2069
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2070
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2071
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2080
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2081
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2082
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2083
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2084
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2085
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2086
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2087
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2088
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2096
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2097
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2098
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2104
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2105
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2106
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2107
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+\tlet rSpel := BuildRef iModIdx 2108
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\tendif
+end
+""")
+
+    write_nvse_script(UDF_DIR / "MR_OnCharGenClose.txt", """\
+begin Function { int iMenuID }
+\tif iMenuID != 1048 && iMenuID != 1074
+\t\treturn
+\tendif
+\tCallAfterSeconds 0.5 (CompileScript "MR_UpdateWorld.txt")
 end
 """)
 
@@ -798,6 +966,39 @@ begin Function { }
 \tlet rDebtorsEase := BuildRef iModIdx 2086
 \tlet rSpendersSway := BuildRef iModIdx 2087
 \tlet rProdigalsGrace := BuildRef iModIdx 2088
+
+\t; Suppress Tithe/Ledger SPECIAL abilities during intro quest VCG01 or CharGen/Vigor-Tester menus
+\tif (GetQuestRunning VCG01) || MenuMode 1048 || MenuMode 1074
+\t\tif Player.IsSpellTargetAlt rEmpty
+\t\t\tPlayer.RemoveSpell rEmpty
+\t\tendif
+\t\tif Player.IsSpellTargetAlt rFat
+\t\t\tPlayer.RemoveSpell rFat
+\t\tendif
+\t\tif Player.IsSpellTargetAlt rHeavy
+\t\t\tPlayer.RemoveSpell rHeavy
+\t\tendif
+\t\tif Player.IsSpellTargetAlt rFirstCoin
+\t\t\tPlayer.RemoveSpell rFirstCoin
+\t\tendif
+\t\tif Player.IsSpellTargetAlt rMarketSense
+\t\t\tPlayer.RemoveSpell rMarketSense
+\t\tendif
+\t\tif Player.IsSpellTargetAlt rLedgerMastery
+\t\t\tPlayer.RemoveSpell rLedgerMastery
+\t\tendif
+\t\tif Player.IsSpellTargetAlt rDebtorsEase
+\t\t\tPlayer.RemoveSpell rDebtorsEase
+\t\tendif
+\t\tif Player.IsSpellTargetAlt rSpendersSway
+\t\t\tPlayer.RemoveSpell rSpendersSway
+\t\tendif
+\t\tif Player.IsSpellTargetAlt rProdigalsGrace
+\t\t\tPlayer.RemoveSpell rProdigalsGrace
+\t\tendif
+\t\tCallAfterSeconds 5.0 (CompileScript "MTithe_Tick.txt")
+\t\treturn
+\tendif
 
 \tlet fCaps := Player.GetItemCount rCaps
 

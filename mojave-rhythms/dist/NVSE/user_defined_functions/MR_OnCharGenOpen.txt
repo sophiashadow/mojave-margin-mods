@@ -1,0 +1,104 @@
+begin Function { int iMenuID }
+	int iModIdx
+	ref rSpel
+
+	if iMenuID != 1048 && iMenuID != 1074
+		return
+	endif
+	let iModIdx := GetModIndex "MojaveRhythms.esp"
+	if iModIdx == 255
+		return
+	endif
+	let rSpel := BuildRef iModIdx 2064
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2065
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2068
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2069
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2070
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2071
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2080
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2081
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2082
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2083
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2084
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2085
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2086
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2087
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2088
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2096
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2097
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2098
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2104
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2105
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2106
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2107
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+	let rSpel := BuildRef iModIdx 2108
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+	endif
+end

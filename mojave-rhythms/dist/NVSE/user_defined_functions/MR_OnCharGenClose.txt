@@ -1,0 +1,6 @@
+begin Function { int iMenuID }
+	if iMenuID != 1048 && iMenuID != 1074
+		return
+	endif
+	CallAfterSeconds 0.5 (CompileScript "MR_UpdateWorld.txt")
+end

@@ -1,3 +1,7 @@
-; Mojave Rhythms -- Process-persistent JIP handlers (ContainerMenu anti-exploit)
+; Mojave Rhythms -- Process-persistent JIP handlers (ContainerMenu anti-exploit + CharGen/Vigor-Tester guard)
 SetOnMenuOpenEventHandler (CompileScript "MTithe_OnContOpen.txt") 1 1008
 SetOnMenuCloseEventHandler (CompileScript "MTithe_OnContClose.txt") 1 1008
+SetOnMenuOpenEventHandler (CompileScript "MR_OnCharGenOpen.txt") 1 1048
+SetOnMenuOpenEventHandler (CompileScript "MR_OnCharGenOpen.txt") 1 1074
+SetOnMenuCloseEventHandler (CompileScript "MR_OnCharGenClose.txt") 1 1048
+SetOnMenuCloseEventHandler (CompileScript "MR_OnCharGenClose.txt") 1 1074
