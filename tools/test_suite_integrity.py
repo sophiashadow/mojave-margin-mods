@@ -194,8 +194,30 @@ def assert_exodus() -> None:
     assert fmt_count == arg_count, f"EX_OpenSuiteStatus format mismatch: {fmt_count} %g vs {arg_count} args"
 
 
+def assert_rcpe_skills() -> None:
+    valid_skills = {35, 37, 39, 40, 44}  # Explosives, Medicine, Repair, Science, Survival
+    esp_paths = [
+        ROOT / "mojave-fieldcraft/dist/MojaveFieldcraft.esp",
+        ROOT / "mojave-combat/dist/MojaveCombat.esp",
+        ROOT / "mojave-rhythms/dist/MojaveRhythms.esp",
+        ROOT / "mojave-exodus/dist/MojaveExodus.esp",
+    ]
+    for esp_path in esp_paths:
+        recs = read_esp_records(esp_path)
+        for rfid, (sig, subs) in recs.items():
+            if sig != "RCPE":
+                continue
+            data = next((v for s, v in subs if s == b"DATA"), None)
+            assert data is not None and len(data) >= 4, f"{esp_path.name} RCPE 0x{rfid:08X} missing DATA"
+            skill_av = struct.unpack_from("<I", data, 0)[0]
+            assert skill_av in valid_skills, (
+                f"{esp_path.name} RCPE {get_edid(subs)} (0x{rfid:08X}) uses invalid crafting skill AV {skill_av}"
+            )
+
+
 def main() -> None:
     assert_scripts_global()
+    assert_rcpe_skills()
     assert_fieldcraft()
     assert_combat()
     assert_rhythms()
