@@ -1,3 +1,0 @@
-; Mojave Trauma & Recovery -- Event-driven JIP OnHit (Player only)
-; SetOnHitEventHandler persists across save loads, so register once on game restart.
-SetOnHitEventHandler (CompileScript "MT_OnHit.txt") 1 Player

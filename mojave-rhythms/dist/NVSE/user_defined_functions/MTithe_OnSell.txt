@@ -1,0 +1,46 @@
+begin Function { ref rSoldItem, ref rSeller }
+	ref rInv
+	ref rEarned
+	ref rSpent
+	ref rBarterNet
+	int iModIdx
+	int iQty
+	float fUnit
+	float fTotal
+
+	let iModIdx := GetModIndex "MojaveRhythms.esp"
+	if iModIdx == 255
+		return
+	endif
+
+	let rInv := GetSoldItemInvRef
+	if rInv == 0
+		return
+	endif
+
+	let iQty := rInv.GetRefCount
+	if iQty < 1
+		let iQty := 1
+	endif
+
+	let fUnit := rInv.GetCalculatedItemValue 1
+	if fUnit <= 0
+		let fUnit := GetValue rSoldItem
+	endif
+	if fUnit <= 0
+		return
+	endif
+
+	let fTotal := fUnit * iQty
+	let rEarned := BuildRef iModIdx 2050
+	let rSpent := BuildRef iModIdx 2051
+	let rBarterNet := BuildRef iModIdx 2053
+
+	if rSeller == Player
+		SetGlobalValue "MT_Earned" ((GetGlobalValue rEarned) + fTotal)
+		SetGlobalValue "MT_BarterNet" ((GetGlobalValue rBarterNet) + fTotal)
+	else
+		SetGlobalValue "MT_Spent" ((GetGlobalValue rSpent) + fTotal)
+		SetGlobalValue "MT_BarterNet" ((GetGlobalValue rBarterNet) - fTotal)
+	endif
+end

@@ -18,30 +18,30 @@ begin Function { int iBtn }
 	let rS1 := BuildRef iEx 2104
 	let rS2 := BuildRef iEx 2105
 	let rS3 := BuildRef iEx 2106
-	if Player.HasSpell rS1
+	if Player.ActorHasEffect rS1
 		Player.RemoveSpell rS1
 	endif
-	if Player.HasSpell rS2
+	if Player.ActorHasEffect rS2
 		Player.RemoveSpell rS2
 	endif
-	if Player.HasSpell rS3
+	if Player.ActorHasEffect rS3
 		Player.RemoveSpell rS3
 	endif
 
 	if iBtn == 0
-		SetGlobalValue rCond 1
+		SetGlobalValue "EX_Conduct" 1
 		Player.AddSpell rS1
 		MessageExAlt 4.0 "#4|Conduct Sworn: Vow of the Blade (+20%% Melee, +15%% Unarmed, +8%% Crit)"
 	elseif iBtn == 1
-		SetGlobalValue rCond 2
+		SetGlobalValue "EX_Conduct" 2
 		Player.AddSpell rS2
 		MessageExAlt 4.0 "#4|Conduct Sworn: Vow of Fasting (+20 Max HP, +20 AP)"
 	elseif iBtn == 2
-		SetGlobalValue rCond 3
+		SetGlobalValue "EX_Conduct" 3
 		Player.AddSpell rS3
 		MessageExAlt 4.0 "#4|Conduct Sworn: Vow of the Bare Face (+15 Speech, +12 Sneak, +15 AP)"
 	else
-		SetGlobalValue rCond 0
+		SetGlobalValue "EX_Conduct" 0
 		MessageExAlt 3.0 "#1|Active Conduct cleared."
 	endif
 end

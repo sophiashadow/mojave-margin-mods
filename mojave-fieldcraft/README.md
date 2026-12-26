@@ -1,19 +1,32 @@
-# Mojave Fieldcraft & Survival
+# Mojave Fieldcraft & Ordnance
 
-A lightweight, script-free, zero-conflict companion mod (`MojaveFieldcraft.esp`) built specifically to complement **JSawyer Ultimate**, **BLEEDNV**, **S6S Perks**, **The Living Desert**, **Uncut Wasteland**, **New Vegas Bounties I–III**, and **The Unwritten Margin: Mojave**.
+Zero-script, pure-binary **Fallout: New Vegas** crafting plugin merging **Fieldcraft & Survival** and **Ordnance & Salvage** — zero `WEAP` / `ARMO` / `AMMO` / `NPC_` edits, zero xNVSE requirement, zero runtime overhead.
 
-## New Consumables (Campfire)
-- **Wasteland Tincture** *(Survival 20 — Healing Powder + Purified Water + Broc Flower)*: `+50 HP` over `10s`, `+15 AP`, `+15% Poison Resist` (`60s`).
-- **Desert Electrolyte** *(Survival 15 — Purified Water + Prickly Pear + Agave Fruit)*: `+40 AP`, `+1 END`, `-35 Rads`, `+15% Rad Resist` (`90s`).
-- **Scavenger's Cold Brew** *(Survival 25 — Purified Water + Coffee Mug + Coyote Tobacco)*: `+2 PER`, `+1 INT`, `+20 AP`, `+10 Barter` (`120s`).
+## Consumables (4)
+- **Wasteland Tincture** — `+50 HP` over `10s`, `+15 AP`, `+15 Poison Resist` (`60s`)
+- **Desert Electrolyte** — `+40 AP`, `+1 END`, `-35 Rads`, `+15 Rad Resist` (`90s`)
+- **Scavenger's Cold Brew** — `+2 PER`, `+1 INT`, `+20 AP`, `+10 Barter` (`120s`)
+- **Mojave Trail Jerky** — `+40 HP` over `10s`, `+1 END`, `+10 Poison Resist` (`120s`)
 
-## Utility & Survival Recipes
-- **Purified Water (Boiled)** *(Campfire, Survival 10)*: `2× Dirty Water` → `1× Purified Water`
-- **Field Stimpak** *(Campfire, Medicine 30)*: `Broc Flower + Xander Root + Purified Water` → `1× Stimpak`
-- **Improvised RadAway** *(Campfire, Medicine 25)*: `Xander Root + Agave Fruit + Purified Water` → `1× RadAway`
-- **Scrap Electronics (Salvaged)** *(Workbench, Repair 30)*: `2× Scrap Metal + Tin Can + Duct Tape` → `1× Scrap Electronics`
+## Recipes (15)
+**Campfire & Survival**
+- Purified Water (Boiled) — Survival 10
+- Wasteland Tincture — Survival 20
+- Desert Electrolyte — Survival 15
+- Scavenger's Cold Brew — Survival 25
+- Mojave Trail Jerky (x2) — Survival 15
+- Field Stimpak — Medicine 30
+- Improvised RadAway — Medicine 25
+- Field Antivenom — Survival 20
 
-## Rebuilding
-```bash
-python3 ~/Games/fallout-nv/tools/mojave_fieldcraft/build_mod.py
-```
+**Workbench Salvage & Ordnance**
+- Scrap Electronics (Salvaged) — Repair 30
+- Improvised Weapon Repair Kit — Repair 45
+- Energy Cell (Salvaged) — Science 25
+- Microfusion Cell (Salvaged) — Science 40
+- Flamer Fuel (Improvised x25) — Science 25
+- Field Dynamite — Explosives 20
+- Turpentine Charge (Dynamite) — Explosives 30
+
+## Requirements
+- `FalloutNV.esm` only (no xNVSE required).

@@ -23,5 +23,5 @@ begin Function { }
 	let fClock := GetGlobalValue (BuildRef iEx 2057)
 	let fEdge := GetGlobalValue (BuildRef iEx 2071)
 
-	MessageBoxExAlt (CompileScript "EX_MenuMain.txt") "^The Poisoner's Ledger^Act %g | Gnosis %g | Untaggable %g%rThe Pull %g/6 | Named %g/3 | Clock %g/8%rGilt %g | Blade Bio %g kills|Relics (Work/Transmute)|Voluntary Conducts|Invoke Burn Oath (<=35%% HP)|Confront Adversary (Outdoors)|Chapel Prepare / Advance Act|Enter/Leave Tolerant Chapel|Close" fAct fGnosis fUntag fPull fNamed fClock fGilt fEdge
+	MessageBoxExAlt (CompileScript "EX_MenuMain.txt") "^The Poisoner's Ledger^Act %g | Gnosis %g | Untaggable %g%rThe Pull %g/6 | Named %g/3 | Clock %g/8%rGilt %g | Blade Bio %g kills|Relics (Work/Transmute)|Voluntary Conducts|Invoke Burn Oath (<=35%% HP)|Confront Adversary (Outdoors)|Chapel Prepare / Advance Act|Enter/Leave Tolerant Chapel|Mojave Dossier & Rhythms|Close" fAct fGnosis fUntag fPull fNamed fClock fGilt fEdge
 end

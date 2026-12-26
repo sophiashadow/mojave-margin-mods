@@ -9,6 +9,8 @@ Checks every .txt script across all mods in the repository:
   4. Balanced `if` / `endif` counts in every .txt file.
   5. Every `CompileScript "Foo.txt"` target exists in that mod's user_defined_functions/.
   6. Strict Latin-1 encoding with CRLF (\\r\\n) line endings.
+  7. Zero `HasSpell` calls (use `ActorHasEffect` in FNV xNVSE/JIP).
+  8. Every `SetGlobalValue` call uses a quoted `"EDID"` string as its first argument.
 """
 from __future__ import annotations
 
@@ -56,12 +58,16 @@ def lint_mod(mod_dir: pathlib.Path) -> list[str]:
         lines = [strip_comment(l).strip() for l in text.splitlines()]
         nonempty = [l for l in lines if l]
 
-        # 3. No ShowMessage "..." string literals
+        # 3, 7, 8. Forbidden / error-prone NVSE calls
         for idx, line in enumerate(lines, 1):
             if re.search(r'\bShowMessage\s+"', line, re.IGNORECASE):
                 errors.append(f"{rel}:{idx}: ShowMessage takes a MESG FormID, not a string literal")
             if re.search(r'\b0x[0-9a-fA-F]+\b', line):
                 errors.append(f"{rel}:{idx}: xNVSE CompileScript rejects 0x hex literals; use decimal integer")
+            if re.search(r'\bHasSpell\b', line, re.IGNORECASE):
+                errors.append(f"{rel}:{idx}: use ActorHasEffect instead of HasSpell")
+            if re.search(r'\bSetGlobalValue\s+(?!")', line, re.IGNORECASE):
+                errors.append(f"{rel}:{idx}: SetGlobalValue first arg must be a quoted \"EDID\" string")
 
         # 4. Balanced if / endif
         if_count = sum(1 for l in nonempty if re.match(r"^if\b", l, re.IGNORECASE))

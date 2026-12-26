@@ -1,0 +1,28 @@
+begin Function { ref rActor, ref rDropped }
+	ref rDropPool
+	ref rDropTick
+	int iModIdx
+	int iQty
+
+	if rActor != Player || rDropped == 0
+		return
+	endif
+	if (rDropped.GetBaseObject) != (BuildRef 0 15)
+		return
+	endif
+
+	let iModIdx := GetModIndex "MojaveRhythms.esp"
+	if iModIdx == 255
+		return
+	endif
+
+	let iQty := rDropped.GetRefCount
+	if iQty < 1
+		let iQty := 1
+	endif
+
+	let rDropPool := BuildRef iModIdx 2054
+	let rDropTick := BuildRef iModIdx 2055
+	SetGlobalValue "MT_DroppedPool" ((GetGlobalValue rDropPool) + iQty)
+	SetGlobalValue "MT_DroppedTick" ((GetGlobalValue rDropTick) + iQty)
+end

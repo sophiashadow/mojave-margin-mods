@@ -1,54 +1,43 @@
 # AI Handoff — Mojave Margin Mods
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-26_
 
 ## Snapshot
 - **Repo:** `sophiashadow/mojave-margin-mods`
 - **Branch:** `main`
-- **Suite version:** `v2.3.0` (12 mods)
-- **Latest commit:** `cc111a9` — Add Mojave Tithe & Ledger
-- **Previous:** `9c28f2d` — Add Mojave Cloudbreak
+- **Suite version:** `v3.2.0` (4 merged plugins, 14 systems)
+- **Canonical local clone:** `/home/lux/Development/Mojave-Margin-Mods`
 
-## Included mods
-See `README.md` for full feature tables and load order.
-
-1. `UnwrittenMarginFNV.esp` — FALSE LIGHT gear, relics, recipes, lore, footlocker
-2. `MojaveFieldcraft.esp` — survival consumables + Campfire/Workbench recipes
-3. `MojaveArmorWorks.esp` — DT / Power Armor DR% scaling
-4. `MojaveBallisticsAndOverhaul.esp` — OnHit damage-type matrix + 3 perks
-5. `MojaveTrauma.esp` — Second Wind / Wounded Shock + Doctor's Bag recipe
-6. `MojaveDossier.esp` — OnDeath kill counters + 3 mastery abilities
-7. `MojaveVigil.esp` — Night Watch / Noon Glare day-night rhythm
-8. `MojaveCloudbreak.esp` — 4 weather-attuned abilities, base + optional DLC skies
-9. `MojaveTithe.esp` — 4 GLOB ledger + 9 economy abilities across Purse/Ledger/Tithe
-10. `MojaveOrdnance.esp` — energy/explosive salvage recipes
-11. `MojaveExodus.esp` — flagship quest expansion
-12. `MojaveAmmo.esp` — 5 new selectable ammo types + recipes + OnHit scaling
+## Included plugins
+1. `MojaveFieldcraft.esp` — pure zero-script crafting ESP (4 `ALCH` incl. Trail Jerky, 15 `RCPE` incl. Field Antivenom, Improvised Repair Kit, Flamer Fuel)
+2. `MojaveCombat.esp` — Armor Works + merged `MC_OnHit.txt` covering all 8 FNV creature types + 8 specialty ammo types (11 recipes + `OnDeath` loot drops) + Trauma out-of-combat shock recovery + 6-track Rank I/II Dossier + *Mojave Coroner* Capstone
+3. `MojaveRhythms.esp` — Vigil + Cloudbreak + Dosimeter + fixed Whisper + **False Light: Convergence** on one `30s` `MR_WorldTick.txt` + Tithe & Ledger (gross `OnSell`/`OnDrop` + `5s` reconciliation)
+4. `MojaveExodus.esp` — Unwritten Margin + EXODUS (single `CELL 0x00103DF9` override, `EX_OnHit` early-out, organic `8/8` Clock ambushes, *Mask of the Poisoner* tracking, 6-track **Mojave Dossier & Rhythms** Ledger page)
 
 ## Architecture / conventions
-- Each mod has `build_mod.py` generating a pure-binary ESP and NVSE scripts directly in Python; no GECK or xEdit required.
-- FormID convention: `fid(n) = 0x01000800 + n`; `BuildRef` local FormID = `2048 + n`.
-- Keep suite lightweight and script-minimal: no `WEAP` / `ARMO` / `NPC_` / `WRLD` / `WTHR` record edits.
-- NVSE scripts are Latin-1 with CRLF line endings. Compiled UDFs start with `begin Function {` and must not contain `scn`. No `0x` hex literals inside scripts (use decimal).
-- Load-time handlers are `dist/NVSE/plugins/scripts/ln_*.txt`; persistent event registration belongs in `gr_*.txt` (per `tools/lint_nvse.py`).
-- `MojaveCloudbreak` and `MojaveTithe` resolve/validate vanilla MGEF/WTHR FormIDs against the local `FalloutNV.esm` when present; `MojaveAmmo` reads ESM templates.
-- Built `dist/` artifacts and `releases/` zips are retained locally; `releases/` is gitignored.
+- Shared binary ESP/ESM library: `tools/esp_lib.py` (`fid`, `sub`, `cstr`, `make_rec`, `make_grup`, `make_glob`, `make_ability`, `make_rcpe`, `parse_subs`, `rebuild_subs`, `index_templates`, `index_edids`, `write_nvse_script`, `verify_esp` with duplicate-FormID assertion).
+- FormID convention: `0x01000800 + offset`; `BuildRef` local FormID = `2048 + offset` (decimal only, never `0x` hex).
+- Keep suite lightweight: zero `WEAP` / `ARMO` / `NPC_` / `WRLD` / `WTHR` / `FACT` edits.
+- NVSE scripts are Latin-1 with CRLF line endings, generated via `write_nvse_script`.
+- `tools/lint_nvse.py` enforces:
+  1. No `scn` in `user_defined_functions/*.txt`
+  2. UDF starts with `begin Function {` and ends with `end`
+  3. No `ShowMessage "` string literals
+  4. Balanced `if` / `endif`
+  5. `CompileScript` targets exist
+  6. Latin-1 + CRLF line endings
+  7. **No `HasSpell`** (use `ActorHasEffect`)
+  8. **`SetGlobalValue` first arg must be a quoted `"EDID"` string**
+  9. `SetOnHitEventHandler` registered in `gr_*.txt`, not `ln_*.txt`
+- `releases/` is gitignored and holds packaged `v3.0.0` MO2 zips.
 
-## Validation
-```bash
-python3 <mod>/build_mod.py
-python3 tools/lint_nvse.py
-python3 package_suite.py
-```
-Current verified result: **44 NVSE scripts lint clean**; all **12 ESPs** pass `package_suite.py` structure checks and package to `v2.3.0` zips.
-
-## Recent implementation notes
-- **Cloudbreak**: uses JIP LN `GetCurrentWeather` on a 60s tick; optional DLC weather refs are only built when the DLC master is loaded. Indoors clears all gifts.
-- **Tithe**: 4 persistent GLOBs (`MT_Held`, `MT_Earned`, `MT_Spent`, `MT_Initialized`), 9 SPELs, and a 1s reconciliation tick. First tick snapshots starting caps as baseline (not earned). Ledger/Tithe ranks are permanent; Purse tier is exclusive.
-- **Tithe caveat**: earned/spent are derived from net cap inventory deltas between ticks. Simultaneous buying and selling can net out, and dropping then picking up caps can farm both counters. A future pass could use BarterMenu/`OnSell` hooks for gross tracking.
+## Recent fixes folded into `v3.0.0`
+- Merged uncommitted `v2.1.1` xNVSE fixes across ALL 4 plugins (including `Cloudbreak` and `Tithe`): `HasSpell` → `ActorHasEffect`, `SetGlobalValue rVar` → `SetGlobalValue "EDID"`, and `EX_UseAidItems` FLST filter (`0x01000869`) on `SetOnUseAidItemEventHandler`.
+- Added **Dosimeter** (3 radiation risk/reward tiers) and **Whisper** (4 reputation standing tiers across 6 major `REPU` forms) to `MojaveRhythms.esp`.
+- Fixed `MojaveExodus.esp` ↔ `UnwrittenMarginFNV.esp` coupling and merged both `CELL 0x00103DF9` edits into one cell record.
+- Relaxed `MTithe_Tick.txt` cadence from `1s` to `2s` and upgraded **Tithe** to gross barter tracking (`OnSell` + `GetSoldItemInvRef` + ShowOff `GetCalculatedItemValue 1` + `OnDrop` anti-drop-farming + non-barter reconciliation skipping `MenuMode 1053`).
+- Documented load order: load the 4 plugins after `YUP` / `JSawyer Ultimate` / `BLEEDNV` and **before `Atmospheric Lighting Tweaks.esp`** (so ALT retains Doc Mitchell's House lighting).
 
 ## Pending / next steps
-- No GitHub Release has been published for `v2.3.0` yet; local `releases/` has the zips.
-- Next mod candidates: **Mojave Dosimeter** (radiation tiers) or **Mojave Whisper** (faction reputation rhythm).
-- Open PR #1 (`agent-docs/token-efficient-20261223`) adds a condensed repo-level `AGENTS.md`; `main` does not include it yet.
-- In-game verification of Tithe thresholds/transactions and DLC Cloudbreak weather is still recommended.
+- `v3.0.0` is built and verified locally (not yet committed/pushed or tagged on GitHub).
+- In-game testing recommended on a **new save** for: Dosimeter radiation thresholds, Whisper `GetReputation` thresholds, Tithe gross barter tracking & drop-farming guard, DLC Cloudbreak weather, and `MojaveExodus.esp` `EX_UseAidItems` filter.

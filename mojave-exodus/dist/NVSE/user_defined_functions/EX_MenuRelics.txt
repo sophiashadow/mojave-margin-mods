@@ -34,16 +34,16 @@ begin Function { int iBtn }
 			return
 		endif
 		if iBtn == 0 && (GetGlobalValue rG) == 1
-			SetGlobalValue rG 0
+			SetGlobalValue "EX_RelicOphite" 0
 			Player.AddSpell (BuildRef iEx 2096)
 			CallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt")
 			MessageExAlt 4.5 "#1|Worked Ophite Key: +20 Science, +20 Sneak, +2 PER (120s)."
 		elseif iBtn == 1 && (GetGlobalValue rG) >= 0
-			SetGlobalValue rG -1
+			SetGlobalValue "EX_RelicOphite" -1
 			Player.RemoveItem rItem 1 1
 			Player.AddSpell (BuildRef iEx 2099)
-			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
-			SetGlobalValue rUntag ((GetGlobalValue rUntag) + 2)
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
+			SetGlobalValue "EX_Untaggable" ((GetGlobalValue rUntag) + 2)
 			MessageExAlt 4.5 "#4|Transmuted Ophite Key: Permanent +8 Science/Sneak, Gnosis +1, Untaggable +2."
 		endif
 	; Broken Halo (2=Work, 3=Transmute)
@@ -55,23 +55,23 @@ begin Function { int iBtn }
 			return
 		endif
 		if iBtn == 2 && (GetGlobalValue rG) == 1
-			SetGlobalValue rG 0
-			SetGlobalValue rPull ((GetGlobalValue rPull) + 1)
+			SetGlobalValue "EX_RelicHalo" 0
+			SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
 			if (GetGlobalValue rClock) >= 2
-				SetGlobalValue rClock ((GetGlobalValue rClock) - 2)
+				SetGlobalValue "EX_AdvClock" ((GetGlobalValue rClock) - 2)
 			else
-				SetGlobalValue rClock 0
+				SetGlobalValue "EX_AdvClock" 0
 			endif
 			MessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. The Pull +1."
 		elseif iBtn == 3 && (GetGlobalValue rG) >= 0
-			SetGlobalValue rG -1
+			SetGlobalValue "EX_RelicHalo" -1
 			Player.RemoveItem rItem 1 1
 			Player.AddSpell (BuildRef iEx 2100)
-			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
 			if (GetGlobalValue rPull) >= 2
-				SetGlobalValue rPull ((GetGlobalValue rPull) - 2)
+				SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) - 2)
 			else
-				SetGlobalValue rPull 0
+				SetGlobalValue "EX_Pull" 0
 			endif
 			MessageExAlt 4.5 "#4|Transmuted Broken Halo: +15 Rad/Fire Resist, Gnosis +1, The Pull -2."
 		endif
@@ -84,18 +84,18 @@ begin Function { int iBtn }
 			return
 		endif
 		if iBtn == 4 && (GetGlobalValue rG) == 1
-			SetGlobalValue rG 0
-			SetGlobalValue rPull ((GetGlobalValue rPull) + 2)
+			SetGlobalValue "EX_RelicCrown" 0
+			SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 2)
 			Player.AddSpell (BuildRef iEx 2097)
 			CallAfterSeconds 45 (CompileScript "EX_ClearBuff.txt")
 			MessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
 		elseif iBtn == 5 && (GetGlobalValue rG) >= 0
-			SetGlobalValue rG -1
+			SetGlobalValue "EX_RelicCrown" -1
 			Player.RemoveItem rItem 1 1
 			Player.AddSpell (BuildRef iEx 2101)
-			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
 			if (GetGlobalValue rPull) >= 1
-				SetGlobalValue rPull ((GetGlobalValue rPull) - 1)
+				SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) - 1)
 			endif
 			MessageExAlt 4.5 "#4|Transmuted Severed Crown: +5%% Crit, +15 AP, Gnosis +1, The Pull -1."
 		endif
@@ -108,18 +108,18 @@ begin Function { int iBtn }
 			return
 		endif
 		if iBtn == 6 && (GetGlobalValue rG) == 1
-			SetGlobalValue rG 0
+			SetGlobalValue "EX_RelicLamp" 0
 			Player.AddSpell (BuildRef iEx 2098)
 			CallAfterSeconds 120 (CompileScript "EX_ClearBuff.txt")
 			MessageExAlt 4.5 "#1|Worked Ward-Keeper's Lamp: +2 PER, +15 Medicine (120s)."
 		elseif iBtn == 7 && (GetGlobalValue rG) >= 0
-			SetGlobalValue rG -1
+			SetGlobalValue "EX_RelicLamp" -1
 			Player.RemoveItem rItem 1 1
 			Player.AddSpell (BuildRef iEx 2102)
-			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
 			let rNamed := BuildRef iEx 2055
 			if (GetGlobalValue rNamed) < 3
-				SetGlobalValue rNamed ((GetGlobalValue rNamed) + 1)
+				SetGlobalValue "EX_NamedFreed" ((GetGlobalValue rNamed) + 1)
 			endif
 			MessageExAlt 4.5 "#4|Transmuted Lamp: +15 Max HP, +3 DT, Gnosis +1, Witness secured."
 		endif
@@ -132,16 +132,16 @@ begin Function { int iBtn }
 			return
 		endif
 		if iBtn == 8 && (GetGlobalValue rG) == 1
-			SetGlobalValue rG 0
+			SetGlobalValue "EX_RelicPurse" 0
 			Player.AddItem (BuildRef 0 15) 300 0
-			SetGlobalValue rGilt ((GetGlobalValue rGilt) + 3)
+			SetGlobalValue "EX_Gilt" ((GetGlobalValue rGilt) + 3)
 			MessageExAlt 4.5 "#1|Worked Almoner's Purse: +300 Caps. Gilt owed +3."
 		elseif iBtn == 9 && (GetGlobalValue rG) >= 0
-			SetGlobalValue rG -1
+			SetGlobalValue "EX_RelicPurse" -1
 			Player.RemoveItem rItem 1 1
 			Player.AddSpell (BuildRef iEx 2103)
-			SetGlobalValue rGnosis ((GetGlobalValue rGnosis) + 1)
-			SetGlobalValue rGilt 0
+			SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
+			SetGlobalValue "EX_Gilt" 0
 			MessageExAlt 4.5 "#4|Transmuted Purse: +10 Barter/Speech, Gnosis +1, all Gilt cleared."
 		endif
 	endif

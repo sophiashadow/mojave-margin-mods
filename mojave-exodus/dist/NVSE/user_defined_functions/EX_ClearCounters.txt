@@ -7,15 +7,15 @@ begin Function { }
 		return
 	endif
 	let rSpel := BuildRef iEx 2108
-	if Player.HasSpell rSpel
+	if Player.ActorHasEffect rSpel
 		Player.RemoveSpell rSpel
 	endif
 	let rSpel := BuildRef iEx 2109
-	if Player.HasSpell rSpel
+	if Player.ActorHasEffect rSpel
 		Player.RemoveSpell rSpel
 	endif
 	let rSpel := BuildRef iEx 2110
-	if Player.HasSpell rSpel
+	if Player.ActorHasEffect rSpel
 		Player.RemoveSpell rSpel
 	endif
 end

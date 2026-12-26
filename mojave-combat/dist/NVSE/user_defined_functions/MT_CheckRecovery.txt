@@ -1,0 +1,24 @@
+begin Function { }
+	ref rShock
+	int iModIdx
+	float fPct
+
+	if Player.GetDead
+		return
+	endif
+	let iModIdx := GetModIndex "MojaveCombat.esp"
+	if iModIdx == 255
+		return
+	endif
+	let rShock := BuildRef iModIdx 2069
+	if (Player.ActorHasEffect rShock) == 0
+		return
+	endif
+	let fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
+	if fPct >= 0.65
+		Player.RemoveSpell rShock
+		MessageExAlt 3.5 "#4|Patched up: Wounded Shock cleared."
+		return
+	endif
+	CallAfterSeconds 5.0 (CompileScript "MT_CheckRecovery.txt")
+end

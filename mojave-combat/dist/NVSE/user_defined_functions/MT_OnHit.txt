@@ -1,0 +1,40 @@
+begin Function { }
+	ref rTarget
+	ref rWind
+	ref rShock
+	int iModIdx
+	float fMaxHP
+	float fCurHP
+	float fPct
+
+	let rTarget := GetSelf
+	if rTarget != Player
+		return
+	endif
+	if Player.GetDead
+		return
+	endif
+
+	let iModIdx := GetModIndex "MojaveCombat.esp"
+	if iModIdx == 255
+		return
+	endif
+
+	let fMaxHP := Player.GetBaseAV Health
+	if fMaxHP <= 0
+		return
+	endif
+	let fCurHP := Player.GetAV Health
+	let fPct := fCurHP / fMaxHP
+
+	let rWind := BuildRef iModIdx 2068
+	let rShock := BuildRef iModIdx 2069
+
+	if fPct < 0.30 && (Player.ActorHasEffect rWind) == 0 && (Player.ActorHasEffect rShock) == 0
+		Player.AddSpell rWind
+		MessageExAlt 4.0 "#4|Second Wind! (+15 AP, +1 AGI, +1 END for 15s)"
+		CallAfterSeconds 15 (CompileScript "MT_EndWind.txt")
+	elseif fPct >= 0.65 && Player.ActorHasEffect rShock
+		Player.RemoveSpell rShock
+	endif
+end

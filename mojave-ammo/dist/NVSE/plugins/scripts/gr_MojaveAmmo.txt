@@ -1,4 +1,0 @@
-; Mojave Ammo & Ballistic Chemistry -- Inject new ammo into vanilla AmmoLists
-; and register process-persistent JIP OnHit ammo-type scaling.
-CallAfterSeconds 0.5 (CompileScript "MA_InjectAmmo.txt")
-SetOnHitEventHandler (CompileScript "MA_OnHit.txt") 1

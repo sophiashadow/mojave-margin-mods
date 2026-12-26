@@ -1,0 +1,169 @@
+begin Function { }
+	ref rCaps
+	ref rHeld
+	ref rEarned
+	ref rSpent
+	ref rInit
+	ref rBarterNet
+	ref rDropPool
+	ref rDropTick
+	ref rEmpty
+	ref rFat
+	ref rHeavy
+	ref rFirstCoin
+	ref rMarketSense
+	ref rLedgerMastery
+	ref rDebtorsEase
+	ref rSpendersSway
+	ref rProdigalsGrace
+	int iModIdx
+	float fCaps
+	float fHeld
+	float fEarned
+	float fSpent
+	float fBarterNet
+	float fDropPool
+	float fDropTick
+	float fExpected
+	float fDelta
+	float fSpendDelta
+
+	if MenuMode 1053
+		CallAfterSeconds 5.0 (CompileScript "MTithe_Tick.txt")
+		return
+	endif
+
+	let iModIdx := GetModIndex "MojaveRhythms.esp"
+	if iModIdx == 255
+		return
+	endif
+
+	let rCaps := BuildRef 0 15
+	let rHeld := BuildRef iModIdx 2049
+	let rEarned := BuildRef iModIdx 2050
+	let rSpent := BuildRef iModIdx 2051
+	let rInit := BuildRef iModIdx 2052
+	let rBarterNet := BuildRef iModIdx 2053
+	let rDropPool := BuildRef iModIdx 2054
+	let rDropTick := BuildRef iModIdx 2055
+	let rEmpty := BuildRef iModIdx 2080
+	let rFat := BuildRef iModIdx 2081
+	let rHeavy := BuildRef iModIdx 2082
+	let rFirstCoin := BuildRef iModIdx 2083
+	let rMarketSense := BuildRef iModIdx 2084
+	let rLedgerMastery := BuildRef iModIdx 2085
+	let rDebtorsEase := BuildRef iModIdx 2086
+	let rSpendersSway := BuildRef iModIdx 2087
+	let rProdigalsGrace := BuildRef iModIdx 2088
+
+	let fCaps := Player.GetItemCount rCaps
+
+	if (GetGlobalValue rInit) == 0
+		SetGlobalValue "MT_Held" fCaps
+		SetGlobalValue "MT_Initialized" 1
+		SetGlobalValue "MT_BarterNet" 0
+		SetGlobalValue "MT_DroppedPool" 0
+		SetGlobalValue "MT_DroppedTick" 0
+		let fHeld := fCaps
+		let fEarned := 0
+		let fSpent := 0
+	else
+		let fHeld := GetGlobalValue rHeld
+		let fEarned := GetGlobalValue rEarned
+		let fSpent := GetGlobalValue rSpent
+		let fBarterNet := GetGlobalValue rBarterNet
+		let fDropPool := GetGlobalValue rDropPool
+		let fDropTick := GetGlobalValue rDropTick
+
+		let fExpected := fHeld + fBarterNet
+		let fDelta := fCaps - fExpected
+		SetGlobalValue "MT_BarterNet" 0
+		SetGlobalValue "MT_DroppedTick" 0
+
+		if fDelta > 0.5
+			if fDropPool > 0
+				if fDelta <= fDropPool
+					SetGlobalValue "MT_DroppedPool" (fDropPool - fDelta)
+					let fDelta := 0
+				else
+					let fDelta := fDelta - fDropPool
+					SetGlobalValue "MT_DroppedPool" 0
+				endif
+			endif
+			if fDelta > 0.5
+				let fEarned := fEarned + fDelta
+				SetGlobalValue "MT_Earned" fEarned
+			endif
+		elseif fDelta < -0.5
+			let fSpendDelta := (-fDelta) - fDropTick
+			if fSpendDelta > 0.5
+				let fSpent := fSpent + fSpendDelta
+				SetGlobalValue "MT_Spent" fSpent
+			endif
+		endif
+		SetGlobalValue "MT_Held" fCaps
+	endif
+
+	; Purse tier (exclusive)
+	if fCaps < 500
+		if Player.ActorHasEffect rFat
+			Player.RemoveSpell rFat
+		endif
+		if Player.ActorHasEffect rHeavy
+			Player.RemoveSpell rHeavy
+		endif
+		if (Player.ActorHasEffect rEmpty) == 0
+			Player.AddSpell rEmpty
+		endif
+	elseif fCaps < 2000
+		if Player.ActorHasEffect rEmpty
+			Player.RemoveSpell rEmpty
+		endif
+		if Player.ActorHasEffect rHeavy
+			Player.RemoveSpell rHeavy
+		endif
+		if (Player.ActorHasEffect rFat) == 0
+			Player.AddSpell rFat
+		endif
+	else
+		if Player.ActorHasEffect rEmpty
+			Player.RemoveSpell rEmpty
+		endif
+		if Player.ActorHasEffect rFat
+			Player.RemoveSpell rFat
+		endif
+		if (Player.ActorHasEffect rHeavy) == 0
+			Player.AddSpell rHeavy
+		endif
+	endif
+
+	; Ledger ranks (cumulative)
+	if fEarned >= 1000 && (Player.ActorHasEffect rFirstCoin) == 0
+		Player.AddSpell rFirstCoin
+		MessageExAlt 4.5 "#4|Ledger Unlocked: First Coin (+1 Luck)"
+	endif
+	if fEarned >= 5000 && (Player.ActorHasEffect rMarketSense) == 0
+		Player.AddSpell rMarketSense
+		MessageExAlt 4.5 "#4|Ledger Unlocked: Market Sense (+3 Barter)"
+	endif
+	if fEarned >= 10000 && (Player.ActorHasEffect rLedgerMastery) == 0
+		Player.AddSpell rLedgerMastery
+		MessageExAlt 4.5 "#4|Ledger Unlocked: Ledger Mastery (+6 Barter)"
+	endif
+
+	; Tithe ranks (cumulative)
+	if fSpent >= 1000 && (Player.ActorHasEffect rDebtorsEase) == 0
+		Player.AddSpell rDebtorsEase
+		MessageExAlt 4.5 "#4|Tithe Unlocked: Debtor's Ease (+1 Charisma)"
+	endif
+	if fSpent >= 5000 && (Player.ActorHasEffect rSpendersSway) == 0
+		Player.AddSpell rSpendersSway
+		MessageExAlt 4.5 "#4|Tithe Unlocked: Spender's Sway (+3 Speech)"
+	endif
+	if fSpent >= 10000 && (Player.ActorHasEffect rProdigalsGrace) == 0
+		Player.AddSpell rProdigalsGrace
+		MessageExAlt 4.5 "#4|Tithe Unlocked: Prodigal's Grace (+6 Speech)"
+	endif
+
+	CallAfterSeconds 5.0 (CompileScript "MTithe_Tick.txt")
+end

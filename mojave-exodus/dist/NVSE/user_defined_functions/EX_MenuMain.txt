@@ -23,11 +23,11 @@ begin Function { int iBtn }
 		elseif fPct > 0.35
 			MessageExAlt 3.5 "#3|Burn Oath requires 35%% HP or lower."
 		else
-			SetGlobalValue rOath 1
+			SetGlobalValue "EX_OathBurned" 1
 			let rPull := BuildRef iEx 2054
-			SetGlobalValue rPull ((GetGlobalValue rPull) + 1)
+			SetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
 			let rHunter := BuildRef iEx 2070
-			SetGlobalValue rHunter 1
+			SetGlobalValue "EX_HunterPending" 1
 			Player.RestoreAV Health 999
 			let rBuff := BuildRef iEx 2107
 			Player.AddSpell rBuff
@@ -40,5 +40,7 @@ begin Function { int iBtn }
 		call (CompileScript "EX_OpenChapelMenu.txt")
 	elseif iBtn == 5
 		call (CompileScript "EX_ToggleChapel.txt")
+	elseif iBtn == 6
+		call (CompileScript "EX_OpenSuiteStatus.txt")
 	endif
 end

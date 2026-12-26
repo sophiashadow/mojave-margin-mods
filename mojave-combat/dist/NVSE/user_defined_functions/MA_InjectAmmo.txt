@@ -1,0 +1,67 @@
+begin Function { }
+	int iMc
+	ref rA1
+	ref rA2
+	ref rA3
+	ref rA4
+	ref rA5
+	ref rA6
+	ref rA7
+	ref rA8
+	ref rL1
+	ref rL2
+	ref rL3
+	ref rL4
+	ref rL5
+	ref rL6
+	ref rL7
+	ref rL8
+
+	let iMc := GetModIndex "MojaveCombat.esp"
+	if iMc == 255
+		return
+	endif
+
+	let rA1 := BuildRef iMc 2096
+	let rA2 := BuildRef iMc 2097
+	let rA3 := BuildRef iMc 2098
+	let rA4 := BuildRef iMc 2099
+	let rA5 := BuildRef iMc 2100
+	let rA6 := BuildRef iMc 2101
+	let rA7 := BuildRef iMc 2102
+	let rA8 := BuildRef iMc 2103
+
+	let rL1 := BuildRef 0 1390570
+	let rL2 := BuildRef 0 1390569
+	let rL3 := BuildRef 0 1390207
+	let rL4 := BuildRef 0 1409817
+	let rL5 := BuildRef 0 1409818
+	let rL6 := BuildRef 0 1390566
+	let rL7 := BuildRef 0 1390572
+	let rL8 := BuildRef 0 1390564
+
+	if (IsInList rL1 rA1) == 0
+		ListAddForm rL1 rA1
+	endif
+	if (IsInList rL2 rA2) == 0
+		ListAddForm rL2 rA2
+	endif
+	if (IsInList rL3 rA3) == 0
+		ListAddForm rL3 rA3
+	endif
+	if (IsInList rL4 rA4) == 0
+		ListAddForm rL4 rA4
+	endif
+	if (IsInList rL5 rA5) == 0
+		ListAddForm rL5 rA5
+	endif
+	if (IsInList rL6 rA6) == 0
+		ListAddForm rL6 rA6
+	endif
+	if (IsInList rL7 rA7) == 0
+		ListAddForm rL7 rA7
+	endif
+	if (IsInList rL8 rA8) == 0
+		ListAddForm rL8 rA8
+	endif
+end

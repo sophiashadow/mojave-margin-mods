@@ -1,0 +1,5 @@
+begin Function { int iBtn }
+	if iBtn == 0
+		call (CompileScript "EX_OpenLedger.txt")
+	endif
+end

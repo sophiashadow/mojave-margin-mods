@@ -1,57 +1,147 @@
 #!/usr/bin/env python3
 """
-Verify every built .esp in Mojave-Margin-Mods and package MO2-ready zips
-plus an All-in-One suite archive in ./releases/.
+Verify every built .esp in Mojave-Margin-Mods, run the full FormID/script
+cross-check, and package MO2-ready zips plus an All-in-One archive in ./releases/.
 """
 from __future__ import annotations
 
 import pathlib
+import re
 import struct
+import sys
 import zipfile
+import zlib
 
-VERSION = "v2.3.0"
 ROOT = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+from esp_lib import verify_esp  # noqa: E402
+
+VERSION = "v3.2.0"
 RELEASES = ROOT / "releases"
+DLC_ALLOWED = {"HonestHearts.esm", "DeadMoney.esm", "LonesomeRoad.esm", "OldWorldBlues.esm"}
 
 MODS = [
-    ("unwritten-margin", f"UnwrittenMarginFNV-{VERSION}.zip"),
+    ("mojave-combat", f"MojaveCombat-{VERSION}.zip"),
     ("mojave-fieldcraft", f"MojaveFieldcraft-{VERSION}.zip"),
-    ("mojave-armor-works", f"MojaveArmorWorks-{VERSION}.zip"),
-    ("mojave-ballistics-and-overhaul", f"MojaveBallisticsAndOverhaul-{VERSION}.zip"),
-    ("mojave-trauma", f"MojaveTrauma-{VERSION}.zip"),
-    ("mojave-dossier", f"MojaveDossier-{VERSION}.zip"),
-    ("mojave-vigil", f"MojaveVigil-{VERSION}.zip"),
-    ("mojave-cloudbreak", f"MojaveCloudbreak-{VERSION}.zip"),
-    ("mojave-tithe", f"MojaveTithe-{VERSION}.zip"),
-    ("mojave-ordnance", f"MojaveOrdnance-{VERSION}.zip"),
+    ("mojave-rhythms", f"MojaveRhythms-{VERSION}.zip"),
     ("mojave-exodus", f"MojaveExodus-{VERSION}.zip"),
-    ("mojave-ammo", f"MojaveAmmo-{VERSION}.zip"),
 ]
 
 
-def verify_esp(path: pathlib.Path) -> dict[str, int]:
-    buf = path.read_bytes()
-    counts: dict[str, int] = {}
+def cross_check_suite() -> None:
+    """Validate internal refs, single Doc Mitchell cell override, BuildRef, GetFormFromMod, and SetGlobalValue."""
+    esp_records: dict[str, dict[int, tuple[str, str]]] = {}
+    esp_globs: dict[str, set[str]] = {}
+    errors: list[str] = []
 
-    def walk(start: int, end: int) -> None:
-        off = start
-        while off + 24 <= end:
-            sig = buf[off : off + 4]
-            sz = struct.unpack("<I", buf[off + 4 : off + 8])[0]
-            if sig == b"GRUP":
-                assert off + sz <= end, f"{path.name}: GRUP overflow at {off}"
-                walk(off + 24, off + sz)
-                off += sz
-                continue
-            assert off + 24 + sz <= end, f"{path.name}: {sig} overflow at {off}"
-            counts[sig.decode()] = counts.get(sig.decode(), 0) + 1
-            off += 24 + sz
+    for folder, _ in MODS:
+        esps = list((ROOT / folder / "dist").glob("*.esp"))
+        assert len(esps) == 1, f"Expected 1 .esp in {folder}/dist, found {esps}"
+        esp_path = esps[0]
+        buf = esp_path.read_bytes()
+        recs: dict[int, tuple[str, str]] = {}
+        globs: set[str] = set()
+        internal_refs: list[tuple[str, str, str, int]] = []
+        cell_hits = [0]
 
-    walk(0, len(buf))
-    return counts
+        def walk(start: int, end: int) -> None:
+            off = start
+            while off + 24 <= end:
+                sig = buf[off : off + 4]
+                sz = struct.unpack_from("<I", buf, off + 4)[0]
+                if sig == b"GRUP":
+                    walk(off + 24, off + sz)
+                    off += sz
+                    continue
+                flags = struct.unpack_from("<I", buf, off + 8)[0]
+                rfid = struct.unpack_from("<I", buf, off + 12)[0]
+                payload = buf[off + 24 : off + 24 + sz]
+                if flags & 0x00040000:
+                    payload = zlib.decompress(payload[4:])
+                edid = ""
+                soff = 0
+                while soff + 6 <= len(payload):
+                    ssig = payload[soff : soff + 4]
+                    ssz = struct.unpack_from("<H", payload, soff + 4)[0]
+                    sdata = payload[soff + 6 : soff + 6 + ssz]
+                    if ssig == b"EDID":
+                        edid = sdata.rstrip(b"\x00").decode("latin-1", "ignore")
+                    elif ssig in (b"EITM", b"RCOD", b"RCIL", b"NAME") and ssz == 4:
+                        ref_id = struct.unpack_from("<I", sdata, 0)[0]
+                        if (ref_id >> 24) == 1:
+                            internal_refs.append((sig.decode(), hex(rfid), ssig.decode(), ref_id & 0xFFFFFF))
+                    elif ssig == b"CNTO" and ssz >= 4:
+                        ref_id = struct.unpack_from("<I", sdata, 0)[0]
+                        if (ref_id >> 24) == 1:
+                            internal_refs.append((sig.decode(), hex(rfid), "CNTO", ref_id & 0xFFFFFF))
+                    soff += 6 + ssz
+                if sig == b"CELL" and rfid == 0x00103DF9:
+                    cell_hits[0] += 1
+                if sig != b"TES4":
+                    if (rfid >> 24) == 1:
+                        if (rfid & 0xFFFFFF) in recs:
+                            errors.append(f"{esp_path.name}: duplicate FormID 0x{rfid:08X}")
+                        recs[rfid & 0xFFFFFF] = (sig.decode(), edid)
+                    if sig == b"GLOB":
+                        globs.add(edid)
+                off += 24 + sz
+
+        walk(0, len(buf))
+        esp_records[esp_path.name] = recs
+        esp_globs[esp_path.name] = globs
+        if esp_path.name == "MojaveExodus.esp" and cell_hits[0] != 1:
+            errors.append(f"MojaveExodus.esp: expected 1 CELL 0x00103DF9, found {cell_hits[0]}")
+        for src_sig, src_fid, sub_sig, target_local in internal_refs:
+            if target_local not in recs:
+                errors.append(f"{esp_path.name}: broken internal ref {src_sig} {src_fid} -> {sub_sig} 0x01{target_local:06X}")
+
+    script_count = 0
+    for folder, _ in MODS:
+        dist = ROOT / folder / "dist"
+        own_esp = next(dist.glob("*.esp")).name
+        for txt_path in sorted(dist.rglob("NVSE/**/*.txt")):
+            script_count += 1
+            text = txt_path.read_bytes().decode("latin-1")
+            rel = txt_path.relative_to(ROOT)
+
+            if "Robot" in text and "GetIsCreatureType 4" in text and "Super Mutant" not in text:
+                errors.append(f"{rel}: suspicious GetIsCreatureType 4 near Robot")
+
+            idx_vars: dict[str, str] = {}
+            for m in re.finditer(r'let\s+(\w+)\s*:=\s*GetModIndex\s+"([^"]+)"', text):
+                var, target = m.group(1), m.group(2)
+                if target not in esp_records and target not in DLC_ALLOWED:
+                    errors.append(f"{rel}: GetModIndex references unknown mod {target!r}")
+                idx_vars[var] = target
+
+            for m in re.finditer(r'GetFormFromMod\s+"([^"]+)"\s+"([0-9a-fA-F]+)"', text):
+                target, hex_fid = m.group(1), m.group(2)
+                local = int(hex_fid, 16)
+                if target not in esp_records or local not in esp_records[target]:
+                    errors.append(f"{rel}: GetFormFromMod {target} {hex_fid} not found in ESP")
+
+            for m in re.finditer(r'BuildRef\s+(\w+)\s+(\d+)', text):
+                var, dec_s = m.group(1), m.group(2)
+                local = int(dec_s)
+                if var == "0":
+                    continue
+                target = idx_vars.get(var)
+                if target is None or (target in esp_records and local not in esp_records[target]):
+                    errors.append(f"{rel}: BuildRef {var} ({target}) {local} (0x{local:06X}) NOT in ESP!")
+
+            for m in re.finditer(r'SetGlobalValue\s+"([^"]+)"', text):
+                edid = m.group(1)
+                if edid not in esp_globs[own_esp]:
+                    errors.append(f'{rel}: SetGlobalValue "{edid}" not in {own_esp} GLOBs')
+
+    if errors:
+        raise AssertionError("CROSS-CHECK FAILED:\n  - " + "\n  - ".join(errors))
+    print(f"CROSS-CHECK PASSED: 0 errors across {len(MODS)} ESPs and {script_count} NVSE scripts.")
 
 
 def main() -> None:
+    cross_check_suite()
     RELEASES.mkdir(parents=True, exist_ok=True)
     aio_path = RELEASES / f"Mojave-Margin-Suite-{VERSION}.zip"
     with zipfile.ZipFile(aio_path, "w", compression=zipfile.ZIP_DEFLATED) as aio:

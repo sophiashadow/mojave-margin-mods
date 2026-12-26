@@ -28,9 +28,9 @@ begin Function { ref rItem }
 	; Conduct: Vow of Fasting (2) -- breaks if consuming aid items in combat
 	let rCond := BuildRef iEx 2068
 	if (GetGlobalValue rCond) == 2 && Player.IsInCombat
-		SetGlobalValue rCond 0
+		SetGlobalValue "EX_Conduct" 0
 		let rCondSpel := BuildRef iEx 2105
-		if Player.HasSpell rCondSpel
+		if Player.ActorHasEffect rCondSpel
 			Player.RemoveSpell rCondSpel
 		endif
 		MessageExAlt 4.0 "#0|Conduct Broken: Vow of Fasting fractured by combat aid."

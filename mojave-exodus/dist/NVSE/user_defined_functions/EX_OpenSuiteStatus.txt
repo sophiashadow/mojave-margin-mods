@@ -1,0 +1,43 @@
+begin Function { }
+	int iMc
+	int iMr
+	float fRobots
+	float fPA
+	float fHum
+	float fApex
+	float fFauna
+	float fGhouls
+	float fHeld
+	float fEarned
+	float fSpent
+	float fRads
+
+	let fRobots := 0
+	let fPA := 0
+	let fHum := 0
+	let fApex := 0
+	let fFauna := 0
+	let fGhouls := 0
+	let iMc := GetModIndex "MojaveCombat.esp"
+	if iMc != 255
+		let fRobots := GetGlobalValue (BuildRef iMc 2050)
+		let fPA := GetGlobalValue (BuildRef iMc 2051)
+		let fHum := GetGlobalValue (BuildRef iMc 2052)
+		let fApex := GetGlobalValue (BuildRef iMc 2053)
+		let fFauna := GetGlobalValue (BuildRef iMc 2054)
+		let fGhouls := GetGlobalValue (BuildRef iMc 2055)
+	endif
+
+	let fHeld := 0
+	let fEarned := 0
+	let fSpent := 0
+	let iMr := GetModIndex "MojaveRhythms.esp"
+	if iMr != 255
+		let fHeld := GetGlobalValue (BuildRef iMr 2049)
+		let fEarned := GetGlobalValue (BuildRef iMr 2050)
+		let fSpent := GetGlobalValue (BuildRef iMr 2051)
+	endif
+
+	let fRads := Player.GetAV RadiationRads
+	MessageBoxExAlt (CompileScript "EX_MenuSuiteStatus.txt") "^Mojave Dossier & Rhythms^Dossier I/II: Robots %g | PA %g | Humanoids %g%rApex %g | Fauna/Insects %g | Ghouls %g%rTithe: Held %g | Earned %g | Spent %g | %g Rads|Back to Ledger|Close" fRobots fPA fHum fApex fFauna fGhouls fHeld fEarned fSpent fRads
+end

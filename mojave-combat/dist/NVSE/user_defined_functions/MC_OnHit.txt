@@ -1,0 +1,201 @@
+begin Function { }
+	ref rTarget
+	ref rAttacker
+	ref rWeapon
+	ref rAmmo
+	ref rBody
+	int iMc
+	int iSkill
+	int iIsPA
+	int iIsCreature
+	int iIsRobot
+	int iIsApex
+	int iIsInsect
+	int iIsGhoul
+	int iIsBeast
+	float fDT
+	float fHitDmg
+	float fTypeMult
+	float fAmmoMult
+	float fDR
+	float fDelta
+	float fCurHP
+
+	let rTarget := GetSelf
+	if rTarget == 0 || rTarget.GetDead
+		return
+	endif
+	let rAttacker := rTarget.GetHitAttacker
+	if rAttacker == 0
+		return
+	endif
+	let fHitDmg := rTarget.GetHitHealthDamage
+	if fHitDmg <= 0.5
+		return
+	endif
+
+	let fDT := rTarget.GetAV DamageThreshold
+	let iIsPA := 0
+	let rBody := rTarget.GetEqObj 2
+	if rBody
+		if IsPowerArmor rBody
+			let iIsPA := 1
+		endif
+	endif
+
+	; FNV GetIsCreatureType: 0=Animal, 1=Mutated Animal, 2=Insect, 3=Abomination,
+	; 4=Super Mutant, 5=Feral Ghoul, 6=Robot, 7=Giant
+	let iIsCreature := rTarget.GetIsCreature
+	let iIsRobot := 0
+	let iIsApex := 0
+	let iIsInsect := 0
+	let iIsGhoul := 0
+	let iIsBeast := 0
+	if iIsCreature
+		if rTarget.GetIsCreatureType 6
+			let iIsRobot := 1
+		elseif (rTarget.GetIsCreatureType 3) || (rTarget.GetIsCreatureType 4) || (rTarget.GetIsCreatureType 7)
+			let iIsApex := 1
+		elseif rTarget.GetIsCreatureType 2
+			let iIsInsect := 1
+		elseif rTarget.GetIsCreatureType 5
+			let iIsGhoul := 1
+		elseif (rTarget.GetIsCreatureType 0) || (rTarget.GetIsCreatureType 1)
+			let iIsBeast := 1
+		endif
+	endif
+
+	; --- 1. UNIVERSAL DAMAGE-TYPE MATRIX ---
+	; FNV Skill AVs: 34=EnergyWeapons, 35=Explosives, 38=MeleeWeapons, 41=Guns, 45=Unarmed
+	let rWeapon := rTarget.GetHitWeapon
+	let iSkill := 0
+	if rWeapon
+		let iSkill := GetWeaponSkill rWeapon
+	endif
+
+	let fTypeMult := 1.0
+	if iSkill == 34
+		if iIsRobot
+			let fTypeMult := 1.30
+		elseif iIsPA
+			let fTypeMult := 1.25
+		elseif iIsInsect || fDT >= 12
+			let fTypeMult := 1.15
+		elseif iIsGhoul
+			let fTypeMult := 0.90
+		endif
+	elseif iSkill == 41
+		if iIsRobot
+			let fTypeMult := 0.85
+		elseif iIsPA
+			let fTypeMult := 0.80
+		elseif fDT < 9 || iIsBeast || iIsGhoul
+			let fTypeMult := 1.15
+		endif
+	elseif iSkill == 38 || iSkill == 45
+		if iIsPA
+			let fTypeMult := 1.10
+		elseif fDT < 15 && iIsRobot == 0
+			let fTypeMult := 1.15
+		endif
+	elseif iSkill == 35
+		if iIsPA || iIsRobot || iIsInsect || iIsApex || fDT >= 15
+			let fTypeMult := 1.25
+		endif
+	endif
+
+	; --- 2. UNIVERSAL SPECIALTY AMMO SCALING ---
+	let fAmmoMult := 1.0
+	let iMc := GetModIndex "MojaveCombat.esp"
+	if iMc != 255
+		let rAmmo := rAttacker.GetCurrentAmmo
+		if rAmmo
+			if rAmmo == (BuildRef iMc 2096)
+				; 5.56mm Margin Cold-Load
+				if iIsPA || fDT >= 15
+					let fAmmoMult := 1.25
+				elseif fDT < 6
+					let fAmmoMult := 0.90
+				endif
+			elseif rAmmo == (BuildRef iMc 2097)
+				; .308 Hunter-Killer (JSP)
+				if iIsPA
+					let fAmmoMult := 0.85
+				elseif (fDT < 12 && iIsRobot == 0) || iIsBeast || iIsGhoul
+					let fAmmoMult := 1.25
+				endif
+			elseif rAmmo == (BuildRef iMc 2098)
+				; 12 Gauge Flechette Breacher
+				if iIsPA || iIsInsect || fDT >= 10
+					let fAmmoMult := 1.20
+				endif
+			elseif rAmmo == (BuildRef iMc 2099)
+				; Energy Cell Thermal Core
+				if iIsRobot || iIsPA
+					let fAmmoMult := 1.25
+				endif
+			elseif rAmmo == (BuildRef iMc 2100)
+				; Microfusion Cell Arc-Pulse
+				if iIsRobot
+					let fAmmoMult := 1.35
+				elseif iIsPA
+					let fAmmoMult := 1.25
+				endif
+			elseif rAmmo == (BuildRef iMc 2101)
+				; 10mm Margin Hollow-Core
+				if iIsPA
+					let fAmmoMult := 0.90
+				elseif (fDT < 9 && iIsRobot == 0) || iIsInsect || iIsGhoul || iIsBeast
+					let fAmmoMult := 1.20
+				endif
+			elseif rAmmo == (BuildRef iMc 2102)
+				; 5mm Tungsten Penetrator
+				if iIsPA || fDT >= 15
+					let fAmmoMult := 1.25
+				endif
+			elseif rAmmo == (BuildRef iMc 2103)
+				; .44 Magnum Silver-Jacket
+				if iIsApex || fDT >= 10
+					let fAmmoMult := 1.25
+				endif
+			elseif rAmmo == (BuildRef 0 1409759) || rAmmo == (BuildRef 0 1409803)
+				; Vanilla Over Charge cells
+				if iIsRobot || iIsPA
+					let fAmmoMult := 1.15
+				endif
+			elseif rAmmo == (BuildRef 0 1409760) || rAmmo == (BuildRef 0 1409804)
+				; Vanilla Max Charge cells
+				if iIsRobot || iIsPA
+					let fAmmoMult := 1.25
+				endif
+			endif
+		endif
+	endif
+
+	; --- 3. UNIVERSAL NPC ARMOR-CLASS DR% SCALING ---
+	; Skip Player because Armor Works already applies Player DR% via Ability.
+	let fDR := 0.0
+	if rTarget != Player
+		if iIsPA == 1 || fDT >= 22
+			let fDR := 0.40
+		elseif fDT >= 15
+			let fDR := 0.25
+		elseif fDT >= 9
+			let fDR := 0.16
+		elseif fDT >= 3
+			let fDR := 0.08
+		endif
+	endif
+
+	let fDelta := fHitDmg * ((fTypeMult * fAmmoMult * (1.0 - fDR)) - 1.0)
+	if fDelta > 0.25
+		let fCurHP := rTarget.GetAV Health
+		if fCurHP > fDelta + 0.5
+			rTarget.DamageAV Health fDelta
+		else
+			rTarget.DamageAV Health (fCurHP - 0.1)
+		endif
+	elseif fDelta < -0.25
+		rTarget.RestoreAV Health (-fDelta)
+	endif
+end

@@ -1,0 +1,156 @@
+begin Function { ref rDead, ref rKiller }
+	ref rBody
+	ref rGlob
+	ref rPerk
+	ref rPerkII
+	ref rCap
+	int iModIdx
+	int iRoll
+	float fVal
+
+	if rKiller != Player
+		return
+	endif
+	if rDead == 0 || rDead == Player
+		return
+	endif
+
+	let iModIdx := GetModIndex "MojaveCombat.esp"
+	if iModIdx == 255
+		return
+	endif
+
+	let iRoll := GetRandomPercent
+
+	; FNV GetIsCreatureType: 0=Animal, 1=Mutated Animal, 2=Insect, 3=Abomination,
+	; 4=Super Mutant, 5=Feral Ghoul, 6=Robot, 7=Giant
+	if rDead.GetIsCreature
+		if rDead.GetIsCreatureType 6
+			let rGlob := BuildRef iModIdx 2050
+			let rPerk := BuildRef iModIdx 2070
+			let rPerkII := BuildRef iModIdx 2128
+			let fVal := (GetGlobalValue rGlob) + 1
+			SetGlobalValue "MD_KillsRobots" fVal
+			if fVal >= 15 && (Player.ActorHasEffect rPerk) == 0
+				Player.AddSpell rPerk
+				MessageExAlt 4.5 "#4|Dossier Unlocked: Scrapper's Eye (+1 PER, +5 Energy, +5 Science)"
+			endif
+			if fVal >= 40 && (Player.ActorHasEffect rPerkII) == 0
+				Player.AddSpell rPerkII
+				MessageExAlt 4.5 "#5|Master Dossier: Scrapper's Eye II (+1 INT, +5 Energy, +5 Science)"
+			endif
+			if iRoll < 25
+				if iRoll < 13
+					rDead.AddItem (BuildRef iModIdx 2099) 6 1
+				else
+					rDead.AddItem (BuildRef iModIdx 2100) 4 1
+				endif
+			endif
+		elseif (rDead.GetIsCreatureType 3) || (rDead.GetIsCreatureType 4) || (rDead.GetIsCreatureType 7)
+			let rGlob := BuildRef iModIdx 2053
+			let rPerk := BuildRef iModIdx 2073
+			let rPerkII := BuildRef iModIdx 2131
+			let fVal := (GetGlobalValue rGlob) + 1
+			SetGlobalValue "MD_KillsApex" fVal
+			if fVal >= 15 && (Player.ActorHasEffect rPerk) == 0
+				Player.AddSpell rPerk
+				MessageExAlt 4.5 "#4|Dossier Unlocked: Apex Stalker (+1 END, +5 Survival, +10 Poison Resist)"
+			endif
+			if fVal >= 40 && (Player.ActorHasEffect rPerkII) == 0
+				Player.AddSpell rPerkII
+				MessageExAlt 4.5 "#5|Master Dossier: Apex Stalker II (+1 STR, +5%% Crit, +10 Poison Resist)"
+			endif
+			if iRoll < 20
+				rDead.AddItem (BuildRef iModIdx 2103) 5 1
+			endif
+		elseif (rDead.GetIsCreatureType 0) || (rDead.GetIsCreatureType 1) || (rDead.GetIsCreatureType 2)
+			let rGlob := BuildRef iModIdx 2054
+			let rPerk := BuildRef iModIdx 2074
+			let rPerkII := BuildRef iModIdx 2132
+			let fVal := (GetGlobalValue rGlob) + 1
+			SetGlobalValue "MD_KillsFauna" fVal
+			if fVal >= 15 && (Player.ActorHasEffect rPerk) == 0
+				Player.AddSpell rPerk
+				MessageExAlt 4.5 "#4|Dossier Unlocked: Venom & Hide (+15 Poison Resist, +5 Survival, +5 Guns)"
+			endif
+			if fVal >= 40 && (Player.ActorHasEffect rPerkII) == 0
+				Player.AddSpell rPerkII
+				MessageExAlt 4.5 "#5|Master Dossier: Venom & Hide II (+1 AGI, +10 Poison Resist)"
+			endif
+		elseif rDead.GetIsCreatureType 5
+			let rGlob := BuildRef iModIdx 2055
+			let rPerk := BuildRef iModIdx 2075
+			let rPerkII := BuildRef iModIdx 2133
+			let fVal := (GetGlobalValue rGlob) + 1
+			SetGlobalValue "MD_KillsGhouls" fVal
+			if fVal >= 20 && (Player.ActorHasEffect rPerk) == 0
+				Player.AddSpell rPerk
+				MessageExAlt 4.5 "#4|Dossier Unlocked: Ash-Walker (+15 Rad Resist, +5 Medicine, +5%% Crit)"
+			endif
+			if fVal >= 50 && (Player.ActorHasEffect rPerkII) == 0
+				Player.AddSpell rPerkII
+				MessageExAlt 4.5 "#5|Master Dossier: Ash-Walker II (+1 END, +15 Rad Resist)"
+			endif
+		endif
+	else
+		; Power Armor humanoids
+		let rBody := rDead.GetEqObj 2
+		if rBody
+			if IsPowerArmor rBody
+				let rGlob := BuildRef iModIdx 2051
+				let rPerk := BuildRef iModIdx 2071
+				let rPerkII := BuildRef iModIdx 2129
+				let fVal := (GetGlobalValue rGlob) + 1
+				SetGlobalValue "MD_KillsPowerArmor" fVal
+				if fVal >= 5 && (Player.ActorHasEffect rPerk) == 0
+					Player.AddSpell rPerk
+					MessageExAlt 4.5 "#4|Dossier Unlocked: Tin-Can Opener (+1 STR, +5 Melee, +5 Explosives)"
+				endif
+				if fVal >= 15 && (Player.ActorHasEffect rPerkII) == 0
+					Player.AddSpell rPerkII
+					MessageExAlt 4.5 "#5|Master Dossier: Tin-Can Opener II (+1 END, +5 Explosives, +5 Melee)"
+				endif
+				if iRoll < 25
+					if iRoll < 13
+						rDead.AddItem (BuildRef iModIdx 2096) 8 1
+					else
+						rDead.AddItem (BuildRef iModIdx 2102) 10 1
+					endif
+				endif
+			endif
+		endif
+
+		; All Humanoids (including NVB targets)
+		let rGlob := BuildRef iModIdx 2052
+		let rPerk := BuildRef iModIdx 2072
+		let rPerkII := BuildRef iModIdx 2130
+		let fVal := (GetGlobalValue rGlob) + 1
+		SetGlobalValue "MD_KillsHumanoids" fVal
+		if fVal >= 25 && (Player.ActorHasEffect rPerk) == 0
+			Player.AddSpell rPerk
+			MessageExAlt 4.5 "#4|Dossier Unlocked: Desert Coroner (+5 Medicine, +10 Max HP)"
+		endif
+		if fVal >= 75 && (Player.ActorHasEffect rPerkII) == 0
+			Player.AddSpell rPerkII
+			MessageExAlt 4.5 "#5|Master Dossier: Desert Coroner II (+1 PER, +15 Max HP)"
+		endif
+		if iRoll < 15
+			if iRoll < 5
+				rDead.AddItem (BuildRef iModIdx 2101) 6 1
+			elseif iRoll < 10
+				rDead.AddItem (BuildRef iModIdx 2097) 4 1
+			else
+				rDead.AddItem (BuildRef iModIdx 2098) 4 1
+			endif
+		endif
+	endif
+
+	; Capstone: all 6 Rank I Dossier abilities unlocked
+	let rCap := BuildRef iModIdx 2134
+	if (Player.ActorHasEffect rCap) == 0
+		if (Player.ActorHasEffect (BuildRef iModIdx 2070)) && (Player.ActorHasEffect (BuildRef iModIdx 2071)) && (Player.ActorHasEffect (BuildRef iModIdx 2072)) && (Player.ActorHasEffect (BuildRef iModIdx 2073)) && (Player.ActorHasEffect (BuildRef iModIdx 2074)) && (Player.ActorHasEffect (BuildRef iModIdx 2075))
+			Player.AddSpell rCap
+			MessageExAlt 5.5 "#5|Dossier Capstone Unlocked: Mojave Coroner (+1 LCK, +10 AP, +5%% Crit)"
+		endif
+	endif
+end

@@ -1,4 +1,0 @@
-; Mojave Ballistics & Overhaul -- Universal JIP OnHit matrix + NPC armor DR%
-; SetOnHitEventHandler persists across save loads, so register once on game restart.
-SetNumericGameSetting "fMinDamMultiplier" 0.05
-SetOnHitEventHandler (CompileScript "MBO_OnHit.txt") 1

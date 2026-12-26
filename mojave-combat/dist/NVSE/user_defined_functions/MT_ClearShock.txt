@@ -1,0 +1,13 @@
+begin Function { }
+	ref rShock
+	int iModIdx
+
+	let iModIdx := GetModIndex "MojaveCombat.esp"
+	if iModIdx == 255
+		return
+	endif
+	let rShock := BuildRef iModIdx 2069
+	if Player.ActorHasEffect rShock
+		Player.RemoveSpell rShock
+	endif
+end

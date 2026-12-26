@@ -72,9 +72,9 @@ begin Function { int iForceAuditor }
 			MessageExAlt 5.0 "#2|They shielded against your Eye: Mask of Lilith countered for 60s."
 			CallAfterSeconds 60 (CompileScript "EX_ClearCounters.txt")
 		else
-			SetGlobalValue rUntag ((GetGlobalValue rUntag) + 1)
+			SetGlobalValue "EX_Untaggable" ((GetGlobalValue rUntag) + 1)
 			if (GetGlobalValue rClock) > 0
-				SetGlobalValue rClock ((GetGlobalValue rClock) - 1)
+				SetGlobalValue "EX_AdvClock" ((GetGlobalValue rClock) - 1)
 			endif
 			MessageExAlt 4.5 "#4|Unclassifiable! They could not read you. Untaggable +1, Clock -1."
 		endif

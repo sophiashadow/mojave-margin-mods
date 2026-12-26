@@ -19,11 +19,11 @@ begin Function { }
 
 	if (GetGlobalValue rInChapel) == 0
 		rAnchor.MoveTo Player
-		SetGlobalValue rInChapel 1
+		SetGlobalValue "EX_InChapel" 1
 		Player.MoveTo rArrival
 		MessageExAlt 4.0 "#1|You step across into The Tolerant Chapel."
 	else
-		SetGlobalValue rInChapel 0
+		SetGlobalValue "EX_InChapel" 0
 		Player.MoveTo rAnchor
 		MessageExAlt 3.5 "#1|You return to the Mojave."
 	endif

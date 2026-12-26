@@ -1,6 +1,5 @@
 begin Function { }
 	int iEx
-	int iUm
 	int iSkill
 	ref rTarget
 	ref rAttacker
@@ -16,12 +15,15 @@ begin Function { }
 	if rTarget == 0
 		return
 	endif
+	let rAttacker := rTarget.GetHitAttacker
+	if rTarget != Player && rAttacker != Player
+		return
+	endif
 	let iEx := GetModIndex "MojaveExodus.esp"
 	if iEx == 255
 		return
 	endif
 
-	let rAttacker := rTarget.GetHitAttacker
 	if rAttacker == Player && rTarget != Player
 		let rCond := BuildRef iEx 2068
 		if (GetGlobalValue rCond) == 1
@@ -29,9 +31,9 @@ begin Function { }
 			if rWeap
 				let iSkill := GetWeaponSkill rWeap
 				if iSkill == 34 || iSkill == 41 || iSkill == 35
-					SetGlobalValue rCond 0
+					SetGlobalValue "EX_Conduct" 0
 					let rCondSpel := BuildRef iEx 2104
-					if Player.HasSpell rCondSpel
+					if Player.ActorHasEffect rCondSpel
 						Player.RemoveSpell rCondSpel
 					endif
 					MessageExAlt 4.0 "#0|Conduct Broken: Vow of the Blade violated by ranged fire."
@@ -45,9 +47,9 @@ begin Function { }
 		if (GetGlobalValue rCond) == 3
 			let rBody := Player.GetEqObj 2
 			if rBody
-				SetGlobalValue rCond 0
+				SetGlobalValue "EX_Conduct" 0
 				let rCondSpel := BuildRef iEx 2106
-				if Player.HasSpell rCondSpel
+				if Player.ActorHasEffect rCondSpel
 					Player.RemoveSpell rCondSpel
 				endif
 				MessageExAlt 4.0 "#0|Conduct Broken: Vow of the Bare Face violated by armor."
@@ -57,7 +59,7 @@ begin Function { }
 		let fPct := (Player.GetAV Health) / (Player.GetBaseAV Health)
 		let rOath := BuildRef iEx 2069
 		if fPct <= 0.35 && (GetGlobalValue rOath) == 0
-			MessageExAlt 3.0 "#5|Oath-Burn Ready: Open Ledger [;] to survive this moment."
+			MessageExAlt 3.0 "#5|Oath-Burn Ready: Open Ledger with the semicolon key to survive this moment."
 		endif
 	endif
 end

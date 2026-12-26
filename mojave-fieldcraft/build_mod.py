@@ -1,21 +1,35 @@
 #!/usr/bin/env python3
 """
-Mojave Fieldcraft & Survival (MojaveFieldcraft.esp)
-A script-free, pure-binary Fallout: New Vegas companion mod designed to
-complement JSawyer Ultimate + BLEEDNV + S6S Perks + The Living Desert +
-Uncut Wasteland + New Vegas Bounties + Unwritten Margin. Zero conflicts,
-zero scripts, zero heavy assets.
+Mojave Fieldcraft & Ordnance (MojaveFieldcraft.esp)
+Zero-script, pure-binary Fallout: New Vegas crafting plugin merging:
+  - Mojave Fieldcraft & Survival (3 consumables + 7 survival/salvage recipes)
+  - Mojave Ordnance & Salvage (4 Workbench energy/explosive salvage recipes)
+Zero WEAP / ARMO / AMMO / NPC_ edits, zero runtime overhead.
 """
 from __future__ import annotations
 
 import pathlib
 import struct
-import zlib
+import sys
 
-HOME = pathlib.Path.home()
-FNV_ESM = HOME / "Games/fallout-nv/game/Data/FalloutNV.esm"
-OUT_MOD_DIR = HOME / "Games/fallout-nv/mo2/mods/Mojave Fieldcraft"
-OUT_ESP = OUT_MOD_DIR / "MojaveFieldcraft.esp"
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "tools"))
+
+from esp_lib import (  # noqa: E402
+    FNV_ESM,
+    cstr,
+    fid,
+    index_templates,
+    make_grup,
+    make_rcpe,
+    make_rec,
+    parse_subs,
+    rebuild_subs,
+    sub,
+)
+
+MOD_DIR = pathlib.Path(__file__).resolve().parent / "dist"
+OUT_ESP = MOD_DIR / "MojaveFieldcraft.esp"
 
 # Verified vanilla MGEF FormIDs
 MGEF_RESTORE_HP = 0x0000014E
@@ -28,99 +42,54 @@ MGEF_INC_BARTER = 0x00031D6A
 MGEF_INC_AP = 0x00031D77
 MGEF_INC_POISON_RES = 0x00031D79
 
-# Verified vanilla ALCH/MISC templates & ingredients
+# Verified vanilla ALCH / MISC / AMMO / WEAP templates & ingredients
 ALCH_RADAWAY = 0x00015167
 ALCH_STIMPAK = 0x00015169
 ALCH_NUKACOLA = 0x0001519E
 ALCH_WATER_PURIFIED = 0x000151A3
 ALCH_WATER_DIRTY = 0x000151A4
+ALCH_ANTIVENOM = 0x000E2C6F
+ALCH_GECKO_STEAK = 0x000E2F65
+ALCH_GECKO_MEAT = 0x0011B9AE
 ALCH_HEALING_POWDER = 0x00136A1D
 ALCH_XANDER_ROOT = 0x0013B2B9
 ALCH_BROC_FLOWER = 0x0013B2BA
+ALCH_REPAIR_KIT = 0x00140A68
 ALCH_COYOTE_TOBACCO = 0x000EACA3
 ALCH_AGAVE_FRUIT = 0x000EC01C
 ALCH_PRICKLY_PEAR = 0x000EC01E
 
 MISC_TIN_CAN = 0x00022104
+MISC_TURPENTINE = 0x00022105
+MISC_ABRAXO = 0x00022106
+MISC_WONDERGLUE = 0x0002210A
+MISC_RADSCORPION_GLAND = 0x0002210F
 MISC_SCRAP_METAL = 0x00031944
+MISC_FISSION_BATTERY = 0x00033BC6
 MISC_COFFEE_MUG = 0x0003406C
+MISC_WRENCH = 0x0005B6D0
 MISC_SCRAP_ELEC = 0x0013B2B1
 MISC_DUCT_TAPE = 0x0013B2B2
+
+AMMO_ENERGY_CELL = 0x00020772
+AMMO_MICROFUSION = 0x00004485
+AMMO_FLAMER_FUEL = 0x00029371
+WEAP_DYNAMITE = 0x000BA0F3
 
 # Crafting stations & subcategories
 RCCT_CAMPFIRE = 0x0013B2C0
 RCCT_WORKBENCH = 0x0013B2C1
 RCCT_SUB_AID = 0x0013E119
+RCCT_SUB_WEAPON = 0x0013E11A
 RCCT_SUB_MISC = 0x0013E11B
+RCCT_SUB_AMMO = 0x0013E44E
 RCCT_SUB_FOOD = 0x001613CE
 
-SKILL_MEDICINE = 0x25  # 37
-SKILL_REPAIR = 0x27    # 39
-SKILL_SURVIVAL = 0x2C  # 44
-
-
-def fid(n: int) -> int:
-    return 0x01000800 + n
-
-
-def sub(sig: bytes, data: bytes) -> bytes:
-    assert len(sig) == 4
-    return sig + struct.pack("<H", len(data)) + data
-
-
-def cstr(text: str) -> bytes:
-    return text.encode("latin-1", errors="replace") + b"\x00"
-
-
-def make_rec(sig: bytes, form_id: int, payload: bytes, flags: int = 0) -> bytes:
-    return sig + struct.pack("<IIIII", len(payload), flags, form_id, 0, 0x00000028) + payload
-
-
-def make_grup(label: bytes, grup_type: int, content: bytes) -> bytes:
-    return b"GRUP" + struct.pack("<I", 24 + len(content)) + label + struct.pack("<III", grup_type, 0, 0) + content
-
-
-def parse_subs(payload: bytes) -> list[tuple[bytes, bytes]]:
-    out = []
-    off = 0
-    while off + 6 <= len(payload):
-        sig = payload[off : off + 4]
-        sz = struct.unpack("<H", payload[off + 4 : off + 6])[0]
-        out.append((sig, payload[off + 6 : off + 6 + sz]))
-        off += 6 + sz
-    return out
-
-
-def rebuild_subs(subs: list[tuple[bytes, bytes]]) -> bytes:
-    return b"".join(sub(s, d) for s, d in subs)
-
-
-def index_templates(data: bytes, wanted: set[int]) -> dict[int, bytes]:
-    found: dict[int, bytes] = {}
-
-    def walk(start: int, end: int) -> None:
-        off = start
-        while off + 24 <= end:
-            sig = data[off : off + 4]
-            sz = struct.unpack("<I", data[off + 4 : off + 8])[0]
-            if sig == b"GRUP":
-                walk(off + 24, off + sz)
-                off += sz
-                continue
-            flags = struct.unpack("<I", data[off + 8 : off + 12])[0]
-            rfid = struct.unpack("<I", data[off + 12 : off + 16])[0]
-            if rfid in wanted:
-                payload = data[off + 24 : off + 24 + sz]
-                if flags & 0x00040000:
-                    payload = zlib.decompress(payload[4:])
-                found[rfid] = payload
-            off += 24 + sz
-
-    walk(0, len(data))
-    missing = wanted - set(found.keys())
-    if missing:
-        raise RuntimeError(f"Missing template FormIDs: {[hex(x) for x in sorted(missing)]}")
-    return found
+SKILL_EXPLOSIVES = 0x23  # 35
+SKILL_MEDICINE = 0x25    # 37
+SKILL_REPAIR = 0x27      # 39
+SKILL_SCIENCE = 0x2A     # 42
+SKILL_SURVIVAL = 0x2C    # 44
 
 
 def make_alch(
@@ -132,11 +101,11 @@ def make_alch(
     weight: float,
     effects: list[tuple[int, int, int]],
 ) -> bytes:
-    subs = []
-    for sig, val in parse_subs(tmpl_payload):
-        if sig in (b"EDID", b"FULL", b"EFID", b"EFIT", b"DATA", b"ENIT"):
-            continue
-        subs.append((sig, val))
+    subs = [
+        (sig, val)
+        for sig, val in parse_subs(tmpl_payload)
+        if sig not in (b"EDID", b"FULL", b"EFID", b"EFIT", b"DATA", b"ENIT")
+    ]
     clean = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))]
     clean.extend(subs)
     clean.append((b"DATA", struct.pack("<f", weight)))
@@ -147,55 +116,31 @@ def make_alch(
     return make_rec(b"ALCH", form_id, rebuild_subs(clean))
 
 
-def make_rcpe(
-    form_id: int,
-    edid: str,
-    full: str,
-    skill_av: int,
-    skill_lvl: int,
-    cat_rcct: int,
-    subcat_rcct: int,
-    ingredients: list[tuple[int, int]],
-    outputs: list[tuple[int, int]],
-) -> bytes:
-    parts = [
-        sub(b"EDID", cstr(edid)),
-        sub(b"FULL", cstr(full)),
-        sub(b"DATA", struct.pack("<IIII", skill_av, skill_lvl, cat_rcct, subcat_rcct)),
-    ]
-    for item_fid, qty in ingredients:
-        parts.append(sub(b"RCIL", struct.pack("<I", item_fid)))
-        parts.append(sub(b"RCQY", struct.pack("<I", qty)))
-    for item_fid, qty in outputs:
-        parts.append(sub(b"RCOD", struct.pack("<I", item_fid)))
-        parts.append(sub(b"RCQY", struct.pack("<I", qty)))
-    return make_rec(b"RCPE", form_id, b"".join(parts))
-
-
 def main() -> None:
     print(f"Reading {FNV_ESM} ...")
-    tmpls = index_templates(FNV_ESM.read_bytes(), {ALCH_HEALING_POWDER, ALCH_WATER_PURIFIED, ALCH_NUKACOLA})
+    tmpls = index_templates(FNV_ESM, {ALCH_HEALING_POWDER, ALCH_WATER_PURIFIED, ALCH_NUKACOLA, ALCH_GECKO_STEAK})
 
-    f_tincture = fid(1)
-    f_electrolyte = fid(2)
-    f_coldbrew = fid(3)
+    f_tincture = fid(0x01)
+    f_electrolyte = fid(0x02)
+    f_coldbrew = fid(0x03)
+    f_jerky = fid(0x04)
 
     alch_recs = [
         make_alch(
-            tmpls[ALCH_HEALING_POWDER],
+            tmpls[ALCH_HEALING_POWDER][2],
             f_tincture,
             "MF_WastelandTincture",
             "Wasteland Tincture",
             value=45,
             weight=0.25,
             effects=[
-                (MGEF_RESTORE_HP, 5, 10),     # +50 HP over 10s
+                (MGEF_RESTORE_HP, 5, 10),
                 (MGEF_INC_AP, 15, 60),
                 (MGEF_INC_POISON_RES, 15, 60),
             ],
         ),
         make_alch(
-            tmpls[ALCH_WATER_PURIFIED],
+            tmpls[ALCH_WATER_PURIFIED][2],
             f_electrolyte,
             "MF_DesertElectrolyte",
             "Desert Electrolyte",
@@ -209,7 +154,7 @@ def main() -> None:
             ],
         ),
         make_alch(
-            tmpls[ALCH_NUKACOLA],
+            tmpls[ALCH_NUKACOLA][2],
             f_coldbrew,
             "MF_ScavengersColdBrew",
             "Scavenger's Cold Brew",
@@ -222,85 +167,110 @@ def main() -> None:
                 (MGEF_INC_BARTER, 10, 120),
             ],
         ),
+        make_alch(
+            tmpls[ALCH_GECKO_STEAK][2],
+            f_jerky,
+            "MF_TrailJerky",
+            "Mojave Trail Jerky",
+            value=30,
+            weight=0.2,
+            effects=[
+                (MGEF_RESTORE_HP, 4, 10),
+                (MGEF_INC_END, 1, 120),
+                (MGEF_INC_POISON_RES, 10, 120),
+            ],
+        ),
     ]
 
     rcpe_recs = [
+        # Fieldcraft survival & salvage recipes (0x0100080A..0x01000810)
         make_rcpe(
-            fid(10),
-            "MF_RecipeBoilWater",
-            "Purified Water (Boiled)",
-            SKILL_SURVIVAL,
-            10,
-            RCCT_CAMPFIRE,
-            RCCT_SUB_FOOD,
-            [(ALCH_WATER_DIRTY, 2)],
-            [(ALCH_WATER_PURIFIED, 1)],
+            fid(0x0A), "MF_RecipeBoilWater", "Purified Water (Boiled)",
+            SKILL_SURVIVAL, 10, RCCT_CAMPFIRE, RCCT_SUB_FOOD,
+            [(ALCH_WATER_DIRTY, 2)], [(ALCH_WATER_PURIFIED, 1)],
         ),
         make_rcpe(
-            fid(11),
-            "MF_RecipeWastelandTincture",
-            "Wasteland Tincture",
-            SKILL_SURVIVAL,
-            20,
-            RCCT_CAMPFIRE,
-            RCCT_SUB_AID,
+            fid(0x0B), "MF_RecipeWastelandTincture", "Wasteland Tincture",
+            SKILL_SURVIVAL, 20, RCCT_CAMPFIRE, RCCT_SUB_AID,
             [(ALCH_HEALING_POWDER, 1), (ALCH_WATER_PURIFIED, 1), (ALCH_BROC_FLOWER, 1)],
             [(f_tincture, 1)],
         ),
         make_rcpe(
-            fid(12),
-            "MF_RecipeDesertElectrolyte",
-            "Desert Electrolyte",
-            SKILL_SURVIVAL,
-            15,
-            RCCT_CAMPFIRE,
-            RCCT_SUB_FOOD,
+            fid(0x0C), "MF_RecipeDesertElectrolyte", "Desert Electrolyte",
+            SKILL_SURVIVAL, 15, RCCT_CAMPFIRE, RCCT_SUB_FOOD,
             [(ALCH_WATER_PURIFIED, 1), (ALCH_PRICKLY_PEAR, 1), (ALCH_AGAVE_FRUIT, 1)],
             [(f_electrolyte, 1)],
         ),
         make_rcpe(
-            fid(13),
-            "MF_RecipeColdBrew",
-            "Scavenger's Cold Brew",
-            SKILL_SURVIVAL,
-            25,
-            RCCT_CAMPFIRE,
-            RCCT_SUB_FOOD,
+            fid(0x0D), "MF_RecipeColdBrew", "Scavenger's Cold Brew",
+            SKILL_SURVIVAL, 25, RCCT_CAMPFIRE, RCCT_SUB_FOOD,
             [(ALCH_WATER_PURIFIED, 1), (MISC_COFFEE_MUG, 1), (ALCH_COYOTE_TOBACCO, 1)],
             [(f_coldbrew, 1)],
         ),
         make_rcpe(
-            fid(14),
-            "MF_RecipeFieldStimpak",
-            "Field Stimpak",
-            SKILL_MEDICINE,
-            30,
-            RCCT_CAMPFIRE,
-            RCCT_SUB_AID,
+            fid(0x0E), "MF_RecipeFieldStimpak", "Field Stimpak",
+            SKILL_MEDICINE, 30, RCCT_CAMPFIRE, RCCT_SUB_AID,
             [(ALCH_BROC_FLOWER, 1), (ALCH_XANDER_ROOT, 1), (ALCH_WATER_PURIFIED, 1)],
             [(ALCH_STIMPAK, 1)],
         ),
         make_rcpe(
-            fid(15),
-            "MF_RecipeImprovisedRadAway",
-            "Improvised RadAway",
-            SKILL_MEDICINE,
-            25,
-            RCCT_CAMPFIRE,
-            RCCT_SUB_AID,
+            fid(0x0F), "MF_RecipeImprovisedRadAway", "Improvised RadAway",
+            SKILL_MEDICINE, 25, RCCT_CAMPFIRE, RCCT_SUB_AID,
             [(ALCH_XANDER_ROOT, 1), (ALCH_AGAVE_FRUIT, 1), (ALCH_WATER_PURIFIED, 1)],
             [(ALCH_RADAWAY, 1)],
         ),
         make_rcpe(
-            fid(16),
-            "MF_RecipeSalvageElectronics",
-            "Scrap Electronics (Salvaged)",
-            SKILL_REPAIR,
-            30,
-            RCCT_WORKBENCH,
-            RCCT_SUB_MISC,
+            fid(0x10), "MF_RecipeSalvageElectronics", "Scrap Electronics (Salvaged)",
+            SKILL_REPAIR, 30, RCCT_WORKBENCH, RCCT_SUB_MISC,
             [(MISC_SCRAP_METAL, 2), (MISC_TIN_CAN, 1), (MISC_DUCT_TAPE, 1)],
             [(MISC_SCRAP_ELEC, 1)],
+        ),
+        # Ordnance salvage recipes (0x01000820..0x01000823)
+        make_rcpe(
+            fid(0x20), "MO_RecipeEnergyCells", "Energy Cell (Salvaged)",
+            SKILL_SCIENCE, 25, RCCT_WORKBENCH, RCCT_SUB_AMMO,
+            [(MISC_FISSION_BATTERY, 1)], [(AMMO_ENERGY_CELL, 10)],
+        ),
+        make_rcpe(
+            fid(0x21), "MO_RecipeMicrofusionCells", "Microfusion Cell (Salvaged)",
+            SKILL_SCIENCE, 40, RCCT_WORKBENCH, RCCT_SUB_AMMO,
+            [(MISC_FISSION_BATTERY, 1), (MISC_SCRAP_ELEC, 1)], [(AMMO_MICROFUSION, 8)],
+        ),
+        make_rcpe(
+            fid(0x22), "MO_RecipeFieldDynamite", "Field Dynamite",
+            SKILL_EXPLOSIVES, 20, RCCT_WORKBENCH, RCCT_SUB_WEAPON,
+            [(MISC_TIN_CAN, 1), (MISC_DUCT_TAPE, 1), (MISC_ABRAXO, 1)], [(WEAP_DYNAMITE, 2)],
+        ),
+        make_rcpe(
+            fid(0x23), "MO_RecipeTurpentineCharge", "Turpentine Charge (Dynamite)",
+            SKILL_EXPLOSIVES, 30, RCCT_WORKBENCH, RCCT_SUB_WEAPON,
+            [(MISC_TIN_CAN, 1), (MISC_SCRAP_METAL, 1), (MISC_TURPENTINE, 1)], [(WEAP_DYNAMITE, 2)],
+        ),
+        # v3.1.0 Fieldcraft survival/maintenance additions (0x01000824..0x01000825)
+        make_rcpe(
+            fid(0x24), "MF_RecipeFieldAntivenom", "Field Antivenom",
+            SKILL_SURVIVAL, 20, RCCT_CAMPFIRE, RCCT_SUB_AID,
+            [(MISC_RADSCORPION_GLAND, 1), (ALCH_BROC_FLOWER, 1), (ALCH_WATER_PURIFIED, 1)],
+            [(ALCH_ANTIVENOM, 1)],
+        ),
+        make_rcpe(
+            fid(0x25), "MF_RecipeImprovisedRepairKit", "Improvised Weapon Repair Kit",
+            SKILL_REPAIR, 45, RCCT_WORKBENCH, RCCT_SUB_MISC,
+            [(MISC_SCRAP_METAL, 2), (MISC_SCRAP_ELEC, 1), (MISC_DUCT_TAPE, 1), (MISC_WONDERGLUE, 1), (MISC_WRENCH, 1)],
+            [(ALCH_REPAIR_KIT, 1)],
+        ),
+        # v3.2.0 Hardcore ration + Flamer Fuel (0x01000826..0x01000827)
+        make_rcpe(
+            fid(0x26), "MF_RecipeTrailJerky", "Mojave Trail Jerky (x2)",
+            SKILL_SURVIVAL, 15, RCCT_CAMPFIRE, RCCT_SUB_FOOD,
+            [(ALCH_GECKO_MEAT, 1), (ALCH_AGAVE_FRUIT, 1)],
+            [(f_jerky, 2)],
+        ),
+        make_rcpe(
+            fid(0x27), "MO_RecipeFlamerFuel", "Flamer Fuel (Improvised x25)",
+            SKILL_SCIENCE, 25, RCCT_WORKBENCH, RCCT_SUB_AMMO,
+            [(MISC_TURPENTINE, 1), (MISC_ABRAXO, 1)],
+            [(AMMO_FLAMER_FUEL, 25)],
         ),
     ]
 
@@ -311,21 +281,20 @@ def main() -> None:
     num_records = len(alch_recs) + len(rcpe_recs)
 
     tes4_payload = b"".join([
-        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, fid(100))),
+        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, fid(0x30))),
         sub(b"CNAM", cstr("Lux / Venefica Lux")),
         sub(
             b"SNAM",
             cstr(
-                "Mojave Fieldcraft — Script-free Campfire & Workbench survival "
-                "recipes and consumables built to complement JSawyer Ultimate, "
-                "BLEEDNV, and The Living Desert."
+                "Mojave Fieldcraft & Ordnance -- Zero-script Campfire & Workbench "
+                "survival consumables, salvage recipes, and energy/explosive crafting."
             ),
         ),
         sub(b"MAST", cstr("FalloutNV.esm")),
         sub(b"DATA", b"\x00" * 8),
     ])
 
-    OUT_MOD_DIR.mkdir(parents=True, exist_ok=True)
+    MOD_DIR.mkdir(parents=True, exist_ok=True)
     OUT_ESP.write_bytes(make_rec(b"TES4", 0, tes4_payload) + b"".join(top_grups))
     print(f"Wrote {OUT_ESP} ({OUT_ESP.stat().st_size} bytes, {num_records} records)")
 

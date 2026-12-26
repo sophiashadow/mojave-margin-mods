@@ -1,0 +1,22 @@
+begin Function { }
+	int iMc
+	ref rInit
+
+	let iMc := GetModIndex "MojaveCombat.esp"
+	if iMc == 255
+		return
+	endif
+	let rInit := BuildRef iMc 2049
+	if (GetGlobalValue rInit) == 0
+		SetGlobalValue "MA_Initialized" 1
+		Player.AddItem (BuildRef iMc 2096) 10 1
+		Player.AddItem (BuildRef iMc 2097) 10 1
+		Player.AddItem (BuildRef iMc 2098) 10 1
+		Player.AddItem (BuildRef iMc 2099) 10 1
+		Player.AddItem (BuildRef iMc 2100) 10 1
+		Player.AddItem (BuildRef iMc 2101) 10 1
+		Player.AddItem (BuildRef iMc 2102) 10 1
+		Player.AddItem (BuildRef iMc 2103) 10 1
+		MessageExAlt 5.0 "#4|Mojave Combat loaded: 10x sampler of 8 specialty ammo types added (cycle with [2])."
+	endif
+end

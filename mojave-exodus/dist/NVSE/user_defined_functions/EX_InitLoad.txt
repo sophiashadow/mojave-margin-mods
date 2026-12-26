@@ -1,6 +1,5 @@
 begin Function { }
 	int iEx
-	int iUm
 	ref rInit
 	ref rLedger
 	ref rLantern
@@ -16,27 +15,24 @@ begin Function { }
 
 	let rInit := BuildRef iEx 2049
 	if (GetGlobalValue rInit) == 0
-		SetGlobalValue rInit 1
+		SetGlobalValue "EX_Initialized" 1
 		let rLedger := BuildRef iEx 2080
 		let rLantern := BuildRef iEx 2081
 		let rRubric := BuildRef iEx 2144
 		Player.AddItem rLedger 1 1
 		Player.AddItem rLantern 1 1
 		Player.AddItem rRubric 1 1
-		MessageExAlt 5.5 "#4|EXODUS awakened: Press [;] or use The Poisoner's Ledger."
+		MessageExAlt 5.5 "#4|EXODUS awakened: Press the semicolon key or use The Poisoner's Ledger."
 	endif
 
-	let iUm := GetModIndex "UnwrittenMarginFNV.esp"
-	if iUm != 255
-		let rEdge := BuildRef iUm 2068
-		let rBioGlob := BuildRef iEx 2071
-		let fKills := GetGlobalValue rBioGlob
-		if fKills >= 30
-			SetNameEx "Unwritten Edge (Witness)" rEdge
-		elseif fKills >= 15
-			SetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
-		elseif fKills >= 5
-			SetNameEx "Unwritten Edge (Blooded)" rEdge
-		endif
+	let rEdge := BuildRef iEx 2504
+	let rBioGlob := BuildRef iEx 2071
+	let fKills := GetGlobalValue rBioGlob
+	if fKills >= 30
+		SetNameEx "Unwritten Edge (Witness)" rEdge
+	elseif fKills >= 15
+		SetNameEx "Unwritten Edge (Chain-Cutter)" rEdge
+	elseif fKills >= 5
+		SetNameEx "Unwritten Edge (Blooded)" rEdge
 	endif
 end
