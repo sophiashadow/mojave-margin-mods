@@ -12,6 +12,7 @@ Checks every .txt script across all mods in the repository:
   7. Zero `HasSpell` or `ActorHasEffect` calls (use `IsSpellTargetAlt` for SPEL checks).
   8. Every `SetGlobalValue` call uses a quoted `"EDID"` string as its first argument.
   9. Process-persistent JIP event handlers registered in `gr_*.txt`, not `ln_*.txt`.
+  10. No semicolon `;` inside double-quoted strings (xNVSE treats `;` as a comment).
 """
 from __future__ import annotations
 
@@ -56,7 +57,21 @@ def lint_mod(mod_dir: pathlib.Path) -> list[str]:
             if non_crlf > 0:
                 errors.append(f"{rel}: found {non_crlf} LF-only line endings (expected CRLF)")
 
-        lines = [strip_comment(l).strip() for l in text.splitlines()]
+        raw_lines = text.splitlines()
+        # 10. Semicolon inside double-quoted string literal breaks xNVSE CompileScript
+        for idx, raw_line in enumerate(raw_lines, 1):
+            in_str = False
+            for ch in raw_line:
+                if ch == '"':
+                    in_str = not in_str
+                elif ch == ";":
+                    if in_str:
+                        errors.append(
+                            f"{rel}:{idx}: semicolon ';' inside quoted string breaks xNVSE CompileScript (treated as comment)"
+                        )
+                    break
+
+        lines = [strip_comment(l).strip() for l in raw_lines]
         nonempty = [l for l in lines if l]
 
         # 3, 7, 8. Forbidden / error-prone NVSE calls

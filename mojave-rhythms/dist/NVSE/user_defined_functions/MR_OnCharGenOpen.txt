@@ -2,7 +2,7 @@ begin Function { int iMenuID }
 	int iModIdx
 	ref rSpel
 
-	if iMenuID != 1048 && iMenuID != 1074
+	if iMenuID != 1027 && iMenuID != 1048 && iMenuID != 1074 && iMenuID != 1076
 		return
 	endif
 	let iModIdx := GetModIndex "MojaveRhythms.esp"

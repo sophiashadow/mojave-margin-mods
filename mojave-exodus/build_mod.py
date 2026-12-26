@@ -994,7 +994,7 @@ begin Function { }
 \t\tPlayer.AddItem rLedger 1 1
 \t\tPlayer.AddItem rLantern 1 1
 \t\tPlayer.AddItem rRubric 1 1
-\t\tMessageExAlt 6.0 "#4|EXODUS awakened: Press [;] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
+\t\tMessageExAlt 6.0 "#4|EXODUS awakened: Press [Semicolon] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
 \tendif
 
 \t; Reset session-only ambush/notification flags on load
@@ -1162,6 +1162,14 @@ begin Function { }
 \tlet rArrival := BuildRef iEx 2272
 
 \tif Player.GetParentCell != rChapel
+\t\tif (GetQuestRunning VCG01)
+\t\t\tMessageExAlt 3.5 "#2|The threshold waits until you leave Doc Mitchell's house."
+\t\t\treturn
+\t\tendif
+\t\tif GetPCHasScriptedFastTravelOverride
+\t\t\tMessageExAlt 3.5 "#2|The threshold is sealed while travel is restricted."
+\t\t\treturn
+\t\tendif
 \t\trAnchor.MoveTo Player
 \t\tSetGlobalValue "EX_InChapel" 1
 \t\tPlayer.MoveTo rArrival
@@ -1305,7 +1313,7 @@ begin Function { }
 \t\t\tlet rOathNotif := BuildRef iEx 2075
 \t\t\tif fPct <= 0.35 && (GetGlobalValue rOath) == 0 && (GetGlobalValue rOathNotif) == 0
 \t\t\t\tSetGlobalValue "EX_OathNotified" 1
-\t\t\t\tMessageExAlt 3.5 "#5|Oath-Burn Ready: Open Ledger with [;] to survive this moment."
+\t\t\t\tMessageExAlt 3.5 "#5|Oath-Burn Ready: Open Ledger with [Semicolon] to survive this moment."
 \t\t\tendif
 \t\tendif
 \tendif

@@ -68,7 +68,7 @@ begin Function { }
 			let rOathNotif := BuildRef iEx 2075
 			if fPct <= 0.35 && (GetGlobalValue rOath) == 0 && (GetGlobalValue rOathNotif) == 0
 				SetGlobalValue "EX_OathNotified" 1
-				MessageExAlt 3.5 "#5|Oath-Burn Ready: Open Ledger with [;] to survive this moment."
+				MessageExAlt 3.5 "#5|Oath-Burn Ready: Open Ledger with [Semicolon] to survive this moment."
 			endif
 		endif
 	endif

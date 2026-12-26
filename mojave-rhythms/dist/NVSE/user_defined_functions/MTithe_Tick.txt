@@ -56,8 +56,8 @@ begin Function { }
 	let rSpendersSway := BuildRef iModIdx 2087
 	let rProdigalsGrace := BuildRef iModIdx 2088
 
-	; Suppress Tithe/Ledger SPECIAL abilities during intro quest VCG01 or CharGen/Vigor-Tester menus
-	if (GetQuestRunning VCG01) || MenuMode 1048 || MenuMode 1074
+	; Suppress Tithe/Ledger SPECIAL abilities during intro quest VCG01 or LevelUp/CharGen/Vigor-Tester/Trait menus
+	if (GetQuestRunning VCG01) || MenuMode 1027 || MenuMode 1048 || MenuMode 1074 || MenuMode 1076
 		if Player.IsSpellTargetAlt rEmpty
 			Player.RemoveSpell rEmpty
 		endif
@@ -130,8 +130,11 @@ begin Function { }
 		elseif fDelta < -0.5
 			let fSpendDelta := (-fDelta) - fDropTick
 			if fSpendDelta > 0.5
-				let fSpent := fSpent + fSpendDelta
-				SetGlobalValue "MT_Spent" fSpent
+				; Ignore full-inventory confiscations (e.g. Dead Money wiping caps to 0)
+				if fCaps > 0 || fSpendDelta < 500
+					let fSpent := fSpent + fSpendDelta
+					SetGlobalValue "MT_Spent" fSpent
+				endif
 			endif
 		endif
 		SetGlobalValue "MT_Held" fCaps

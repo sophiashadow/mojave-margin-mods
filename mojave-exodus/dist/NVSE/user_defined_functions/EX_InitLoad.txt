@@ -25,7 +25,7 @@ begin Function { }
 		Player.AddItem rLedger 1 1
 		Player.AddItem rLantern 1 1
 		Player.AddItem rRubric 1 1
-		MessageExAlt 6.0 "#4|EXODUS awakened: Press [;] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
+		MessageExAlt 6.0 "#4|EXODUS awakened: Press [Semicolon] for the Ledger. Masks & Edge are in Doc Mitchell's Margin Footlocker."
 	endif
 
 	; Reset session-only ambush/notification flags on load

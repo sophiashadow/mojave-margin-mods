@@ -224,8 +224,8 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\tlet rDread := BuildRef iModIdx 2107",
         "\tlet rConv := BuildRef iModIdx 2108",
         "",
-        "\t; Suppress world/SPECIAL abilities during intro quest VCG01 or CharGen/Vigor-Tester menus",
-        "\tif (GetQuestRunning VCG01) || MenuMode 1048 || MenuMode 1074",
+        "\t; Suppress world/SPECIAL abilities during intro quest VCG01 or LevelUp/CharGen/Vigor-Tester/Trait menus",
+        "\tif (GetQuestRunning VCG01) || MenuMode 1027 || MenuMode 1048 || MenuMode 1074 || MenuMode 1076",
         "\t\tif Player.IsSpellTargetAlt rNight",
         "\t\t\tPlayer.RemoveSpell rNight",
         "\t\tendif",
@@ -624,13 +624,17 @@ def main() -> None:
 
     # --- Startup ScriptRunners ---
     write_nvse_script(SCRIPTS_DIR / "gr_MojaveRhythms.txt", """\
-; Mojave Rhythms -- Process-persistent JIP handlers (ContainerMenu anti-exploit + CharGen/Vigor-Tester guard)
+; Mojave Rhythms -- Process-persistent JIP handlers (ContainerMenu anti-exploit + LevelUp/CharGen/Vigor-Tester/Trait guard)
 SetOnMenuOpenEventHandler (CompileScript "MTithe_OnContOpen.txt") 1 1008
 SetOnMenuCloseEventHandler (CompileScript "MTithe_OnContClose.txt") 1 1008
+SetOnMenuOpenEventHandler (CompileScript "MR_OnCharGenOpen.txt") 1 1027
 SetOnMenuOpenEventHandler (CompileScript "MR_OnCharGenOpen.txt") 1 1048
 SetOnMenuOpenEventHandler (CompileScript "MR_OnCharGenOpen.txt") 1 1074
+SetOnMenuOpenEventHandler (CompileScript "MR_OnCharGenOpen.txt") 1 1076
+SetOnMenuCloseEventHandler (CompileScript "MR_OnCharGenClose.txt") 1 1027
 SetOnMenuCloseEventHandler (CompileScript "MR_OnCharGenClose.txt") 1 1048
 SetOnMenuCloseEventHandler (CompileScript "MR_OnCharGenClose.txt") 1 1074
+SetOnMenuCloseEventHandler (CompileScript "MR_OnCharGenClose.txt") 1 1076
 """)
 
     write_nvse_script(SCRIPTS_DIR / "ln_MojaveRhythms.txt", """\
@@ -700,7 +704,7 @@ begin Function { int iMenuID }
 \tint iModIdx
 \tref rSpel
 
-\tif iMenuID != 1048 && iMenuID != 1074
+\tif iMenuID != 1027 && iMenuID != 1048 && iMenuID != 1074 && iMenuID != 1076
 \t\treturn
 \tendif
 \tlet iModIdx := GetModIndex "MojaveRhythms.esp"
@@ -804,7 +808,7 @@ end
 
     write_nvse_script(UDF_DIR / "MR_OnCharGenClose.txt", """\
 begin Function { int iMenuID }
-\tif iMenuID != 1048 && iMenuID != 1074
+\tif iMenuID != 1027 && iMenuID != 1048 && iMenuID != 1074 && iMenuID != 1076
 \t\treturn
 \tendif
 \tCallAfterSeconds 0.5 (CompileScript "MR_UpdateWorld.txt")
@@ -967,8 +971,8 @@ begin Function { }
 \tlet rSpendersSway := BuildRef iModIdx 2087
 \tlet rProdigalsGrace := BuildRef iModIdx 2088
 
-\t; Suppress Tithe/Ledger SPECIAL abilities during intro quest VCG01 or CharGen/Vigor-Tester menus
-\tif (GetQuestRunning VCG01) || MenuMode 1048 || MenuMode 1074
+\t; Suppress Tithe/Ledger SPECIAL abilities during intro quest VCG01 or LevelUp/CharGen/Vigor-Tester/Trait menus
+\tif (GetQuestRunning VCG01) || MenuMode 1027 || MenuMode 1048 || MenuMode 1074 || MenuMode 1076
 \t\tif Player.IsSpellTargetAlt rEmpty
 \t\t\tPlayer.RemoveSpell rEmpty
 \t\tendif
@@ -1041,8 +1045,11 @@ begin Function { }
 \t\telseif fDelta < -0.5
 \t\t\tlet fSpendDelta := (-fDelta) - fDropTick
 \t\t\tif fSpendDelta > 0.5
-\t\t\t\tlet fSpent := fSpent + fSpendDelta
-\t\t\t\tSetGlobalValue "MT_Spent" fSpent
+\t\t\t\t; Ignore full-inventory confiscations (e.g. Dead Money wiping caps to 0)
+\t\t\t\tif fCaps > 0 || fSpendDelta < 500
+\t\t\t\t\tlet fSpent := fSpent + fSpendDelta
+\t\t\t\t\tSetGlobalValue "MT_Spent" fSpent
+\t\t\t\tendif
 \t\t\tendif
 \t\tendif
 \t\tSetGlobalValue "MT_Held" fCaps

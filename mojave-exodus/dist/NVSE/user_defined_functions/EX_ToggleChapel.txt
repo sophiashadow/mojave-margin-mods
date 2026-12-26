@@ -18,6 +18,14 @@ begin Function { }
 	let rArrival := BuildRef iEx 2272
 
 	if Player.GetParentCell != rChapel
+		if (GetQuestRunning VCG01)
+			MessageExAlt 3.5 "#2|The threshold waits until you leave Doc Mitchell's house."
+			return
+		endif
+		if GetPCHasScriptedFastTravelOverride
+			MessageExAlt 3.5 "#2|The threshold is sealed while travel is restricted."
+			return
+		endif
 		rAnchor.MoveTo Player
 		SetGlobalValue "EX_InChapel" 1
 		Player.MoveTo rArrival

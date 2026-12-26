@@ -1,5 +1,5 @@
 begin Function { int iMenuID }
-	if iMenuID != 1048 && iMenuID != 1074
+	if iMenuID != 1027 && iMenuID != 1048 && iMenuID != 1074 && iMenuID != 1076
 		return
 	endif
 	CallAfterSeconds 0.5 (CompileScript "MR_UpdateWorld.txt")

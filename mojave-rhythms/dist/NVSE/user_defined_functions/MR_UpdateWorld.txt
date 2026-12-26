@@ -85,8 +85,8 @@ begin Function { }
 	let rDread := BuildRef iModIdx 2107
 	let rConv := BuildRef iModIdx 2108
 
-	; Suppress world/SPECIAL abilities during intro quest VCG01 or CharGen/Vigor-Tester menus
-	if (GetQuestRunning VCG01) || MenuMode 1048 || MenuMode 1074
+	; Suppress world/SPECIAL abilities during intro quest VCG01 or LevelUp/CharGen/Vigor-Tester/Trait menus
+	if (GetQuestRunning VCG01) || MenuMode 1027 || MenuMode 1048 || MenuMode 1074 || MenuMode 1076
 		if Player.IsSpellTargetAlt rNight
 			Player.RemoveSpell rNight
 		endif
