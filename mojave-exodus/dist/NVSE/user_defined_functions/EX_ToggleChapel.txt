@@ -5,6 +5,8 @@ begin Function { }
 	int iHH
 	int iOWB
 	int iLR
+	int iDW
+	int iHB
 	ref rChapel
 	ref rAnchor
 	ref rArrival
@@ -40,7 +42,9 @@ begin Function { }
 			let iHH := GetModIndex "HonestHearts.esm"
 			let iOWB := GetModIndex "OldWorldBlues.esm"
 			let iLR := GetModIndex "LonesomeRoad.esm"
-			if (iDM != 255 && iCellMod == iDM) || (iHH != 255 && iCellMod == iHH) || (iOWB != 255 && iCellMod == iOWB) || (iLR != 255 && iCellMod == iLR)
+			let iDW := GetModIndex "DryWellsReloaded.esm"
+			let iHB := GetModIndex "havasublues.esm"
+			if (iDM != 255 && iCellMod == iDM) || (iHH != 255 && iCellMod == iHH) || (iOWB != 255 && iCellMod == iOWB) || (iLR != 255 && iCellMod == iLR) || (iDW != 255 && iCellMod == iDW) || (iHB != 255 && iCellMod == iHB)
 				MessageExAlt 3.5 "#2|The threshold does not reach beyond the Mojave."
 				return
 			endif

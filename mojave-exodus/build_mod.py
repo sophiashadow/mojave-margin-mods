@@ -154,6 +154,7 @@ MGEF_RED_MELEE = 0x00032DDF
 MGEF_RED_INT = 0x00032DE1
 MGEF_RED_PER = 0x00032DE3
 MGEF_RED_STR = 0x00032DE5
+MGEF_RED_END = 0x00032DE6
 MGEF_RED_AP = 0x00035F08
 MGEF_INC_FIRE_RES = 0x0003D335
 MGEF_INC_CRIT = 0x0006AA5D
@@ -468,7 +469,7 @@ def build_esp() -> int:
     tmpls, shack_refrs, shack_navms = extract_esm_data(esm_bytes, wanted)
     print(f"Indexed {len(tmpls)} templates, {len(shack_refrs)} GSAbandonedShack REFRs, and {len(shack_navms)} NAVMs.")
 
-    # 1. GLOBs (0x801 - 0x81E)
+    # 1. GLOBs (0x801 - 0x81F, 0x822 - 0x823)
     glob_defs = [
         (0x01, "EX_Initialized", 0.0),
         (0x02, "EX_Act", 1.0),
@@ -500,6 +501,9 @@ def build_esp() -> int:
         (0x1C, "EX_PurseNextDay", 0.0),
         (0x1D, "EX_HealNextDay", 0.0),
         (0x1E, "EX_LanternBusy", 0.0),
+        (0x1F, "EX_AdvRefID", 0.0),  # low 24 bits of the hunting Adversary's 0xFF reference
+        (0x22, "EX_Communion", 0.0),  # 0 none, 1 Communion (Vial high), 2 Reckoning
+        (0x23, "EX_CommunionGen", 0.0),  # cancels timers from earlier Vials
     ]
     glob_recs = [make_glob(fid(off), name, val) for off, name, val in glob_defs]
 
@@ -526,7 +530,7 @@ def build_esp() -> int:
         make_misc_relic(tmpls[TMPL_MISC_CARD][2], fid(0x29), "EX_ItemAlmonerPurse", "The Almoner's Purse", 300, 0.2),
     ]
 
-    # 4. SPEL Abilities (0x830 - 0x847)
+    # 4. SPEL Abilities (0x830 - 0x848)
     spel_defs = [
         # Worked temporary buffs
         (0x30, "EX_WorkOphite", "Worked: Ophite Key", [(MGEF_INC_SCIENCE, 20), (MGEF_INC_SNEAK, 20), (MGEF_INC_PER, 2)]),
@@ -559,6 +563,8 @@ def build_esp() -> int:
         (0x45, "EX_WaySun", "Way Out: The Sun Flickers", [(MGEF_INC_STR, 2), (MGEF_INC_ENERGY, 10), (MGEF_INC_MELEE_SK, 10), (MGEF_INC_DT, 4)]),
         (0x46, "EX_WayOrdinary", "Way Out: Ordinary Time", [(MGEF_INC_HP, 30), (MGEF_INC_MEDICINE, 15), (MGEF_INC_RAD_RES, 20)]),
         (0x47, "EX_WayDecree", "By Decree: A Small Rex Mundi", [(MGEF_INC_DT, 6), (MGEF_INC_MELEE_DMG, 8), (MGEF_INC_ENERGY, 15), (MGEF_RED_CHA, 2)]),
+        # The price of the Vial of False Light
+        (0x48, "EX_Reckoning", "Reckoning: The Glare Collects", [(MGEF_RED_AP, 35), (MGEF_RED_PER, 3), (MGEF_RED_END, 3)]),
     ]
     spel_recs = [make_ability(fid(off), edid, full, effs) for off, edid, full, effs in spel_defs]
 
@@ -589,7 +595,13 @@ def build_esp() -> int:
             "Spread your Masks -- or walk Bare Face -- to arrive Unclassifiable.\n\n"
             "BURN OATH\n"
             "Once per Act below 35% HP, burn your oath for a full heal and 20s transcendence. "
-            "The Pull rises by 1, and an Auditor-Hunter will be sent to collect."
+            "The Pull rises by 1, and an Auditor-Hunter will be sent to collect.\n\n"
+            "THE PULL\n"
+            "At 6, Gnosis stops and only By Decree remains. Transmuting the Halo or the Crown "
+            "loosens it, if you still have either to give.\n\n"
+            "GILT\n"
+            "Each Vial of False Light and each Purse worked is owed. At 6 Gilt an Auditor-Hunter "
+            "comes. Defeat the Auditor and the debt is cleared."
         ),
         make_note(
             fid(0x61), "EX_NoteAdversaries", "On the Organs of the Geometry",
@@ -823,7 +835,8 @@ def build_esp() -> int:
             "Every angle answers itself before you pull the trigger.\n\n"
             "Then the glare collects. Your skin remembers the sun, your tongue forgets "
             "how to soften a lie, and the desert takes twice what it lent.\n\n"
-            "Keep a Draught of Unbinding within reach. Communion is a loan, never a gift.",
+            "Keep a Draught of Unbinding within reach. It ends a Reckoning, but it cannot prevent one. "
+            "Communion is a loan, never a gift.",
         ),
         make_note(
             f_note_chains, "UM_NoteChains", "The Eight Chains of the Mojave",
@@ -1053,6 +1066,12 @@ begin Function { int iMenuID }
 \tif Player.IsSpellTargetAlt rSpel
 \t\tPlayer.RemoveSpell rSpel
 \tendif
+\t; The Reckoning only steps aside so perk requirements read true attributes
+\tlet rSpel := BuildRef iEx 2120
+\tif Player.IsSpellTargetAlt rSpel
+\t\tPlayer.RemoveSpell rSpel
+\t\tCallAfterSeconds 0.5 (CompileScript "EX_ResumeReckoning.txt")
+\tendif
 end
 """)
 
@@ -1078,14 +1097,18 @@ begin Function { }
 \tref rExempt
 \tref rPoison
 \tfloat fKills
+\tint iStage
+\tint iGen
 
 \tlet iEx := GetModIndex "MojaveExodus.esp"
 \tif iEx == 255
 \t\treturn
 \tendif
 
-\t; Reset session-only ambush/notification/lantern flags on load
-\tSetGlobalValue "EX_AdvActive" 0
+\t; An Adversary survives a reload, so re-check the saved one instead of forgetting it
+\tcall (CompileScript "EX_CheckAdversary.txt")
+
+\t; Reset session-only notification/lantern flags on load
 \tSetGlobalValue "EX_OathNotified" 0
 \tSetGlobalValue "EX_LanternBusy" 0
 
@@ -1149,6 +1172,16 @@ begin Function { }
 \tendif
 \tif (Player.IsSpellTargetAlt (BuildRef iEx 2108)) || (Player.IsSpellTargetAlt (BuildRef iEx 2109)) || (Player.IsSpellTargetAlt (BuildRef iEx 2110))
 \t\tCallAfterSeconds 15 (CompileScript "EX_ClearCounters.txt")
+\tendif
+
+\t; Reloading restarts the current Vial stage: a Reckoning cannot be dodged
+\tlet iStage := GetGlobalValue (BuildRef iEx 2082)
+\tlet iGen := GetGlobalValue (BuildRef iEx 2083)
+\tif iStage == 1
+\t\tCallAfterSeconds 60 (CompileScript "EX_Reckoning.txt") 0 iGen
+\telseif iStage == 2
+\t\tcall (CompileScript "EX_ResumeReckoning.txt")
+\t\tCallAfterSeconds 120 (CompileScript "EX_EndReckoning.txt") 0 iGen
 \tendif
 
 \tlet rEdge := BuildRef iEx 2504
@@ -1218,6 +1251,12 @@ begin Function { ref rItem }
 \t\treturn
 \tendif
 
+\tif rItem == (BuildRef iEx 2506)
+\t\tcall (CompileScript "EX_Commune.txt")
+\telseif rItem == (BuildRef iEx 2507)
+\t\tcall (CompileScript "EX_Unbind.txt")
+\tendif
+
 \t; Conduct: Vow of Fasting (2) -- breaks if consuming aid items in combat
 \t; (EX_UseAidItems 0x01000869 holds exempt utilities/magazines/poisons.)
 \tlet rCond := BuildRef iEx 2068
@@ -1264,6 +1303,234 @@ begin Function { ref rObj, ref rActor }
 end
 """)
 
+    # ---------- Vial of False Light: Communion and Reckoning ----------
+    write_script(UDF_DIR / "EX_Commune.txt", """\
+begin Function { }
+\tint iEx
+\tint iGen
+\tfloat fGilt
+\tref rReck
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tlet iGen := (GetGlobalValue (BuildRef iEx 2083)) + 1
+\tif iGen > 10000
+\t\tlet iGen := 1
+\tendif
+\tSetGlobalValue "EX_CommunionGen" iGen
+\tSetGlobalValue "EX_Communion" 1
+\tlet rReck := BuildRef iEx 2120
+\tif Player.IsSpellTargetAlt rReck
+\t\tPlayer.RemoveSpell rReck
+\tendif
+
+\tlet fGilt := (GetGlobalValue (BuildRef iEx 2056)) + 1
+\tSetGlobalValue "EX_Gilt" fGilt
+\tif fGilt >= 6
+\t\tSetGlobalValue "EX_HunterPending" 1
+\t\tMessageExAlt 5.0 "#2|Communion: Gilt owed +1. Your debt draws a Tithe-House Auditor!"
+\telse
+\t\tMessageExAlt 4.5 "#5|Communion: sixty seconds of False Light. Gilt owed +1. The Reckoning follows."
+\tendif
+\t; 2s past the Vial's own 60s so its boosts are gone before the crash lands
+\tCallAfterSeconds 62 (CompileScript "EX_Reckoning.txt") 0 iGen
+end
+""")
+
+    write_script(UDF_DIR / "EX_Reckoning.txt", """\
+begin Function { int iGen }
+\tint iEx
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tif (GetGlobalValue (BuildRef iEx 2082)) != 1 || (GetGlobalValue (BuildRef iEx 2083)) != iGen
+\t\treturn
+\tendif
+\tSetGlobalValue "EX_Communion" 2
+\tcall (CompileScript "EX_ResumeReckoning.txt")
+\tCallAfterSeconds 120 (CompileScript "EX_EndReckoning.txt") 0 iGen
+\tMessageExAlt 5.0 "#2|Reckoning: the glare collects (-35 AP, -3 PER, -3 END for 120s). A Draught of Unbinding ends it."
+end
+""")
+
+    write_script(UDF_DIR / "EX_ResumeReckoning.txt", """\
+begin Function { }
+\tint iEx
+\tref rReck
+\tfloat fHP
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tif (GetGlobalValue (BuildRef iEx 2082)) != 2
+\t\treturn
+\tendif
+\tlet rReck := BuildRef iEx 2120
+\tif Player.IsSpellTargetAlt rReck
+\t\treturn
+\tendif
+\t; Losing 3 END (and a stretched Vial's +2) costs up to 100 HP: never let that kill
+\tlet fHP := Player.GetAV Health
+\tif fHP < 120
+\t\tPlayer.RestoreAV Health (120 - fHP)
+\tendif
+\tPlayer.AddSpell rReck
+end
+""")
+
+    write_script(UDF_DIR / "EX_EndReckoning.txt", """\
+begin Function { int iGen }
+\tint iEx
+\tref rReck
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tif (GetGlobalValue (BuildRef iEx 2082)) != 2 || (GetGlobalValue (BuildRef iEx 2083)) != iGen
+\t\treturn
+\tendif
+\tSetGlobalValue "EX_Communion" 0
+\tlet rReck := BuildRef iEx 2120
+\tif Player.IsSpellTargetAlt rReck
+\t\tPlayer.RemoveSpell rReck
+\tendif
+\tMessageExAlt 3.5 "#1|The Reckoning passes. The debt in Gilt remains."
+end
+""")
+
+    write_script(UDF_DIR / "EX_Unbind.txt", """\
+begin Function { }
+\tint iEx
+\tref rReck
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tif (GetGlobalValue (BuildRef iEx 2082)) == 2
+\t\tSetGlobalValue "EX_Communion" 0
+\t\tlet rReck := BuildRef iEx 2120
+\t\tif Player.IsSpellTargetAlt rReck
+\t\t\tPlayer.RemoveSpell rReck
+\t\tendif
+\t\tMessageExAlt 4.0 "#4|Unbound: the Draught ends your Reckoning."
+\telseif (GetGlobalValue (BuildRef iEx 2082)) == 1
+\t\tMessageExAlt 4.0 "#3|The Draught cannot prevent a Reckoning. Keep one for when it lands."
+\tendif
+end
+""")
+
+    # ---------- The Pull and Gnosis ----------
+    write_script(UDF_DIR / "EX_AddPull.txt", """\
+begin Function { int iAmt }
+\tint iEx
+\tfloat fPull
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tlet fPull := (GetGlobalValue (BuildRef iEx 2054)) + iAmt
+\tif fPull > 6
+\t\tlet fPull := 6
+\telseif fPull < 0
+\t\tlet fPull := 0
+\tendif
+\tSetGlobalValue "EX_Pull" fPull
+\tif iAmt > 0
+\t\tif fPull >= 6
+\t\t\tMessageExAlt 6.0 "#2|The Pull has you (6/6): Gnosis stops and only By Decree remains. Transmuting the Halo or Crown loosens it."
+\t\telseif fPull >= 5
+\t\t\tMessageExAlt 6.0 "#2|The Pull is at 5/6. At 6, Gnosis stops and only By Decree remains."
+\t\telseif fPull >= 4
+\t\t\tMessageExAlt 5.0 "#3|The Pull is at 4/6. At 6, Gnosis stops and only By Decree remains."
+\t\tendif
+\tendif
+end
+""")
+
+    write_script(UDF_DIR / "EX_AddGnosis.txt", """\
+begin Function { int iAmt }
+\tint iEx
+\tref rGnosis
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tif (GetGlobalValue (BuildRef iEx 2054)) >= 6
+\t\tMessageExAlt 4.5 "#2|Gnosis does not advance while the Pull is at 6/6."
+\t\treturn
+\tendif
+\tlet rGnosis := BuildRef iEx 2052
+\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + iAmt)
+\tif iAmt >= 2
+\t\tMessageExAlt 3.5 "#4|Gnosis +2."
+\telse
+\t\tMessageExAlt 3.5 "#4|Gnosis +1."
+\tendif
+end
+""")
+
+    # ---------- Hunt tracking ----------
+    write_script(UDF_DIR / "EX_CheckAdversary.txt", """\
+begin Function { }
+\tint iEx
+\tint iId
+\tint iOk
+\tref rRef
+\tref rBase
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255
+\t\treturn
+\tendif
+\tif (GetGlobalValue (BuildRef iEx 2074)) == 0
+\t\treturn
+\tendif
+
+\t; Trust the saved ID only if it still names one of our four Adversaries
+\tlet iOk := 0
+\tlet iId := GetGlobalValue (BuildRef iEx 2079)
+\tif iId > 0
+\t\tlet rRef := BuildRef 255 iId
+\t\tif IsFormValid rRef
+\t\t\tif IsReference rRef
+\t\t\t\tlet rBase := rRef.GetBaseObject
+\t\t\t\tif rBase == (BuildRef iEx 2160) || rBase == (BuildRef iEx 2161) || rBase == (BuildRef iEx 2162) || rBase == (BuildRef iEx 2163)
+\t\t\t\t\tif rRef.GetDead == 0 && rRef.GetDisabled == 0
+\t\t\t\t\t\tlet iOk := 1
+\t\t\t\t\tendif
+\t\t\t\tendif
+\t\t\tendif
+\t\tendif
+\tendif
+\tif iOk == 0
+\t\tSetGlobalValue "EX_AdvActive" 0
+\t\tSetGlobalValue "EX_AdvRefID" 0
+\t\treturn
+\tendif
+
+\t; Indoors it waits outside. Outdoors, far enough away, it loses you.
+\tif Player.IsInInterior
+\t\treturn
+\tendif
+\tif (rRef.GetDistance Player) > 8000
+\t\tSetGlobalValue "EX_AdvActive" 0
+\t\tSetGlobalValue "EX_AdvRefID" 0
+\t\trRef.Disable
+\t\trRef.MarkForDelete
+\t\tMessageExAlt 4.5 "#1|The Adversary has lost your trail."
+\tendif
+end
+""")
+
     # ---------- Chapel Teleport ----------
     write_script(UDF_DIR / "EX_ToggleChapel.txt", """\
 begin Function { }
@@ -1273,6 +1540,8 @@ begin Function { }
 \tint iHH
 \tint iOWB
 \tint iLR
+\tint iDW
+\tint iHB
 \tref rChapel
 \tref rAnchor
 \tref rArrival
@@ -1308,7 +1577,9 @@ begin Function { }
 \t\t\tlet iHH := GetModIndex "HonestHearts.esm"
 \t\t\tlet iOWB := GetModIndex "OldWorldBlues.esm"
 \t\t\tlet iLR := GetModIndex "LonesomeRoad.esm"
-\t\t\tif (iDM != 255 && iCellMod == iDM) || (iHH != 255 && iCellMod == iHH) || (iOWB != 255 && iCellMod == iOWB) || (iLR != 255 && iCellMod == iLR)
+\t\t\tlet iDW := GetModIndex "DryWellsReloaded.esm"
+\t\t\tlet iHB := GetModIndex "havasublues.esm"
+\t\t\tif (iDM != 255 && iCellMod == iDM) || (iHH != 255 && iCellMod == iHH) || (iOWB != 255 && iCellMod == iOWB) || (iLR != 255 && iCellMod == iLR) || (iDW != 255 && iCellMod == iDW) || (iHB != 255 && iCellMod == iHB)
 \t\t\t\tMessageExAlt 3.5 "#2|The threshold does not reach beyond the Mojave."
 \t\t\t\treturn
 \t\t\tendif
@@ -1437,12 +1708,15 @@ begin Function { }
 \t\tif (GetGlobalValue rCond) == 3
 \t\t\tlet rBody := Player.GetEqObj 2
 \t\t\tif rBody
-\t\t\t\tSetGlobalValue "EX_Conduct" 0
-\t\t\t\tlet rCondSpel := BuildRef iEx 2106
-\t\t\t\tif Player.IsSpellTargetAlt rCondSpel
-\t\t\t\t\tPlayer.RemoveSpell rCondSpel
+\t\t\t\t; Clothes are fine: only gear with Damage Threshold is armor
+\t\t\t\tif (GetArmorDT rBody) > 0
+\t\t\t\t\tSetGlobalValue "EX_Conduct" 0
+\t\t\t\t\tlet rCondSpel := BuildRef iEx 2106
+\t\t\t\t\tif Player.IsSpellTargetAlt rCondSpel
+\t\t\t\t\t\tPlayer.RemoveSpell rCondSpel
+\t\t\t\t\tendif
+\t\t\t\t\tMessageExAlt 4.0 "#0|Conduct Broken: Vow of the Bare Face violated by armor."
 \t\t\t\tendif
-\t\t\t\tMessageExAlt 4.0 "#0|Conduct Broken: Vow of the Bare Face violated by armor."
 \t\t\tendif
 \t\tendif
 
@@ -1512,6 +1786,12 @@ begin Function { ref rDead, ref rKiller }
 \tlet rAdv4 := BuildRef iEx 2163
 \tif rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
 \t\tSetGlobalValue "EX_AdvActive" 0
+\t\tSetGlobalValue "EX_AdvRefID" 0
+\t\tif rBase == rAdv2
+\t\t\t; The collector is dead: the debt goes with them
+\t\t\tSetGlobalValue "EX_HunterPending" 0
+\t\t\tSetGlobalValue "EX_Gilt" 0
+\t\tendif
 \t\tlet iAct := GetGlobalValue (BuildRef iEx 2050)
 \t\tlet iRoad := GetGlobalValue (BuildRef iEx 2051)
 \t\tlet iIsBoss := 0
@@ -1528,22 +1808,20 @@ begin Function { ref rDead, ref rKiller }
 \t\t\tSetGlobalValue "EX_ActBossSlain" 1
 \t\t\tlet rGlob := BuildRef iEx 2058
 \t\t\tSetGlobalValue "EX_ChainsCut" ((GetGlobalValue rGlob) + 1)
-\t\t\tlet rGlob := BuildRef iEx 2052
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 2)
+\t\t\tcall (CompileScript "EX_AddGnosis.txt") 2
 \t\t\tlet rGlob := BuildRef iEx 2055
 \t\t\tlet fVal := GetGlobalValue rGlob
 \t\t\tif fVal < 3
 \t\t\t\tSetGlobalValue "EX_NamedFreed" (fVal + 1)
 \t\t\tendif
 \t\t\tSetGlobalValue "EX_AdvClock" 0
-\t\t\tMessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Gnosis +2, Named freed. Return to The Tolerant Chapel."
+\t\t\tMessageExAlt 5.5 "#4|Adversary Broken! Chain cut, Named freed. Return to The Tolerant Chapel."
 \t\telse
-\t\t\tlet rGlob := BuildRef iEx 2052
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGlob) + 1)
+\t\t\tcall (CompileScript "EX_AddGnosis.txt") 1
 \t\t\tif rBase == rAdv2
-\t\t\t\tMessageExAlt 5.0 "#4|Debt Paid! Auditor-Hunter defeated (Gnosis +1)."
+\t\t\t\tMessageExAlt 5.0 "#4|Debt Paid! Auditor-Hunter defeated, all Gilt cleared."
 \t\t\telse
-\t\t\t\tMessageExAlt 5.0 "#4|Adversary defeated (Gnosis +1)."
+\t\t\t\tMessageExAlt 5.0 "#4|Adversary defeated."
 \t\t\tendif
 \t\tendif
 \t\tCallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 rDead
@@ -1610,12 +1888,15 @@ begin Function { ref rDead, ref rKiller }
 \t\tendif
 \tendif
 
-\t; Advance Adversary Clock organically every kill; ambush outdoors at 8/8 in Acts I-II
+\t; Free the hunt if the current Adversary was outrun
+\tcall (CompileScript "EX_CheckAdversary.txt")
+
+\t; Advance Adversary Clock organically every kill; ambush outdoors at 8/8 in Acts I-II (level 5+)
 \tif (GetGlobalValue (BuildRef iEx 2050)) < 3
 \t\tlet rGlob := BuildRef iEx 2057
 \t\tlet fVal := (GetGlobalValue rGlob) + 1
 \t\tif fVal >= 8
-\t\t\tif MenuMode == 0 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
+\t\t\tif MenuMode == 0 && Player.GetLevel >= 5 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 \t\t\t\tSetGlobalValue "EX_AdvClock" 0
 \t\t\t\tMessageExAlt 5.0 "#2|The Clock strikes eight: an Adversary steps out of the glare!"
 \t\t\t\tcall (CompileScript "EX_SpawnAdversary.txt") 0
@@ -1627,10 +1908,10 @@ begin Function { ref rDead, ref rKiller }
 \t\tendif
 \tendif
 
-\t; Trigger Auditor-Hunter ambush outdoors if Burn Oath or heavy Gilt debt is owed
+\t; Trigger Auditor-Hunter ambush outdoors (level 5+) if Burn Oath or heavy Gilt debt is owed.
+\t; EX_HunterPending stays set until the Auditor dies, so outrunning one does not clear the debt.
 \tlet rGlob := BuildRef iEx 2070
-\tif (GetGlobalValue rGlob) == 1 && MenuMode == 0 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2074)) == 0
-\t\tSetGlobalValue "EX_HunterPending" 0
+\tif (GetGlobalValue rGlob) == 1 && MenuMode == 0 && Player.GetLevel >= 5 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 \t\tMessageExAlt 5.0 "#2|The Debt Arrives: A Tithe-House Auditor-Hunter has found you!"
 \t\tcall (CompileScript "EX_SpawnAdversary.txt") 1
 \tendif
@@ -1686,6 +1967,7 @@ begin Function { int iForceAuditor }
 \t\tMessageExAlt 4.0 "#1|Your Way Out is already sealed. No Adversary pursues you."
 \t\treturn
 \tendif
+\tcall (CompileScript "EX_CheckAdversary.txt")
 \tif (GetGlobalValue (BuildRef iEx 2074)) != 0
 \t\tMessageExAlt 4.0 "#3|An Adversary is already hunting you."
 \t\treturn
@@ -1789,6 +2071,10 @@ begin Function { int iForceAuditor }
 \tlet rRef := Player.PlaceAtMe rEnemy 1
 \tif rRef != 0
 \t\tSetGlobalValue "EX_AdvActive" 1
+\t\tSetGlobalValue "EX_AdvRefID" (GetLocalRefIndex rRef)
+\t\tif iForceAuditor == 1
+\t\t\tSetGlobalValue "EX_HunterPending" 1
+\t\tendif
 \t\tlet fLvl := Player.GetLevel
 \t\tif rEnemy == (BuildRef iEx 2160)
 \t\t\t; Inquisition Cataloguer: ranged Energy specialist
@@ -1946,7 +2232,6 @@ end
 begin Function { int iBtn }
 \tint iEx
 \tref rOath
-\tref rPull
 \tref rHunter
 \tref rBuff
 \tfloat fMaxHP
@@ -1974,21 +2259,14 @@ begin Function { int iBtn }
 \t\t\tMessageExAlt 3.5 "#3|Burn Oath requires 35%% HP or lower."
 \t\telse
 \t\t\tSetGlobalValue "EX_OathBurned" 1
-\t\t\tlet rPull := BuildRef iEx 2054
-\t\t\tif (GetGlobalValue rPull) < 6
-\t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
-\t\t\tendif
 \t\t\tlet rHunter := BuildRef iEx 2070
 \t\t\tSetGlobalValue "EX_HunterPending" 1
 \t\t\tPlayer.RestoreAV Health 999
 \t\t\tlet rBuff := BuildRef iEx 2107
 \t\t\tPlayer.AddSpell rBuff
 \t\t\tCallAfterSeconds 20 (CompileScript "EX_ClearBuff.txt") 0 2107
-\t\t\tif (GetGlobalValue rPull) >= 6
-\t\t\t\tMessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull is at 6/6. An Auditor hunts you."
-\t\t\telse
-\t\t\t\tMessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull +1. An Auditor hunts you."
-\t\t\tendif
+\t\t\tMessageExAlt 5.0 "#5|OATH BURNED: Restored + 20s Transcendence. The Pull +1. An Auditor hunts you."
+\t\t\tcall (CompileScript "EX_AddPull.txt") 1
 \t\tendif
 \telseif iBtn == 3
 \t\tCallAfterSeconds 0.05 (CompileScript "EX_SpawnAdversary.txt") 0 0
@@ -2029,12 +2307,11 @@ end
     write_script(UDF_DIR / "EX_MenuRelics.txt", """\
 begin Function { int iBtn }
 \tint iEx
+\tint iLoosen
 \tref rG
 \tref rItem
 \tref rSpel
-\tref rGnosis
 \tref rUntag
-\tref rPull
 \tref rGilt
 \tref rClock
 \tref rNamed
@@ -2048,9 +2325,7 @@ begin Function { int iBtn }
 \tif iEx == 255
 \t\treturn
 \tendif
-\tlet rGnosis := BuildRef iEx 2052
 \tlet rUntag := BuildRef iEx 2053
-\tlet rPull := BuildRef iEx 2054
 \tlet rGilt := BuildRef iEx 2056
 \tlet rClock := BuildRef iEx 2057
 
@@ -2071,9 +2346,9 @@ begin Function { int iBtn }
 \t\t\tSetGlobalValue "EX_RelicOphite" -1
 \t\t\tPlayer.RemoveItem rItem 1 1
 \t\t\tPlayer.AddSpell (BuildRef iEx 2099)
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
+\t\t\tcall (CompileScript "EX_AddGnosis.txt") 1
 \t\t\tSetGlobalValue "EX_Untaggable" ((GetGlobalValue rUntag) + 2)
-\t\t\tMessageExAlt 4.5 "#4|Transmuted Ophite Key: Permanent +8 Science/Sneak, Gnosis +1, Untaggable +2."
+\t\t\tMessageExAlt 4.5 "#4|Transmuted Ophite Key: Permanent +8 Science/Sneak, Untaggable +2."
 \t\telseif (GetGlobalValue rG) == -1
 \t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
 \t\telse
@@ -2089,30 +2364,21 @@ begin Function { int iBtn }
 \t\tendif
 \t\tif iBtn == 2 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue "EX_RelicHalo" 0
-\t\t\tif (GetGlobalValue rPull) < 6
-\t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 1)
-\t\t\tendif
 \t\t\tif (GetGlobalValue rClock) >= 2
 \t\t\t\tSetGlobalValue "EX_AdvClock" ((GetGlobalValue rClock) - 2)
 \t\t\telse
 \t\t\t\tSetGlobalValue "EX_AdvClock" 0
 \t\t\tendif
-\t\t\tif (GetGlobalValue rPull) >= 6
-\t\t\t\tMessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. (The Pull is at 6/6.)"
-\t\t\telse
-\t\t\t\tMessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. The Pull +1."
-\t\t\tendif
+\t\t\tMessageExAlt 4.5 "#1|Worked Broken Halo: Adversary Clock -2. The Pull +1."
+\t\t\tcall (CompileScript "EX_AddPull.txt") 1
 \t\telseif iBtn == 3 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue "EX_RelicHalo" -1
 \t\t\tPlayer.RemoveItem rItem 1 1
 \t\t\tPlayer.AddSpell (BuildRef iEx 2100)
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
-\t\t\tif (GetGlobalValue rPull) >= 2
-\t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) - 2)
-\t\t\telse
-\t\t\t\tSetGlobalValue "EX_Pull" 0
-\t\t\tendif
-\t\t\tMessageExAlt 4.5 "#4|Transmuted Broken Halo: +15 Rad/Fire Resist, Gnosis +1, The Pull -2."
+\t\t\tlet iLoosen := 0 - 2
+\t\t\tcall (CompileScript "EX_AddPull.txt") iLoosen
+\t\t\tcall (CompileScript "EX_AddGnosis.txt") 1
+\t\t\tMessageExAlt 4.5 "#4|Transmuted Broken Halo: +15 Rad/Fire Resist, The Pull -2."
 \t\telseif (GetGlobalValue rG) == -1
 \t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
 \t\telse
@@ -2128,27 +2394,18 @@ begin Function { int iBtn }
 \t\tendif
 \t\tif iBtn == 4 && (GetGlobalValue rG) == 1
 \t\t\tSetGlobalValue "EX_RelicCrown" 0
-\t\t\tif (GetGlobalValue rPull) <= 4
-\t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) + 2)
-\t\t\telse
-\t\t\t\tSetGlobalValue "EX_Pull" 6
-\t\t\tendif
 \t\t\tPlayer.AddSpell (BuildRef iEx 2097)
 \t\t\tCallAfterSeconds 45 (CompileScript "EX_ClearBuff.txt") 0 2097
-\t\t\tif (GetGlobalValue rPull) >= 6
-\t\t\t\tMessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). (The Pull is at 6/6.)"
-\t\t\telse
-\t\t\t\tMessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
-\t\t\tendif
+\t\t\tMessageExAlt 4.5 "#5|Worked Severed Crown: +20%% Crit, +15 DT, +30 AP (45s). The Pull +2."
+\t\t\tcall (CompileScript "EX_AddPull.txt") 2
 \t\telseif iBtn == 5 && (GetGlobalValue rG) >= 0
 \t\t\tSetGlobalValue "EX_RelicCrown" -1
 \t\t\tPlayer.RemoveItem rItem 1 1
 \t\t\tPlayer.AddSpell (BuildRef iEx 2101)
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
-\t\t\tif (GetGlobalValue rPull) >= 1
-\t\t\t\tSetGlobalValue "EX_Pull" ((GetGlobalValue rPull) - 1)
-\t\t\tendif
-\t\t\tMessageExAlt 4.5 "#4|Transmuted Severed Crown: +5%% Crit, +15 AP, Gnosis +1, The Pull -1."
+\t\t\tlet iLoosen := 0 - 1
+\t\t\tcall (CompileScript "EX_AddPull.txt") iLoosen
+\t\t\tcall (CompileScript "EX_AddGnosis.txt") 1
+\t\t\tMessageExAlt 4.5 "#4|Transmuted Severed Crown: +5%% Crit, +15 AP, The Pull -1."
 \t\telseif (GetGlobalValue rG) == -1
 \t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
 \t\telse
@@ -2171,12 +2428,12 @@ begin Function { int iBtn }
 \t\t\tSetGlobalValue "EX_RelicLamp" -1
 \t\t\tPlayer.RemoveItem rItem 1 1
 \t\t\tPlayer.AddSpell (BuildRef iEx 2102)
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
+\t\t\tcall (CompileScript "EX_AddGnosis.txt") 1
 \t\t\tlet rNamed := BuildRef iEx 2055
 \t\t\tif (GetGlobalValue rNamed) < 3
 \t\t\t\tSetGlobalValue "EX_NamedFreed" ((GetGlobalValue rNamed) + 1)
 \t\t\tendif
-\t\t\tMessageExAlt 4.5 "#4|Transmuted Lamp: +15 Max HP, +3 DT, Gnosis +1, Witness secured."
+\t\t\tMessageExAlt 4.5 "#4|Transmuted Lamp: +15 Max HP, +3 DT, Witness secured."
 \t\telseif (GetGlobalValue rG) == -1
 \t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
 \t\telse
@@ -2205,9 +2462,9 @@ begin Function { int iBtn }
 \t\t\tSetGlobalValue "EX_RelicPurse" -1
 \t\t\tPlayer.RemoveItem rItem 1 1
 \t\t\tPlayer.AddSpell (BuildRef iEx 2103)
-\t\t\tSetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + 1)
+\t\t\tcall (CompileScript "EX_AddGnosis.txt") 1
 \t\t\tSetGlobalValue "EX_Gilt" 0
-\t\t\tMessageExAlt 4.5 "#4|Transmuted Purse: +10 Barter/Speech, Gnosis +1, all Gilt cleared."
+\t\t\tMessageExAlt 4.5 "#4|Transmuted Purse: +10 Barter/Speech, all Gilt cleared."
 \t\telseif (GetGlobalValue rG) == -1
 \t\t\tMessageExAlt 3.5 "#3|That Relic has already been Transmuted."
 \t\telse
@@ -2409,7 +2666,7 @@ begin Function { }
 \tlet fNamed := GetGlobalValue (BuildRef iEx 2055)
 \tlet fChains := GetGlobalValue (BuildRef iEx 2058)
 
-\tMessageBoxExAlt (CompileScript "EX_MenuChair.txt") "^The Empty Chair^Act %g | Gnosis %g | Untaggable %g | Pull %g | Named %g | Chains Cut %g%rIn Act III, choose how the Unmaking ends.|The Return (Gnosis>=5, Pull<=1, Named>=1)|The Open Gate (Named>=2, Pull<=3)|A Door They Can't Close (Untaggable>=3)|The Sun Flickers (Chains>=2, Pull<=2)|Ordinary Time (Named>=3 or early quiet exit)|By Decree: Sit in the Chair (Always open)|Step Back" fAct fGnosis fUntag fPull fNamed fChains
+\tMessageBoxExAlt (CompileScript "EX_MenuChair.txt") "^The Empty Chair^Act %g | Gnosis %g | Untaggable %g | Pull %g | Named %g | Chains Cut %g%rIn Act III, choose how the Unmaking ends. At Pull 6, only By Decree remains.|The Return (Gnosis>=5, Pull<=1, Named>=1)|The Open Gate (Named>=2, Pull<=3)|A Door They Can't Close (Untaggable>=3)|The Sun Flickers (Chains>=2, Pull<=2)|Ordinary Time (Named>=3 or early quiet exit)|By Decree: Sit in the Chair (Always open)|Step Back" fAct fGnosis fUntag fPull fNamed fChains
 end
 """)
 
@@ -2439,6 +2696,11 @@ begin Function { int iBtn }
 \tlet fPull := GetGlobalValue (BuildRef iEx 2054)
 \tlet fNamed := GetGlobalValue (BuildRef iEx 2055)
 \tlet fChains := GetGlobalValue (BuildRef iEx 2058)
+
+\tif fPull >= 6 && iBtn != 5
+\t\tMessageExAlt 5.0 "#2|The Pull has you (6/6): only By Decree remains, unless you still have the Halo or Crown to Transmute."
+\t\treturn
+\tendif
 
 \tif iBtn == 4 && fNamed >= 3
 \t\tSetGlobalValue "EX_Act" 4

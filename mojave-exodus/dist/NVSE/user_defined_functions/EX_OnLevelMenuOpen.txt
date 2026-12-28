@@ -33,4 +33,10 @@ begin Function { int iMenuID }
 	if Player.IsSpellTargetAlt rSpel
 		Player.RemoveSpell rSpel
 	endif
+	; The Reckoning only steps aside so perk requirements read true attributes
+	let rSpel := BuildRef iEx 2120
+	if Player.IsSpellTargetAlt rSpel
+		Player.RemoveSpell rSpel
+		CallAfterSeconds 0.5 (CompileScript "EX_ResumeReckoning.txt")
+	endif
 end

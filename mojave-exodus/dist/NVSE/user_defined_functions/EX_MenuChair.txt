@@ -24,6 +24,11 @@ begin Function { int iBtn }
 	let fNamed := GetGlobalValue (BuildRef iEx 2055)
 	let fChains := GetGlobalValue (BuildRef iEx 2058)
 
+	if fPull >= 6 && iBtn != 5
+		MessageExAlt 5.0 "#2|The Pull has you (6/6): only By Decree remains, unless you still have the Halo or Crown to Transmute."
+		return
+	endif
+
 	if iBtn == 4 && fNamed >= 3
 		SetGlobalValue "EX_Act" 4
 		Player.AddSpell (BuildRef iEx 2118)

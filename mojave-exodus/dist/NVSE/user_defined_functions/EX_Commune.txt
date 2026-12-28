@@ -1,0 +1,32 @@
+begin Function { }
+	int iEx
+	int iGen
+	float fGilt
+	ref rReck
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	let iGen := (GetGlobalValue (BuildRef iEx 2083)) + 1
+	if iGen > 10000
+		let iGen := 1
+	endif
+	SetGlobalValue "EX_CommunionGen" iGen
+	SetGlobalValue "EX_Communion" 1
+	let rReck := BuildRef iEx 2120
+	if Player.IsSpellTargetAlt rReck
+		Player.RemoveSpell rReck
+	endif
+
+	let fGilt := (GetGlobalValue (BuildRef iEx 2056)) + 1
+	SetGlobalValue "EX_Gilt" fGilt
+	if fGilt >= 6
+		SetGlobalValue "EX_HunterPending" 1
+		MessageExAlt 5.0 "#2|Communion: Gilt owed +1. Your debt draws a Tithe-House Auditor!"
+	else
+		MessageExAlt 4.5 "#5|Communion: sixty seconds of False Light. Gilt owed +1. The Reckoning follows."
+	endif
+	; 2s past the Vial's own 60s so its boosts are gone before the crash lands
+	CallAfterSeconds 62 (CompileScript "EX_Reckoning.txt") 0 iGen
+end

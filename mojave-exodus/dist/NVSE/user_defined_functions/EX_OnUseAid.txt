@@ -36,6 +36,12 @@ begin Function { ref rItem }
 		return
 	endif
 
+	if rItem == (BuildRef iEx 2506)
+		call (CompileScript "EX_Commune.txt")
+	elseif rItem == (BuildRef iEx 2507)
+		call (CompileScript "EX_Unbind.txt")
+	endif
+
 	; Conduct: Vow of Fasting (2) -- breaks if consuming aid items in combat
 	; (EX_UseAidItems 0x01000869 holds exempt utilities/magazines/poisons.)
 	let rCond := BuildRef iEx 2068

@@ -1,0 +1,25 @@
+begin Function { int iAmt }
+	int iEx
+	float fPull
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	let fPull := (GetGlobalValue (BuildRef iEx 2054)) + iAmt
+	if fPull > 6
+		let fPull := 6
+	elseif fPull < 0
+		let fPull := 0
+	endif
+	SetGlobalValue "EX_Pull" fPull
+	if iAmt > 0
+		if fPull >= 6
+			MessageExAlt 6.0 "#2|The Pull has you (6/6): Gnosis stops and only By Decree remains. Transmuting the Halo or Crown loosens it."
+		elseif fPull >= 5
+			MessageExAlt 6.0 "#2|The Pull is at 5/6. At 6, Gnosis stops and only By Decree remains."
+		elseif fPull >= 4
+			MessageExAlt 5.0 "#3|The Pull is at 4/6. At 6, Gnosis stops and only By Decree remains."
+		endif
+	endif
+end

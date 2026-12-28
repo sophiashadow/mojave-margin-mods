@@ -27,7 +27,7 @@ Four lightweight, script-minimal, pure-binary **Fallout: New Vegas** plugins (**
 - **Mod Organizer 2** (recommended)
 
 ## Installation & Load Order
-Download the MO2-ready `.zip` archives (or `Mojave-Margin-Suite-v3.2.0.zip`) from [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/latest) *(or use staged archives under `releases/pre-playtest/` for manual pre-playtest runs)*, install in Mod Organizer 2, and load **after** `YUP`, `JSawyer Ultimate`, and `BLEEDNV`, and **before `Atmospheric Lighting Tweaks.esp`** (so ALT keeps its Doc Mitchell's House lighting over `MojaveExodus.esp`'s `CELL 0x00103DF9` override):
+Download the MO2-ready `.zip` archives (or `Mojave-Margin-Suite-v3.2.0.zip`) from [**GitHub Releases**](https://github.com/sophiashadow/mojave-margin-mods/releases/latest) *(or use staged archives under `releases/pre-playtest/` for manual pre-playtest runs)*, install in Mod Organizer 2, and load **after** `YUP`, `JSawyer Ultimate`, and `BLEEDNV`:
 1. `MojaveFieldcraft.esp`
 2. `MojaveCombat.esp`
 3. `MojaveRhythms.esp`

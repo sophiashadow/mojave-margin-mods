@@ -175,6 +175,7 @@ def assert_rhythms() -> None:
     dist = ROOT / "mojave-rhythms/dist"
     recs = read_esp_records(dist / "MojaveRhythms.esp")
     assert 0x01000808 in recs and get_edid(recs[0x01000808][1]) == "MT_ContOpenCaps", "Missing MT_ContOpenCaps GLOB"
+    assert get_edid(recs[0x0100080C][1]) == "MR_ConvToastNext", "Missing MR_ConvToastNext GLOB"
     ln = (dist / "NVSE/plugins/scripts/ln_MojaveRhythms.txt").read_bytes().decode("latin-1")
     gr = (dist / "NVSE/plugins/scripts/gr_MojaveRhythms.txt").read_bytes().decode("latin-1")
     update_world = (dist / "NVSE/user_defined_functions/MR_UpdateWorld.txt").read_bytes().decode("latin-1")
@@ -202,6 +203,13 @@ def assert_exodus() -> None:
     assert 0x0100081A in recs and get_edid(recs[0x0100081A][1]) == "EX_AdvActive", "Missing EX_AdvActive GLOB"
     assert 0x0100081B in recs and get_edid(recs[0x0100081B][1]) == "EX_OathNotified", "Missing EX_OathNotified GLOB"
     assert 0x01000900 in recs and recs[0x01000900][0] == "CELL", "Missing Tolerant Chapel CELL 0x01000900"
+
+    for rfid, name in ((0x0100081F, "EX_AdvRefID"), (0x01000822, "EX_Communion"), (0x01000823, "EX_CommunionGen")):
+        assert rfid in recs and get_edid(recs[rfid][1]) == name, f"Missing {name} GLOB"
+    sig, reck = recs[0x01000848]
+    efids = [struct.unpack("<I", v)[0] for s, v in reck if s == b"EFID"]
+    mags = [struct.unpack_from("<I", v, 0)[0] for s, v in reck if s == b"EFIT"]
+    assert sig == "SPEL" and dict(zip(efids, mags)) == {0x35F08: 35, 0x32DE3: 3, 0x32DE6: 3}, "EX_Reckoning must be -35 AP, -3 PER, -3 END"
 
     # EX_UseAidItems now holds Vow-of-Fasting exempt utilities/magazines/poisons (must NOT contain healing aids)
     flst_lnams = {struct.unpack("<I", v)[0] for s, v in recs[0x01000869][1] if s == b"LNAM"}
