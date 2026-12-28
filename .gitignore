@@ -4,3 +4,15 @@ __pycache__/
 *.log
 .DS_Store
 releases/
+
+# Local AI tool caches & secret hygiene
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.keystore
+*.jks
+.claude/settings.local.json
+.opencode/
+*.ai-scratch*
