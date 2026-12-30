@@ -1,0 +1,49 @@
+begin Function { }
+	int iEx
+	int iId
+	int iOk
+	ref rRef
+	ref rBase
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	if (GetGlobalValue (BuildRef iEx 2074)) == 0
+		return
+	endif
+
+	; Trust the saved ID only if it still names one of our four Adversaries
+	let iOk := 0
+	let iId := GetGlobalValue (BuildRef iEx 2079)
+	if iId > 0
+		let rRef := BuildRef 255 iId
+		if IsFormValid rRef
+			if IsReference rRef
+				let rBase := rRef.GetBaseObject
+				if rBase == (BuildRef iEx 2160) || rBase == (BuildRef iEx 2161) || rBase == (BuildRef iEx 2162) || rBase == (BuildRef iEx 2163)
+					if rRef.GetDead == 0 && rRef.GetDisabled == 0
+						let iOk := 1
+					endif
+				endif
+			endif
+		endif
+	endif
+	if iOk == 0
+		SetGlobalValue "EX_AdvActive" 0
+		SetGlobalValue "EX_AdvRefID" 0
+		return
+	endif
+
+	; Indoors it waits outside. Outdoors, far enough away, it loses you.
+	if Player.IsInInterior
+		return
+	endif
+	if (rRef.GetDistance Player) > 8000
+		SetGlobalValue "EX_AdvActive" 0
+		SetGlobalValue "EX_AdvRefID" 0
+		rRef.Disable
+		rRef.MarkForDelete
+		MessageExAlt 4.5 "#1|The Adversary has lost your trail."
+	endif
+end

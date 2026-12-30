@@ -1,0 +1,15 @@
+begin Function { int iGen }
+	int iEx
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	if (GetGlobalValue (BuildRef iEx 2082)) != 1 || (GetGlobalValue (BuildRef iEx 2083)) != iGen
+		return
+	endif
+	SetGlobalValue "EX_Communion" 2
+	call (CompileScript "EX_ResumeReckoning.txt")
+	CallAfterSeconds 120 (CompileScript "EX_EndReckoning.txt") 0 iGen
+	MessageExAlt 5.0 "#2|Reckoning: the glare collects (-35 AP, -3 PER, -3 END for 120s). A Draught of Unbinding ends it."
+end

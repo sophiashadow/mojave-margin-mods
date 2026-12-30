@@ -16,7 +16,7 @@ Unifies five living-world **FALSE LIGHT** rhythm tracks into a single lightweigh
    - **Sovereign Name** *(2+ Fame >= 40)*: `+1 CHA`, `+10 Speech`
    - **Iron Dread** *(2+ factions Infamy >= 40, OR any Infamy >= 40 with total Infamy > total Fame)*: `+5% Crit Chance`, `+10 Melee Weapons`, `-1 CHA`
 ### Cross-System Synergy
-- **False Light: Convergence** *(cross-system synergy, not a separate 6th system)* — Evaluated in the same pass (zero same-frame lag for *Vigil*). When **2+ intense rhythms** align (*Vigil* active, *Cloudbreak* weather active, *Dosimeter* Warm Ash/Hot Margin, or *Whisper* Sovereign Name/Iron Dread), gain **`+10% Crit`, `+15 AP`, `+1 Luck`**.
+- **False Light: Convergence** *(cross-system synergy, not a separate 6th system)* — Evaluated in the same pass (zero same-frame lag for *Vigil*). When **2+ intense rhythms** align (*Vigil* active, *Cloudbreak* weather active, *Dosimeter* Warm Ash/Hot Margin, or *Whisper* Sovereign Name/Iron Dread), gain **`+10% Crit`, `+15 AP`, `+1 Luck`**. The message shows at most once per 6 game hours; the bonus is not limited.
 
 ## Requirements
 - `FalloutNV.esm`, **xNVSE** (6.2.8+ for `OnSell` / `GetSoldItemInvRef`), **JIP LN NVSE**, **ShowOff xNVSE** (`GetCalculatedItemValue`).

@@ -11,14 +11,18 @@ begin Function { }
 	ref rExempt
 	ref rPoison
 	float fKills
+	int iStage
+	int iGen
 
 	let iEx := GetModIndex "MojaveExodus.esp"
 	if iEx == 255
 		return
 	endif
 
-	; Reset session-only ambush/notification/lantern flags on load
-	SetGlobalValue "EX_AdvActive" 0
+	; An Adversary survives a reload, so re-check the saved one instead of forgetting it
+	call (CompileScript "EX_CheckAdversary.txt")
+
+	; Reset session-only notification/lantern flags on load
 	SetGlobalValue "EX_OathNotified" 0
 	SetGlobalValue "EX_LanternBusy" 0
 
@@ -82,6 +86,16 @@ begin Function { }
 	endif
 	if (Player.IsSpellTargetAlt (BuildRef iEx 2108)) || (Player.IsSpellTargetAlt (BuildRef iEx 2109)) || (Player.IsSpellTargetAlt (BuildRef iEx 2110))
 		CallAfterSeconds 15 (CompileScript "EX_ClearCounters.txt")
+	endif
+
+	; Reloading restarts the current Vial stage: a Reckoning cannot be dodged
+	let iStage := GetGlobalValue (BuildRef iEx 2082)
+	let iGen := GetGlobalValue (BuildRef iEx 2083)
+	if iStage == 1
+		CallAfterSeconds 60 (CompileScript "EX_Reckoning.txt") 0 iGen
+	elseif iStage == 2
+		call (CompileScript "EX_ResumeReckoning.txt")
+		CallAfterSeconds 120 (CompileScript "EX_EndReckoning.txt") 0 iGen
 	endif
 
 	let rEdge := BuildRef iEx 2504

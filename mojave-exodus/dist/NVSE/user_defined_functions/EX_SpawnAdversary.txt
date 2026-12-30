@@ -46,6 +46,7 @@ begin Function { int iForceAuditor }
 		MessageExAlt 4.0 "#1|Your Way Out is already sealed. No Adversary pursues you."
 		return
 	endif
+	call (CompileScript "EX_CheckAdversary.txt")
 	if (GetGlobalValue (BuildRef iEx 2074)) != 0
 		MessageExAlt 4.0 "#3|An Adversary is already hunting you."
 		return
@@ -149,6 +150,10 @@ begin Function { int iForceAuditor }
 	let rRef := Player.PlaceAtMe rEnemy 1
 	if rRef != 0
 		SetGlobalValue "EX_AdvActive" 1
+		SetGlobalValue "EX_AdvRefID" (GetLocalRefIndex rRef)
+		if iForceAuditor == 1
+			SetGlobalValue "EX_HunterPending" 1
+		endif
 		let fLvl := Player.GetLevel
 		if rEnemy == (BuildRef iEx 2160)
 			; Inquisition Cataloguer: ranged Energy specialist

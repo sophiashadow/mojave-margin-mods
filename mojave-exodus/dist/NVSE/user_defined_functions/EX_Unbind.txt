@@ -1,0 +1,19 @@
+begin Function { }
+	int iEx
+	ref rReck
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	if (GetGlobalValue (BuildRef iEx 2082)) == 2
+		SetGlobalValue "EX_Communion" 0
+		let rReck := BuildRef iEx 2120
+		if Player.IsSpellTargetAlt rReck
+			Player.RemoveSpell rReck
+		endif
+		MessageExAlt 4.0 "#4|Unbound: the Draught ends your Reckoning."
+	elseif (GetGlobalValue (BuildRef iEx 2082)) == 1
+		MessageExAlt 4.0 "#3|The Draught cannot prevent a Reckoning. Keep one for when it lands."
+	endif
+end

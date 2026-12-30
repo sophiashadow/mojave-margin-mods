@@ -1,0 +1,23 @@
+begin Function { }
+	int iEx
+	ref rReck
+	float fHP
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	if (GetGlobalValue (BuildRef iEx 2082)) != 2
+		return
+	endif
+	let rReck := BuildRef iEx 2120
+	if Player.IsSpellTargetAlt rReck
+		return
+	endif
+	; Losing 3 END (and a stretched Vial's +2) costs up to 100 HP: never let that kill
+	let fHP := Player.GetAV Health
+	if fHP < 120
+		Player.RestoreAV Health (120 - fHP)
+	endif
+	Player.AddSpell rReck
+end

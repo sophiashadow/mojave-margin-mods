@@ -1,0 +1,20 @@
+begin Function { int iAmt }
+	int iEx
+	ref rGnosis
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	if (GetGlobalValue (BuildRef iEx 2054)) >= 6
+		MessageExAlt 4.5 "#2|Gnosis does not advance while the Pull is at 6/6."
+		return
+	endif
+	let rGnosis := BuildRef iEx 2052
+	SetGlobalValue "EX_Gnosis" ((GetGlobalValue rGnosis) + iAmt)
+	if iAmt >= 2
+		MessageExAlt 3.5 "#4|Gnosis +2."
+	else
+		MessageExAlt 3.5 "#4|Gnosis +1."
+	endif
+end

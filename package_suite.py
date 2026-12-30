@@ -22,6 +22,8 @@ from esp_lib import verify_esp  # noqa: E402
 VERSION = "v3.2.0"
 RELEASES = ROOT / "releases"
 DLC_ALLOWED = {"HonestHearts.esm", "DeadMoney.esm", "LonesomeRoad.esm", "OldWorldBlues.esm"}
+# Optional third-party worldspaces the Lantern refuses to open from (GetModIndex only)
+OPTIONAL_WORLDSPACES = {"DryWellsReloaded.esm", "havasublues.esm"}
 
 
 def get_mods(version: str) -> list[tuple[str, str]]:
@@ -118,7 +120,7 @@ def cross_check_suite() -> None:
             idx_vars: dict[str, str] = {}
             for m in re.finditer(r'let\s+(\w+)\s*:=\s*GetModIndex\s+"([^"]+)"', text):
                 var, target = m.group(1), m.group(2)
-                if target not in esp_records and target not in DLC_ALLOWED:
+                if target not in esp_records and target not in DLC_ALLOWED | OPTIONAL_WORLDSPACES:
                     errors.append(f"{rel}: GetModIndex references unknown mod {target!r}")
                 idx_vars[var] = target
 

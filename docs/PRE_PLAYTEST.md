@@ -1,6 +1,7 @@
 # Mojave Margin Suite — Pre-Playtest Engineering & Quality Gate (`pre-playtest`)
 
 _Date: 2026-12-26 | Baseline HEAD: `d1f8286` | Published release preserved: `v3.2.0`_
+_Updated: 2026-12-28 with the False Light Reckoning pass (section 9). Sections 2 and 3 record the 2026-12-26 audit._
 _Status: **Pre-playtest candidate (NOT playtested, NOT release-ready, NOT `v3.3.0`)**_
 
 ## 1. Executive Summary
@@ -95,12 +96,12 @@ All 242 FormIDs and EDIDs across the 4 ESPs were preserved byte-for-byte relativ
 | **AWOP Revised** | Compatible (no static conflict) | Zero `CELL`/`WRLD`/`NPC_` edits in common (aside from `0x00103DF9`). | AWOP enemies trigger `MC_OnHit` / `MD_OnDeath`; *unverified balance/Dossier pacing.* |
 | **Sweet Pain NV** | Compatible (load-order caveat) | No direct record edits in common; both touch combat feel / balance. | **Unverified combined damage math** if Sweet Pain also modifies `fMinDamMultiplier` or uses `OnHit` health deltas. |
 | **MoreMojave** | Compatible (no static conflict) | Zero `WRLD`/`CELL` conflicts (only `0x00103DF9`). | Verify `EX_SpawnAdversary` terrain height near added worldspace structures. *Unverified in-game.* |
-| **Dry Wells** | Partial (DLC/worldspace caveat) | No static conflicts. `EX_ToggleChapel.txt` only blocks the 4 official DLC ESMs via `GetSourceModIndex`. | Entering Chapel from a third-party worldspace like Dry Wells is **not** explicitly blocked — test before relying on Chapel return there. |
-| **Havasu Blues** | Partial (DLC/worldspace caveat) | Same as Dry Wells: no static conflicts, not in Chapel DLC blocklist. | Do not use Lantern inside modded quest-locked worldspaces without testing return anchor. |
+| **Dry Wells** | Compatible (no static conflict) | `EX_ToggleChapel.txt` blocks the Lantern in cells from `DryWellsReloaded.esm`. | *Unverified in-game (PT-R9).* |
+| **Havasu Blues** | Compatible (no static conflict) | `EX_ToggleChapel.txt` blocks the Lantern in cells from `havasublues.esm`. | *Unverified in-game (PT-R9).* |
 | **FPGE** | Compatible (no static conflict) | Zero `QUST`/`WRLD`/`NPC_` edits. | *Unverified post-game ending interactions.* |
 | **New Vegas Bounties I–III** | Compatible (no static conflict) | Zero `NPC_`/`QUST` edits. Humanoid bounties increment `MD_KillsHumanoids` and roll ammo drops normally. | *Unverified in-game with NVBIII boss scripts.* |
 
-*(Note: `Atmospheric Lighting Tweaks.esp` should load **after** `MojaveExodus.esp` so ALT preserves Doc Mitchell's House lighting over `CELL 0x00103DF9`.)*
+*(Note: Exodus is the only suite plugin that overrides `CELL 0x00103DF9`, Doc Mitchell's House, and it keeps the vanilla cell values. The `Atmospheric Lighting Tweaks.esp` checked on 2026-12-28 does not edit that cell, so their relative order does not affect it.)*
 
 ---
 
@@ -112,14 +113,14 @@ All 242 FormIDs and EDIDs across the 4 ESPs were preserved byte-for-byte relativ
 5. **Specialty ammo `AMEF` HUD display & cycling:** Confirm `[2]` cycles injected custom ammos cleanly and Pip-Boy shows `AMEF` modifiers.
 6. **`Field Alchemist` perk interaction** with *Wasteland Tincture* and *Vial of False Light* (verify 1.35x duration applies to custom `ALCH`).
 7. **Hardcore H2O/FOD/SLP UI display & restoration:** Confirm `IsHardcore` `0x024A` hides Hardcore lines with Hardcore OFF and applies/displays them with Hardcore ON.
-8. **Doc Mitchell's House `Margin Footlocker` placement** relative to ALT lighting, Doc Mitchell furniture, and `VCG01` staging.
+8. **Doc Mitchell's House `Margin Footlocker` placement** relative to Doc Mitchell furniture and `VCG01` staging.
 
 ---
 
 ## 6. Known Limitations
 - **Cloudbreak weather list** matches explicit vanilla + 4 DLC `WTHR` FormIDs; modded weather mods are not auto-classified.
 - **No bespoke `CSTY` combat styles** on Exodus Adversaries (uses vanilla gang/robot templates).
-- **Third-party worldspaces** (e.g., Dry Wells, Havasu Blues) are not added to `EX_ToggleChapel.txt`'s DLC blocklist; players should avoid using the Lantern inside quest-locked custom worldspaces.
+- **Third-party worldspaces** other than Dry Wells and Havasu Blues are not on the Lantern blocklist in `EX_ToggleChapel.txt`. Avoid using the Lantern inside other quest-locked custom worldspaces.
 - **GRA-only custom `AmmoList*`** (if any) are not separately injected; weapons using vanilla lists inherit custom ammos.
 - **No `releases/v3.3.0`** — do not bump `VERSION`, tag, or publish until human playtesting completes and any defects found are resolved.
 
@@ -129,7 +130,7 @@ All 242 FormIDs and EDIDs across the 4 ESPs were preserved byte-for-byte relativ
 - [x] Source & binary ESP audit complete across all 4 plugins
 - [x] FormIDs & EDIDs preserved byte-for-byte vs `HEAD` (`d1f8286`)
 - [x] Historical `releases/*-v3.2.0.zip` untouched & SHA-256 verified
-- [x] All 50 NVSE scripts pass `tools/lint_nvse.py` (Rules 1–13)
+- [x] All 58 NVSE scripts pass `tools/lint_nvse.py` (Rules 1–13)
 - [x] `test_combat_balance.py`, `test_suite_integrity.py`, `verify_mod.py`, and `package_suite.py` cross-check pass
 - [x] Pre-playtest archives staged separately in `releases/pre-playtest/`
 - [ ] Manual playtest checklist Sections A–M completed on a clean new save
@@ -143,7 +144,7 @@ All 242 FormIDs and EDIDs across the 4 ESPs were preserved byte-for-byte relativ
 ## 8. Manual Playtest Checklist (Sections A–M)
 
 **Suggested playtest sequence (clean new save):**
-1. Install the 4 staged archives from `releases/pre-playtest/` in a **separate test MO2 profile** (after `YUP`/`JSawyer`/`BLEEDNV`, before `Atmospheric Lighting Tweaks.esp`).
+1. Install the 4 staged archives from `releases/pre-playtest/` in a **separate test MO2 profile** (after `YUP`/`JSawyer`/`BLEEDNV`).
 2. Start a **new game** with Hardcore ON (`A1`–`A4`).
 3. Play through Goodsprings & Joe Cobb (`B1`–`B3`), test Fieldcraft crafting/Hardcore items (`E1`–`E4`), and verify ammo/PA (`C1`–`C4`).
 4. Trigger Trauma (`D1`–`D3`), verify Rhythms & Tithe (`F1`–`H2`).
@@ -209,7 +210,7 @@ All 242 FormIDs and EDIDs across the 4 ESPs were preserved byte-for-byte relativ
 ### H. False Light: Convergence Interactions
 | ID | Sev | Fresh Save | Prerequisites & Action | Expected Result | Failure Condition | Plugin / Script | Actual Result |
 |---|---|---|---|---|---|---|---|
-| PT-H1 | High | No | Outdoors at `22:00` (*Vigil* active) with `250` rads (*Warm Ash*). Step indoors, then back outdoors. | *Convergence* (`+10% Crit, +15 AP, +1 LCK`) activates on the **same** refresh as *Vigil* outdoors and removes immediately indoors. | Takes an extra 30s tick to trigger/clear, or fires with `< 2` intense rhythms. | `MR_UpdateWorld` | |
+| PT-H1 | High | No | Outdoors at `22:00` (*Vigil* active) with `250` rads (*Warm Ash*). Step indoors, then back outdoors. | *Convergence* (`+10% Crit, +15 AP, +1 LCK`) activates on the **same** refresh as *Vigil* outdoors and removes immediately indoors. The toast shows at most once per 6 game hours; the bonus is not limited. | Takes an extra 30s tick to trigger/clear, or fires with `< 2` intense rhythms. | `MR_UpdateWorld` | |
 | PT-H2 | Medium | No | With *Convergence* active, spawn an Exodus Adversary outdoors. | Atmospheric arrival toast: *"The Convergence hums in the glare as your Adversary arrives."* | Missing line or errors when Rhythms disabled. | `EX_SpawnAdversary` | |
 
 ### I. Masks, Relics & Voluntary Conducts
@@ -232,8 +233,8 @@ All 242 FormIDs and EDIDs across the 4 ESPs were preserved byte-for-byte relativ
 ### K. Adversary Clock, Encounters, Combat & Cleanup
 | ID | Sev | Fresh Save | Prerequisites & Action | Expected Result | Failure Condition | Plugin / Script | Actual Result |
 |---|---|---|---|---|---|---|---|
-| PT-K1 | High | No | Kill 8 enemies in Act I (7 indoors, 8th outdoors). | At `8/8` outdoors, *Inquisition Cataloguer* spawns cleanly ahead on terrain with Laser Rifle, MFC, Metal Armor, note loot. | Spawns indoors, in menu, underground, or twice. | `EX_OnDeath`, `EX_SpawnAdversary` | |
-| PT-K2 | High | No | Burn Oath in Act I and defeat the spawned *Auditor-Hunter* before the *Cataloguer*. | Toast reads *Debt Paid! Auditor-Hunter defeated (Gnosis +1).* Act I boss flag (`EX_ActBossSlain`) stays `0`. | Defeating Auditor-Hunter skips Act I boss. | `EX_OnDeath` | |
+| PT-K1 | High | No | At level 5+, kill 8 enemies in Act I (7 indoors, 8th outdoors). | At `8/8` outdoors, *Inquisition Cataloguer* spawns cleanly ahead on terrain with Laser Rifle, MFC, Metal Armor, note loot. | Spawns indoors, in menu, underground, or twice. | `EX_OnDeath`, `EX_SpawnAdversary` | |
+| PT-K2 | High | No | Burn Oath in Act I and defeat the spawned *Auditor-Hunter* before the *Cataloguer*. | Toasts read *Debt Paid! Auditor-Hunter defeated, all Gilt cleared.* and *Gnosis +1.* Act I boss flag (`EX_ActBossSlain`) stays `0`. | Defeating Auditor-Hunter skips Act I boss. | `EX_OnDeath` | |
 | PT-K3 | High | No | Unlock *Mojave Coroner* (or add via console for test) and trigger a Mask counter (`>60%` kills in one Mask). | Counter duration drops from `60s` to `35s` with `(Coroner)` toast. | Still `60s` or wrong counter. | `EX_SpawnAdversary` | |
 | PT-K4 | Medium | No | Test all 4 Adversary types (Cataloguer, Auditor-Hunter, Warden, Sentinel) across Acts I/II. | Each equips/scales with `Player.GetLevel`, fights player cleanly, and leaves loot. | Naked/unarmed NPC, wrong level scaling, or refuses to fight. | `EX_SpawnAdversary` | |
 | PT-K5 | Medium | No | Wait `95s` after killing an Adversary (same cell). | Corpse disables and cleans up cleanly via `EX_CleanupActor`. | Corpse persists forever or vanishes instantly on death. | `EX_OnDeath`, `EX_CleanupActor` | |
@@ -252,3 +253,34 @@ All 242 FormIDs and EDIDs across the 4 ESPs were preserved byte-for-byte relativ
 | PT-M2 | High | No | Rapidly cycle 10+ save/load cycles and 10+ interior/exterior transitions. | No duplicate notifications, no stuck buffs, no timer storms, stable frame time. | Stacking toasts, runaway timers, or crash. | `ln_*`, `gr_*`, `MR_WorldTick`, `MTithe_Tick` | |
 | PT-M3 | Medium | No | Play a 2+ hour natural session traversing Goodsprings → Primm → Mojave Outpost → Novac → Freeside. | Coherent pacing, economy progression, environmental rhythm shifts, Dossier milestones, and clean `nvse.log`. | Errors, balance breakdown, or nuisance spam. | Full suite | |
 | PT-M4 | Medium | No | Check *Dead Money* collar/gear confiscation edge case (caps set to `0`). | `MT_Spent` does **not** jump by confiscated cap pile (`fCaps > 0 || fSpendDelta < 500` guard). | Instant *Prodigal's Grace* unlock upon DLC confiscation. | `MTithe_Tick` | |
+
+---
+
+## 9. False Light Reckoning Pass (2026-12-28)
+
+Design and plan: [`docs/superpowers/plans/2026-12-28-false-light-reckoning.md`](superpowers/plans/2026-12-28-false-light-reckoning.md).
+Everything below was checked by script and record tests only. **None of it has been played yet.**
+
+**Records:** 5 added (`EX_AdvRefID`, `EX_Communion`, `EX_CommunionGen`, `EX_Reckoning`, `MR_ConvToastNext`), 0 removed,
+2 notes reworded (`EX_NoteChapelRubric`, `UM_NoteRadiance`). No existing FormID or EditorID changed.
+
+**New check:** `python3 tools/test_exodus_behavior.py` runs the built scripts in a small interpreter against a fake
+game world. It proves the script logic, not what the engine does with it.
+
+### 30-minute playtest route
+Use a separate MO2 profile and a new save. Console commands are for testing only.
+
+| ID | Min | Do this | Expect |
+|---|---|---|---|
+| PT-R1 | 0-6 | Leave Doc Mitchell's House and take the Margin Footlocker items. Below level 5, kill 8 or more enemies outdoors (geckos count). | No Adversary arrives. The Ledger shows Clock 8/8. |
+| PT-R2 | 6-9 | `player.setlevel 5`, close the menus, make one more kill outdoors. | The Cataloguer arrives. |
+| PT-R3 | 9-12 | Save and reload with it alive, then choose *Confront Adversary*. | "An Adversary is already hunting you." No second one appears. |
+| PT-R4 | 12-14 | Fast travel far away, then choose *Confront Adversary* outdoors. | "The Adversary has lost your trail", then a new one arrives. |
+| PT-R5 | 14-19 | Use a Vial of False Light. Wait it out. | Gilt +1. About a minute later: -35 AP, -3 PER, -3 END for two minutes. You do not die, even at low health. |
+| PT-R6 | 19-22 | Use another Vial, save and reload during it, then drink a Draught once the crash lands. | The reload does not skip the crash. The Draught ends it. A Draught taken during the high does not prevent it. |
+| PT-R7 | 22-24 | Swear *Vow of the Bare Face*. Get hit in ordinary clothes, then in armor. | Clothes keep the vow. Armor breaks it. |
+| PT-R8 | 24-28 | `set EX_Pull to 4`, then Work the Broken Halo; then `set EX_OathBurned to 0` and Burn Oath at low health. At 6, try the Chair in Act III (`set EX_Act to 3`). | Warning at 5. At 6, only *By Decree* is accepted and Gnosis stops. Transmuting the Halo or Crown opens the other Ways Out again if you meet their terms. |
+| PT-R9 | 28-30 | Step in and out of a building while *Convergence* is active. If you can, try the Lantern in Dry Wells or Havasu Blues. | One Convergence message, not one per door. The Lantern refuses in both places. |
+
+Also watch for: leveling up during a Reckoning (perk requirements should read your real attributes and the crash should
+come back afterwards), and outrunning a debt Auditor (it should come again on a later outdoor kill).

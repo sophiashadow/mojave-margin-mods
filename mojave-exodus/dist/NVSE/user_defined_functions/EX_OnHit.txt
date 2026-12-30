@@ -49,12 +49,15 @@ begin Function { }
 		if (GetGlobalValue rCond) == 3
 			let rBody := Player.GetEqObj 2
 			if rBody
-				SetGlobalValue "EX_Conduct" 0
-				let rCondSpel := BuildRef iEx 2106
-				if Player.IsSpellTargetAlt rCondSpel
-					Player.RemoveSpell rCondSpel
+				; Clothes are fine: only gear with Damage Threshold is armor
+				if (GetArmorDT rBody) > 0
+					SetGlobalValue "EX_Conduct" 0
+					let rCondSpel := BuildRef iEx 2106
+					if Player.IsSpellTargetAlt rCondSpel
+						Player.RemoveSpell rCondSpel
+					endif
+					MessageExAlt 4.0 "#0|Conduct Broken: Vow of the Bare Face violated by armor."
 				endif
-				MessageExAlt 4.0 "#0|Conduct Broken: Vow of the Bare Face violated by armor."
 			endif
 		endif
 

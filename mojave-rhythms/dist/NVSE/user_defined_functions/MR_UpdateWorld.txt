@@ -468,7 +468,8 @@ begin Function { }
 	if iAlign >= 2
 		if (Player.IsSpellTargetAlt rConv) == 0
 			Player.AddSpell rConv
-			if (GetGlobalValue (BuildRef iModIdx 2059)) == 0
+			if (GetGlobalValue (BuildRef iModIdx 2059)) == 0 && GameDaysPassed >= (GetGlobalValue (BuildRef iModIdx 2060))
+				SetGlobalValue "MR_ConvToastNext" (GameDaysPassed + 0.25)
 				MessageExAlt 4.5 "#5|False Light Convergence: Rhythms align (+10%% Crit, +15 AP, +1 LCK)."
 			endif
 		endif

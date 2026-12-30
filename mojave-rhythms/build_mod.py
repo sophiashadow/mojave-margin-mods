@@ -468,7 +468,8 @@ def build_world_tick(base_weathers, dlc_weathers, repus: list[tuple[str, int, st
         "\tif iAlign >= 2",
         "\t\tif (Player.IsSpellTargetAlt rConv) == 0",
         "\t\t\tPlayer.AddSpell rConv",
-        "\t\t\tif (GetGlobalValue (BuildRef iModIdx 2059)) == 0",
+        "\t\t\tif (GetGlobalValue (BuildRef iModIdx 2059)) == 0 && GameDaysPassed >= (GetGlobalValue (BuildRef iModIdx 2060))",
+        '\t\t\t\tSetGlobalValue "MR_ConvToastNext" (GameDaysPassed + 0.25)',
         '\t\t\t\tMessageExAlt 4.5 "#5|False Light Convergence: Rhythms align (+10%% Crit, +15 AP, +1 LCK)."',
         "\t\t\tendif",
         "\t\tendif",
@@ -490,7 +491,7 @@ def main() -> None:
     mgefs, repus, base_weathers = resolve_fnv_forms()
     dlc_weathers = resolve_dlc_weathers()
 
-    # 1. GLOBs (0x01000801..0x0100080B, dec 2049..2059) -- Tithe ledger & toast guards
+    # 1. GLOBs (0x01000801..0x0100080C, dec 2049..2060) -- Tithe ledger & toast guards
     glob_recs = [
         make_glob(fid(0x01), "MT_Held", 0.0),
         make_glob(fid(0x02), "MT_Earned", 0.0),
@@ -503,6 +504,7 @@ def main() -> None:
         make_glob(fid(0x09), "MT_NotifEarned", 0.0),
         make_glob(fid(0x0A), "MT_NotifSpent", 0.0),
         make_glob(fid(0x0B), "MR_SuppressToast", 0.0),
+        make_glob(fid(0x0C), "MR_ConvToastNext", 0.0),
     ]
 
     # 2. SPELs

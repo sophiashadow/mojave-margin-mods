@@ -1,0 +1,18 @@
+begin Function { int iGen }
+	int iEx
+	ref rReck
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255
+		return
+	endif
+	if (GetGlobalValue (BuildRef iEx 2082)) != 2 || (GetGlobalValue (BuildRef iEx 2083)) != iGen
+		return
+	endif
+	SetGlobalValue "EX_Communion" 0
+	let rReck := BuildRef iEx 2120
+	if Player.IsSpellTargetAlt rReck
+		Player.RemoveSpell rReck
+	endif
+	MessageExAlt 3.5 "#1|The Reckoning passes. The debt in Gilt remains."
+end
