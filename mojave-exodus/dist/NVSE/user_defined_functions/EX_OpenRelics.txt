@@ -17,5 +17,5 @@ begin Function { }
 	let f4 := GetGlobalValue (BuildRef iEx 2066)
 	let f5 := GetGlobalValue (BuildRef iEx 2067)
 
-	MessageBoxExAlt (CompileScript "EX_MenuRelics.txt") "^EXODUS Relics^State: 1=Ready, 0=Spent (recharge at Chapel), -1=Transmuted%rOphite Key (%g) | Broken Halo (%g) | Severed Crown (%g)%rWard-Keeper's Lamp (%g) | Almoner's Purse (%g)|Work Ophite Key|Transmute Ophite Key|Work Broken Halo|Transmute Broken Halo|Work Severed Crown|Transmute Severed Crown|Work Ward-Keeper's Lamp|Transmute Ward-Keeper's Lamp|Work Almoner's Purse|Transmute Almoner's Purse|Back" f1 f2 f3 f4 f5
+	MessageBoxExAlt (CompileScript "EX_PickRelic.txt") "^EXODUS Relics^State: 1=Ready, 0=Spent (recharge at Chapel), -1=Transmuted%rOphite Key (%g)   Broken Halo (%g)   Severed Crown (%g)%rWard-Keeper's Lamp (%g)   Almoner's Purse (%g)|Work Ophite Key|Work Broken Halo|Work Severed Crown|Work Ward-Keeper's Lamp|Work Almoner's Purse|Transmute permanently...|Back" f1 f2 f3 f4 f5
 end

@@ -38,7 +38,7 @@ ARITY = {
     "getdistance": 1, "getinsamecell": 1, "disable": 0, "markfordelete": 0, "moveto": 1, "placeatme": 2, "setpos": 2,
     "getpos": 1, "getangle": 1, "sin": 1, "cos": 1, "getterrainheight": 2, "startcombat": 1, "modav": 2, "getav": 1,
     "getpermav": 1, "getbaseav": 1, "restoreav": 2, "damageav": 2, "equipitem": 3, "geteqobj": 1, "getequipped": 1,
-    "getarmordt": 1, "gethitattacker": 0, "gethitweapon": 0, "getweaponskill": 1, "setnameex": 2, "listgetformindex": 2,
+    "getarmordt": 1, "kill": 1, "gethithealthdamage": 0, "getiscreature": 0, "gethitattacker": 0, "gethitweapon": 0, "getweaponskill": 1, "setnameex": 2, "listgetformindex": 2,
     "listaddform": 2, "getpchasscriptedfasttraveloverride": 0, "getcurrentweather": 0, "getreputation": 2,
 }
 
@@ -311,6 +311,17 @@ class World:
             return self.eq.get(a[0], 0)
         elif cmd == "getarmordt":
             return self.armor_dt.get(a[0], 0.0)
+        elif cmd == "gethithealthdamage":
+            return self.hit_damage
+        elif cmd == "gethitweapon":
+            return getattr(self, "weapon", 0)
+        elif cmd == "getweaponskill":
+            return self.skill
+        elif cmd == "damageav" and name == "MC_OnHit":
+            assert a[0] == "Health" and 0 < a[1] < self.health
+            self.health -= a[1]
+        elif cmd == "kill":
+            raise AssertionError("forced kill in hit callback")
         elif cmd == "gethitattacker":
             return self.attacker
         elif cmd == "listgetformindex":
@@ -324,6 +335,68 @@ def ready_world(**kw) -> World:
     for key, val in kw.items():
         w.globals[key] = float(val)
     return w
+
+
+def test_pending_hit_never_forces_death() -> None:
+    for hp, hit, remaining in ((2, 30, 2), (30, 30, 30), (31, 30, 26.5), (100, 20, 97), (1, 0.8, 1)):
+        w = ready_world()
+        w.self_ref, w.attacker = 123, PLAYER
+        w.refs[123] = Ref(1234)
+        w.weapon, w.skill = 42, 41
+        w.health, w.hit_damage = hp, hit
+        w.run("MC_OnHit")
+        assert math.isclose(w.health, remaining), (hp, hit, w.health)
+
+
+def test_hunt_pays_once_even_for_nonplayer_kills() -> None:
+    for act, road in ((1, 0), (2, 1), (2, 2), (2, 3)):
+        w = ready_world(EX_Act=act, EX_Road=road)
+        w.run("EX_SpawnAdversary", 0)
+        actor = w.adversaries()[0]
+        w.kill(actor, 0)
+        w.kill(actor)
+        assert w.globals["EX_Gnosis"] == 2 and w.globals["EX_ChainsCut"] == 1
+        assert w.globals["EX_ActBossSlain"] == 1
+        w.advance(89)
+        assert not w.refs[actor].disabled
+        w.advance(1)
+        assert w.refs[actor].disabled
+
+
+def test_stale_death_cannot_cancel_new_hunt() -> None:
+    w = ready_world()
+    w.run("EX_SpawnAdversary", 0)
+    actor = w.adversaries()[0]
+    old = actor - 1
+    w.refs[old] = Ref(CATALOGUER)
+    w.kill(old)
+    assert w.globals["EX_AdvActive"] == 1 and w.globals["EX_Gnosis"] == 0
+    assert w.globals["EX_AdvRefID"] == actor & 0xFFFFFF
+
+
+def test_cleanup_rechecks_reference() -> None:
+    for replacement in (None, Ref(CATALOGUER), Ref(0x1234)):
+        w = ready_world()
+        w.run("EX_SpawnAdversary", 0)
+        actor = w.adversaries()[0]
+        w.kill(actor)
+        del w.refs[actor]
+        if replacement:
+            replacement.dead = replacement.base != CATALOGUER
+            w.refs[actor] = replacement
+        w.advance(90)
+        assert not replacement or not replacement.disabled
+
+
+def test_caps_returned_before_tick() -> None:
+    for returned in (0, 30, 100):
+        w = ready_world(MT_Initialized=1, MT_Held=500, MT_DroppedPool=100, MT_DroppedTick=100)
+        w.items[15] = 400 + returned
+        w.run("MTithe_Tick")
+        assert w.globals["MT_DroppedPool"] == 100 - returned
+        w.items[15] = 550
+        w.advance(5)
+        assert w.globals["MT_Earned"] == 50 and w.globals["MT_Spent"] == 0
 
 
 def test_no_ambush_before_level_five() -> None:
@@ -438,6 +511,28 @@ def test_pull_six_stops_gnosis() -> None:
     w.run("EX_SpawnAdversary", 0)
     w.kill(w.adversaries()[0])
     assert w.globals["EX_Gnosis"] == 5
+
+
+def test_relic_menu_routes_and_cancel() -> None:
+    for index, label in enumerate(("Ophite", "Halo", "Crown", "Lamp", "Purse")):
+        key = "EX_Relic" + label
+        item = EX | (2085 + index)
+        w = ready_world()
+        w.items[item] = 1
+        w.run("EX_PickRelic", 5)
+        w.run("EX_TransmuteRelic", 0)
+        assert w.globals[key] == 1 and w.items[item] == 1
+        w.run("EX_PickRelic", index)
+        assert w.globals[key] == 0 and w.items[item] == 1
+        w.run("EX_TransmuteRelic", index + 1)
+        assert w.globals[key] == -1 and w.items[item] == 0
+
+
+def test_sealed_ending_cannot_be_replaced() -> None:
+    w = ready_world(EX_Act=3, EX_Gnosis=9, EX_NamedFreed=3)
+    w.run("EX_MenuChair", 0)
+    w.run("EX_MenuChair", 5)
+    assert w.spells == {EX | 2114} and w.items == {EX | 2147: 1}
 
 
 def test_transmuting_halo_or_crown_turns_back() -> None:

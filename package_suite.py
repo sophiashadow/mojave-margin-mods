@@ -176,7 +176,7 @@ def main() -> None:
                 "Use a separate --output-dir / --version or pass --allow-overwrite explicitly."
             )
 
-    for script in ("tools/lint_nvse.py", "tools/test_suite_integrity.py", "tools/test_combat_balance.py"):
+    for script in ("tools/lint_nvse.py", "tools/test_suite_integrity.py", "tools/test_combat_balance.py", "tools/test_exodus_behavior.py"):
         subprocess.run([sys.executable, str(ROOT / script)], check=True)
     cross_check_suite()
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -109,7 +109,12 @@ def assert_fieldcraft() -> None:
                 assert idx + 2 < len(subs) and subs[idx + 1][0] == b"EFIT" and subs[idx + 2][0] == b"CTDA", (
                     f"Fieldcraft 0x{rfid:08X} Hardcore effect missing trailing CTDA"
                 )
-                func_id = struct.unpack_from("<H", subs[idx + 2][1], 8)[0]
+                amount, area, duration, kind, av = struct.unpack("<IIIIi", subs[idx + 1][1])
+                expected_av = {0x00161F36: 73, 0x00162BCC: 74, 0x00162C8E: 75}
+                assert amount > 0 and (area, duration, kind, av) == (0, 0, 0, expected_av[struct.unpack("<I", v)[0]])
+                condition = subs[idx + 2][1]
+                assert condition[0] == 0 and struct.unpack_from("<f", condition, 4)[0] == 1.0
+                func_id = struct.unpack_from("<H", condition, 8)[0]
                 assert func_id == 0x024A, f"Fieldcraft 0x{rfid:08X} CTDA func=0x{func_id:04X}, expected 0x024A (IsHardcore)"
 
     # Verify Improvised Weapon Repair Kit does not duplicate vanilla Wrench requirement
@@ -161,7 +166,7 @@ def assert_combat() -> None:
     assert "ListGetFormIndex rL1 rA1" in ma_inject
     assert "MC_OnLevelMenuOpen.txt" in gr
     assert "if iSkill == 41 || iSkill == 34" in mc_onhit
-    assert "rTarget.Kill rAttacker" in mc_onhit
+    assert ".kill " not in mc_onhit.lower() and "fCurHP - 1.0" in mc_onhit
     assert "GetQuestRunning VCG01" in ma_init
     assert "MT_EndWind.txt" in maw and "MT_CheckRecovery.txt" in maw and "MT_ClearShock.txt" in maw
     assert "begin Function { int iGen }" in mt_clear
@@ -336,6 +341,14 @@ def assert_exodus() -> None:
     assert "BuildRef iMc 2134" in spawn and "BuildRef iMr 2108" in spawn and 'SetGlobalValue "EX_AdvActive" 1' in spawn
     assert "if MenuMode" in spawn and "Player.GetLevel" in spawn and "GetTerrainHeight" in spawn
     assert "Coroner" in status and "Convergence" in status and "Mask Kills" in status
+
+    # Bars in body text create extra buttons and shift zero-based callback indices.
+    menus = {"OpenLedger": 8, "OpenChapelMenu": 6, "OpenChair": 7, "OpenConducts": 5,
+             "OpenRelics": 7, "PickRelic": 6, "OpenSuiteStatus": 2}
+    for menu, expected in menus.items():
+        script = (udf / f"EX_{menu}.txt").read_text("latin-1")
+        dialog, = [line for line in script.splitlines() if "MessageBoxExAlt" in line]
+        assert dialog.count("|") == expected and " | " not in dialog, menu
 
     # Check EX_OpenSuiteStatus %g count matches argument count
     m = re.search(r'MessageBoxExAlt\s+\(CompileScript\s+"[^"]+"\)\s+"([^"]+)"\s+(.+)$', status, re.MULTILINE)

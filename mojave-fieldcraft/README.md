@@ -30,3 +30,7 @@ Zero-script, pure-binary **Fallout: New Vegas** crafting plugin merging **Fieldc
 
 ## Requirements
 - `FalloutNV.esm` only (no xNVSE required).
+
+### Verification
+
+The suite integrity check validates all 15 recipe IDs and all four consumables. Hardcore effects must have a positive magnitude, the expected needs actor value, instant duration and an IsHardcore comparison to 1. Test Cold Brew in both modes to check thirst and sleep separately. No recipe or effect changes in this pass.

@@ -66,5 +66,5 @@ begin Function { }
 	endif
 
 	let fRads := Player.GetAV RadiationRads
-	MessageBoxExAlt (CompileScript "EX_MenuSuiteStatus.txt") "^Mojave Dossier & Rhythms^Dossier I/II: Robots %g | PA %g | Hum %g | Apex %g | Fauna %g | Ghouls %g%rCoroner (1=On): %g | Convergence (1=On): %g | %g Rads%rTithe: Held %g | Earned %g | Spent %g%rMask Kills: Nyx %g | Eris %g | Lilith %g | Bare %g|Back to Ledger|Close" fRobots fPA fHum fApex fFauna fGhouls fCoroner fConv fRads fHeld fEarned fSpent fNyx fEris fLilith fBare
+	MessageBoxExAlt (CompileScript "EX_MenuSuiteStatus.txt") "^Mojave Dossier & Rhythms^Dossier I/II: Robots %g   PA %g   Hum %g   Apex %g   Fauna %g   Ghouls %g%rCoroner (1=On): %g   Convergence (1=On): %g   %g Rads%rTithe: Held %g   Earned %g   Spent %g%rMask Kills: Nyx %g   Eris %g   Lilith %g   Bare %g|Back to Ledger|Close" fRobots fPA fHum fApex fFauna fGhouls fCoroner fConv fRads fHeld fEarned fSpent fNyx fEris fLilith fBare
 end

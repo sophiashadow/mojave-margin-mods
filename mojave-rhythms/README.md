@@ -20,3 +20,7 @@ Unifies five living-world **FALSE LIGHT** rhythm tracks into a single lightweigh
 
 ## Requirements
 - `FalloutNV.esm`, **xNVSE** (6.2.8+ for `OnSell` / `GetSoldItemInvRef`), **JIP LN NVSE**, **ShowOff xNVSE** (`GetCalculatedItemValue`).
+
+### Pending playtest — cap reconciliation
+
+The five-second check accounts for outgoing transfers before matching returns. Stash 100 caps, retrieve them before the tick, then earn 50. Expect +50 Earned and no Spent change. Outstanding drops can still absorb unrelated income because the ledger sees net cap changes.

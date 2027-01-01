@@ -1,0 +1,9 @@
+begin Function { int iBtn }
+	int iAction
+	if iBtn == 0
+		call (CompileScript "EX_OpenRelics.txt")
+	elseif iBtn >= 1 && iBtn <= 5
+		let iAction := (iBtn * 2) - 1
+		call (CompileScript "EX_MenuRelics.txt") iAction
+	endif
+end

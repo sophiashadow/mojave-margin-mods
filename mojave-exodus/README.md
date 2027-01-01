@@ -18,3 +18,9 @@ Flagship lore and quest expansion for **Fallout: New Vegas** merging **The Unwri
 
 ## Requirements
 - `FalloutNV.esm`, **xNVSE**, **JIP LN NVSE**, **ShowOff xNVSE** (`GetPCHasScriptedFastTravelOverride`).
+
+### Pending playtest — Adversaries and menus
+
+Only the tracked Adversary can settle the hunt, including companion and environmental kills. The 90-second cleanup resolves the dynamic ID again and checks for a dead Adversary. The timer does not survive a reload. Test from a copy of a save with an active hunt.
+
+Ledger, Chapel, Chair, Relics and Dossier text now keeps button separators out of the status lines. Work a relic directly or open **Transmute permanently** and select the item to destroy. Back cancels. A second Chair callback cannot grant another ending.

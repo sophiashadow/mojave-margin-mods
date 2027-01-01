@@ -1738,8 +1738,27 @@ end
 """)
 
     write_script(UDF_DIR / "EX_CleanupActor.txt", """\
-begin Function { ref rActor }
-\tif rActor != 0 && rActor.GetDead
+begin Function { int iDeadID }
+\tint iEx
+\tref rActor
+\tref rBase
+
+\tlet iEx := GetModIndex "MojaveExodus.esp"
+\tif iEx == 255 || iDeadID <= 0
+\t\treturn
+\tendif
+\tlet rActor := BuildRef 255 iDeadID
+\tif (IsFormValid rActor) == 0
+\t\treturn
+\tendif
+\tif (IsReference rActor) == 0
+\t\treturn
+\tendif
+\tlet rBase := rActor.GetBaseObject
+\tif rBase != (BuildRef iEx 2160) && rBase != (BuildRef iEx 2161) && rBase != (BuildRef iEx 2162) && rBase != (BuildRef iEx 2163)
+\t\treturn
+\tendif
+\tif rActor.GetDead
 \t\trActor.Disable
 \t\trActor.MarkForDelete
 \tendif
@@ -1752,6 +1771,7 @@ begin Function { ref rDead, ref rKiller }
 \tint iAct
 \tint iRoad
 \tint iIsBoss
+\tint iDeadID
 \tref rBase
 \tref rAdv1
 \tref rAdv2
@@ -1773,6 +1793,12 @@ begin Function { ref rDead, ref rKiller }
 \tif rDead == 0 || rDead == Player
 \t\treturn
 \tendif
+\tif (IsFormValid rDead) == 0
+\t\treturn
+\tendif
+\tif (IsReference rDead) == 0
+\t\treturn
+\tendif
 \tlet iEx := GetModIndex "MojaveExodus.esp"
 \tif iEx == 255
 \t\treturn
@@ -1785,6 +1811,14 @@ begin Function { ref rDead, ref rKiller }
 \tlet rAdv3 := BuildRef iEx 2162
 \tlet rAdv4 := BuildRef iEx 2163
 \tif rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
+\t\t; Only the current hunt can pay out. Ignore repeated or stale events.
+\t\tlet iDeadID := GetLocalRefIndex rDead
+\t\tif iDeadID <= 0 || (GetGlobalValue (BuildRef iEx 2074)) == 0
+\t\t\treturn
+\t\tendif
+\t\tif (BuildRef 255 iDeadID) != rDead || (GetGlobalValue (BuildRef iEx 2079)) != iDeadID
+\t\t\treturn
+\t\tendif
 \t\tSetGlobalValue "EX_AdvActive" 0
 \t\tSetGlobalValue "EX_AdvRefID" 0
 \t\tif rBase == rAdv2
@@ -1824,7 +1858,7 @@ begin Function { ref rDead, ref rKiller }
 \t\t\t\tMessageExAlt 5.0 "#4|Adversary defeated."
 \t\t\tendif
 \t\tendif
-\t\tCallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 rDead
+\t\tCallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 iDeadID
 \t\treturn
 \tendif
 
@@ -2143,7 +2177,7 @@ begin Function { }
 \tlet fClock := GetGlobalValue (BuildRef iEx 2057)
 \tlet fEdge := GetGlobalValue (BuildRef iEx 2071)
 
-\tMessageBoxExAlt (CompileScript "EX_MenuMain.txt") "^The Poisoner's Ledger^Act %g | Gnosis %g | Untaggable %g%rThe Pull %g/6 | Named %g/3 | Clock %g/8%rGilt %g | Blade Bio %g kills|Relics (Work/Transmute)|Voluntary Conducts|Invoke Burn Oath (<=35%% HP)|Confront Adversary (Outdoors)|Chapel Prepare / Advance Act|Enter/Leave Tolerant Chapel|Mojave Dossier & Rhythms|Close" fAct fGnosis fUntag fPull fNamed fClock fGilt fEdge
+\tMessageBoxExAlt (CompileScript "EX_MenuMain.txt") "^The Poisoner's Ledger^Act %g   Gnosis %g   Untaggable %g%rThe Pull %g/6   Named %g/3   Clock %g/8%rGilt %g   Blade Bio %g kills|Relics (Work/Transmute)|Voluntary Conducts|Invoke Burn Oath (<=35%% HP)|Confront Adversary (Outdoors)|Chapel Prepare / Advance Act|Enter/Leave Tolerant Chapel|Mojave Dossier & Rhythms|Close" fAct fGnosis fUntag fPull fNamed fClock fGilt fEdge
 end
 """)
 
@@ -2216,7 +2250,7 @@ begin Function { }
 \tendif
 
 \tlet fRads := Player.GetAV RadiationRads
-\tMessageBoxExAlt (CompileScript "EX_MenuSuiteStatus.txt") "^Mojave Dossier & Rhythms^Dossier I/II: Robots %g | PA %g | Hum %g | Apex %g | Fauna %g | Ghouls %g%rCoroner (1=On): %g | Convergence (1=On): %g | %g Rads%rTithe: Held %g | Earned %g | Spent %g%rMask Kills: Nyx %g | Eris %g | Lilith %g | Bare %g|Back to Ledger|Close" fRobots fPA fHum fApex fFauna fGhouls fCoroner fConv fRads fHeld fEarned fSpent fNyx fEris fLilith fBare
+\tMessageBoxExAlt (CompileScript "EX_MenuSuiteStatus.txt") "^Mojave Dossier & Rhythms^Dossier I/II: Robots %g   PA %g   Hum %g   Apex %g   Fauna %g   Ghouls %g%rCoroner (1=On): %g   Convergence (1=On): %g   %g Rads%rTithe: Held %g   Earned %g   Spent %g%rMask Kills: Nyx %g   Eris %g   Lilith %g   Bare %g|Back to Ledger|Close" fRobots fPA fHum fApex fFauna fGhouls fCoroner fConv fRads fHeld fEarned fSpent fNyx fEris fLilith fBare
 end
 """)
 
@@ -2300,7 +2334,33 @@ begin Function { }
 \tlet f4 := GetGlobalValue (BuildRef iEx 2066)
 \tlet f5 := GetGlobalValue (BuildRef iEx 2067)
 
-\tMessageBoxExAlt (CompileScript "EX_MenuRelics.txt") "^EXODUS Relics^State: 1=Ready, 0=Spent (recharge at Chapel), -1=Transmuted%rOphite Key (%g) | Broken Halo (%g) | Severed Crown (%g)%rWard-Keeper's Lamp (%g) | Almoner's Purse (%g)|Work Ophite Key|Transmute Ophite Key|Work Broken Halo|Transmute Broken Halo|Work Severed Crown|Transmute Severed Crown|Work Ward-Keeper's Lamp|Transmute Ward-Keeper's Lamp|Work Almoner's Purse|Transmute Almoner's Purse|Back" f1 f2 f3 f4 f5
+\tMessageBoxExAlt (CompileScript "EX_PickRelic.txt") "^EXODUS Relics^State: 1=Ready, 0=Spent (recharge at Chapel), -1=Transmuted%rOphite Key (%g)   Broken Halo (%g)   Severed Crown (%g)%rWard-Keeper's Lamp (%g)   Almoner's Purse (%g)|Work Ophite Key|Work Broken Halo|Work Severed Crown|Work Ward-Keeper's Lamp|Work Almoner's Purse|Transmute permanently...|Back" f1 f2 f3 f4 f5
+end
+""")
+
+    write_script(UDF_DIR / "EX_PickRelic.txt", """\
+begin Function { int iBtn }
+\tint iAction
+\tif iBtn == 6
+\t\tcall (CompileScript "EX_OpenLedger.txt")
+\telseif iBtn == 5
+\t\tMessageBoxExAlt (CompileScript "EX_TransmuteRelic.txt") "^Permanent Transmutation^Destroy one relic for its permanent boon. The Chapel cannot restore it.|Back|Destroy Ophite Key|Destroy Broken Halo|Destroy Severed Crown|Destroy Ward-Keeper's Lamp|Destroy Almoner's Purse"
+\telseif iBtn >= 0 && iBtn < 5
+\t\tlet iAction := iBtn * 2
+\t\tcall (CompileScript "EX_MenuRelics.txt") iAction
+\tendif
+end
+""")
+
+    write_script(UDF_DIR / "EX_TransmuteRelic.txt", """\
+begin Function { int iBtn }
+\tint iAction
+\tif iBtn == 0
+\t\tcall (CompileScript "EX_OpenRelics.txt")
+\telseif iBtn >= 1 && iBtn <= 5
+\t\tlet iAction := (iBtn * 2) - 1
+\t\tcall (CompileScript "EX_MenuRelics.txt") iAction
+\tendif
 end
 """)
 
@@ -2316,8 +2376,7 @@ begin Function { int iBtn }
 \tref rClock
 \tref rNamed
 
-\tif iBtn == 10
-\t\tcall (CompileScript "EX_OpenLedger.txt")
+\tif iBtn < 0 || iBtn > 9
 \t\treturn
 \tendif
 
@@ -2548,7 +2607,7 @@ begin Function { }
 
 \tlet fAct := GetGlobalValue (BuildRef iEx 2050)
 \tlet fSlain := GetGlobalValue (BuildRef iEx 2073)
-\tMessageBoxExAlt (CompileScript "EX_MenuChapel.txt") "^The Tolerant Chapel^Prepare restores spent Relic charges (never Transmuted ones).%rAct: %g | Current Adversary Broken: %g|Prepare (Recharge Relics & Clear Counters)|Act II Road: Chapter House (False Shepherd)|Act II Road: Tithe-Houses (The Ledger)|Act II Road: Measured Gate (Geometry Sentinel)|Advance to Act III: Temperance|Back" fAct fSlain
+\tMessageBoxExAlt (CompileScript "EX_MenuChapel.txt") "^The Tolerant Chapel^Prepare restores spent Relic charges (never Transmuted ones).%rAct: %g   Current Adversary Broken: %g|Prepare (Recharge Relics & Clear Counters)|Act II Road: Chapter House (False Shepherd)|Act II Road: Tithe-Houses (The Ledger)|Act II Road: Measured Gate (Geometry Sentinel)|Advance to Act III: Temperance|Back" fAct fSlain
 end
 """)
 
@@ -2666,7 +2725,7 @@ begin Function { }
 \tlet fNamed := GetGlobalValue (BuildRef iEx 2055)
 \tlet fChains := GetGlobalValue (BuildRef iEx 2058)
 
-\tMessageBoxExAlt (CompileScript "EX_MenuChair.txt") "^The Empty Chair^Act %g | Gnosis %g | Untaggable %g | Pull %g | Named %g | Chains Cut %g%rIn Act III, choose how the Unmaking ends. At Pull 6, only By Decree remains.|The Return (Gnosis>=5, Pull<=1, Named>=1)|The Open Gate (Named>=2, Pull<=3)|A Door They Can't Close (Untaggable>=3)|The Sun Flickers (Chains>=2, Pull<=2)|Ordinary Time (Named>=3 or early quiet exit)|By Decree: Sit in the Chair (Always open)|Step Back" fAct fGnosis fUntag fPull fNamed fChains
+\tMessageBoxExAlt (CompileScript "EX_MenuChair.txt") "^The Empty Chair^Act %g   Gnosis %g   Untaggable %g   Pull %g   Named %g   Chains Cut %g%rIn Act III, choose how the Unmaking ends. At Pull 6, only By Decree remains.|The Return (Gnosis>=5, Pull<=1, Named>=1)|The Open Gate (Named>=2, Pull<=3)|A Door They Can't Close (Untaggable>=3)|The Sun Flickers (Chains>=2, Pull<=2)|Ordinary Time (Named>=3 or early quiet exit)|By Decree: Sit in the Chair (Always open)|Step Back" fAct fGnosis fUntag fPull fNamed fChains
 end
 """)
 
@@ -2697,6 +2756,9 @@ begin Function { int iBtn }
 \tlet fNamed := GetGlobalValue (BuildRef iEx 2055)
 \tlet fChains := GetGlobalValue (BuildRef iEx 2058)
 
+\tif fAct >= 4
+\t\treturn
+\tendif
 \tif fPull >= 6 && iBtn != 5
 \t\tMessageExAlt 5.0 "#2|The Pull has you (6/6): only By Decree remains, unless you still have the Halo or Crown to Transmute."
 \t\treturn

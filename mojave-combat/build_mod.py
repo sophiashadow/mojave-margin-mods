@@ -567,7 +567,10 @@ begin Function { }
 \tfloat fCurHP
 
 \tlet rTarget := GetSelf
-\tif rTarget == 0 || rTarget.GetDead
+\tif rTarget == 0
+\t\treturn
+\tendif
+\tif rTarget.GetDead
 \t\treturn
 \tendif
 \tlet rAttacker := rTarget.GetHitAttacker
@@ -734,11 +737,14 @@ begin Function { }
 \tlet fDelta := fHitDmg * ((fTypeMult * fAmmoMult * (1.0 - fDR)) - 1.0)
 \tif fDelta > 0.10
 \t\tlet fCurHP := rTarget.GetAV Health
-\t\tif fCurHP > fDelta
-\t\t\trTarget.DamageAV Health fDelta
-\t\telse
-\t\t\trTarget.Kill rAttacker
+\t\t; Never force a second death from inside hit processing.
+\t\tif fCurHP <= fHitDmg || fCurHP <= 1.0
+\t\t\treturn
 \t\tendif
+\t\tif fDelta > (fCurHP - 1.0)
+\t\t\tlet fDelta := fCurHP - 1.0
+\t\tendif
+\t\trTarget.DamageAV Health fDelta
 \telseif fDelta < -0.10
 \t\tlet fCurHP := rTarget.GetAV Health
 \t\tif fCurHP > 0.0
@@ -1011,6 +1017,12 @@ begin Function { ref rDead, ref rKiller }
 \t\treturn
 \tendif
 
+\tif (IsFormValid rDead) == 0
+\t\treturn
+\tendif
+\tif (IsReference rDead) == 0
+\t\treturn
+\tendif
 \tlet iModIdx := GetModIndex "MojaveCombat.esp"
 \tif iModIdx == 255
 \t\treturn
