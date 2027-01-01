@@ -17,6 +17,15 @@ begin Function { }
 	if rTarget == 0
 		return
 	endif
+	if (IsFormValid rTarget) == 0
+		return
+	endif
+	if (IsReference rTarget) == 0
+		return
+	endif
+	if rTarget.IsActor == 0
+		return
+	endif
 	let rAttacker := rTarget.GetHitAttacker
 	if rTarget != Player && rAttacker != Player
 		return

@@ -21,6 +21,6 @@ Flagship lore and quest expansion for **Fallout: New Vegas** merging **The Unwri
 
 ### Pending playtest — Adversaries and menus
 
-Only the tracked Adversary can settle the hunt, including companion and environmental kills. The 90-second cleanup resolves the dynamic ID again and checks for a dead Adversary. The timer does not survive a reload. Test from a copy of a save with an active hunt.
+Only the tracked Adversary can settle the hunt, including companion and environmental kills. The 90-second cleanup resolves the dynamic ID again and checks for a dead, non-disabled Adversary. Organic 8/8 Clock and Auditor-Hunter ambush spawns are deferred `0.25s` after `OnDeath`. `EX_OnHit` guards with `IsFormValid`/`IsReference`/`IsActor`. Cloned Adversaries clear template `Respawn`, `Responsibility`, and `Assistance` flags and strip `SNAM`/`SCRI`. The timer does not survive a reload. Test from a copy of a save with an active hunt.
 
 Ledger, Chapel, Chair, Relics and Dossier text now keeps button separators out of the status lines. Work a relic directly or open **Transmute permanently** and select the item to destroy. Back cancels. A second Chair callback cannot grant another ending.

@@ -165,7 +165,7 @@ begin Function { ref rDead, ref rKiller }
 			if MenuMode == 0 && Player.GetLevel >= 5 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 				SetGlobalValue "EX_AdvClock" 0
 				MessageExAlt 5.0 "#2|The Clock strikes eight: an Adversary steps out of the glare!"
-				call (CompileScript "EX_SpawnAdversary.txt") 0
+				CallAfterSeconds 0.25 (CompileScript "EX_SpawnAdversary.txt") 0 0
 			else
 				SetGlobalValue "EX_AdvClock" 8
 			endif
@@ -179,6 +179,6 @@ begin Function { ref rDead, ref rKiller }
 	let rGlob := BuildRef iEx 2070
 	if (GetGlobalValue rGlob) == 1 && MenuMode == 0 && Player.GetLevel >= 5 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 		MessageExAlt 5.0 "#2|The Debt Arrives: A Tithe-House Auditor-Hunter has found you!"
-		call (CompileScript "EX_SpawnAdversary.txt") 1
+		CallAfterSeconds 0.25 (CompileScript "EX_SpawnAdversary.txt") 0 1
 	endif
 end

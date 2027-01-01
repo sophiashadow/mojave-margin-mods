@@ -295,3 +295,20 @@ Use an isolated profile with matching suite files. Keep a pre-fight save untouch
 4. Check the Rhythms transfer example and Fieldcraft mode checks in their READMEs. Compare full-health and injured armor mitigation separately.
 
 The package command now runs the script simulation as well as lint, balance, integrity and cross-checks. Simulation cannot establish native crash resolution. See [hit timing](https://geckwiki.com/index.php/OnHit) and [dialog syntax](https://geckwiki.com/index.php/MessageBoxExAlt).
+
+### Full build & binary audit pass (`fix/inquisitor-audit-build`)
+
+All four ESPs were regenerated from local `FalloutNV.esm` (plus DLC masters for `MojaveRhythms`) with **247/247 FormIDs and EDIDs preserved identically** relative to `main` (`91a1f66`).
+
+Binary and handler fixes applied beyond PR #3 (`93fe32f`):
+- **`TES4` `HEDR`:** `numRecords` now counts non-`TES4` records + `GRUP` headers (matching official masters/xEdit: `21`, `55`, `37`, `168`), and `nextObject` uses 24-bit local FormIDs (`0x00000830`, `0x00000870`, `0x00000850`, `0x00000A00`).
+- **Subrecord order:** Aligned `ALCH`, `AMMO`, `ARMO`, `ACTI`, `CONT`, `MISC`, `WEAP`, `NPC_`, and `CREA` builders with vanilla `FalloutNV.esm` ordering.
+- **`EX_TolerantChapel` `CELL` GRUP hashing:** Fixed interior block/sub-block labels to hash `cell_fid & 0xFFFFFF` (`(4, 0)` for `0x01000900`).
+- **Cloned Adversaries (`0x01000870`–`0x01000873`):** Cleared `ACBS` `Respawn` (`0x0008`), set `AIDT` `Aggression=1`, `Responsibility=0`, `Assistance=0`, and kept `SNAM`/`SCRI` stripped.
+- **Event handlers:** Added `IsFormValid`/`IsReference`/`IsActor` guards on `MC_OnHit.txt` (target and `GetCurrentAmmo` attacker) and `EX_OnHit.txt` (target); added `GetDisabled == 0` in `EX_CleanupActor.txt`; deferred organic 8/8 Clock and Auditor-Hunter ambush spawns in `EX_OnDeath.txt` via `CallAfterSeconds 0.25`.
+
+**Validation note (xEdit):** xEdit (`FNVEdit`) is not installed in this environment. Instead, `tools/test_suite_integrity.py` ran a direct binary/master cross-reference against local `FalloutNV.esm` confirming zero missing FormIDs in ESP subrecords or `BuildRef 0 <dec>` script calls, zero duplicate FormIDs, valid `HEDR` and subrecord bounds, and zero unintended vanilla overrides (only `CELL 0x00103DF9` in `MojaveExodus.esp`).
+
+**Save compatibility:** Zero FormID or EDID changes; existing saves can update in place, though a pre-fight backup save is recommended. Active `CallAfterSeconds` timers (90s corpse cleanup, Reckoning, deferred ambushes) do not survive save/reload.
+
+**Powder Gangers vilification note:** None of the four suite plugins edit `FACT` records, retain `SNAM` factions on cloned Adversaries, or modify faction reputation. In Goodsprings, completing/engaging in the vanilla *Ghost Town Gunfight* fight sets Powder Gangers reputation to Vilified.

@@ -17,6 +17,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from esp_lib import (  # noqa: E402
     FNV_ESM,
+    count_records_and_grups,
     cstr,
     fid,
     index_templates,
@@ -112,9 +113,10 @@ def make_alch(
     subs = [
         (sig, val)
         for sig, val in parse_subs(tmpl_payload)
-        if sig not in (b"EDID", b"FULL", b"EFID", b"EFIT", b"CTDA", b"DATA", b"ENIT")
+        if sig not in (b"EDID", b"OBND", b"FULL", b"EFID", b"EFIT", b"CTDA", b"DATA", b"ENIT")
     ]
-    clean = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))]
+    obnd = [(sig, val) for sig, val in parse_subs(tmpl_payload) if sig == b"OBND"]
+    clean = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full))]
     clean.extend(subs)
     clean.append((b"DATA", struct.pack("<f", weight)))
     clean.append((b"ENIT", struct.pack("<IB3xIfI", value, enit_flags, 0, 0.0, 0)))
@@ -299,10 +301,11 @@ def main() -> None:
         make_grup(b"ALCH", 0, b"".join(alch_recs)),
         make_grup(b"RCPE", 0, b"".join(rcpe_recs)),
     ]
-    num_records = len(alch_recs) + len(rcpe_recs)
+    body = b"".join(top_grups)
+    num_records = count_records_and_grups(body)
 
     tes4_payload = b"".join([
-        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, fid(0x30))),
+        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, fid(0x30) & 0xFFFFFF)),
         sub(b"CNAM", cstr("Lux / Venefica Lux")),
         sub(
             b"SNAM",
@@ -316,8 +319,8 @@ def main() -> None:
     ])
 
     MOD_DIR.mkdir(parents=True, exist_ok=True)
-    OUT_ESP.write_bytes(make_rec(b"TES4", 0, tes4_payload) + b"".join(top_grups))
-    print(f"Wrote {OUT_ESP} ({OUT_ESP.stat().st_size} bytes, {num_records} records)")
+    OUT_ESP.write_bytes(make_rec(b"TES4", 0, tes4_payload) + body)
+    print(f"Wrote {OUT_ESP} ({OUT_ESP.stat().st_size} bytes, {num_records} records/GRUPs)")
 
 
 if __name__ == "__main__":

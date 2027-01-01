@@ -179,19 +179,49 @@ def write_nvse_script(path: pathlib.Path, content: str) -> None:
     path.write_bytes(normalized.encode("latin-1"))
 
 
+def count_records_and_grups(payload: bytes) -> int:
+    """Count all records and GRUP headers in a post-TES4 plugin body (matches HEDR.numRecords)."""
+    total = 0
+
+    def walk(start: int, end: int) -> None:
+        nonlocal total
+        off = start
+        while off + 24 <= end:
+            sig = payload[off : off + 4]
+            sz = struct.unpack_from("<I", payload, off + 4)[0]
+            if sig == b"GRUP":
+                assert off + sz <= end, f"GRUP overflow at {off}"
+                total += 1
+                walk(off + 24, off + sz)
+                off += sz
+                continue
+            assert off + 24 + sz <= end, f"{sig!r} overflow at {off}"
+            total += 1
+            off += 24 + sz
+        assert off == end, f"Trailing {end - off} byte(s) at end of GRUP/body (end={end})"
+
+    walk(0, len(payload))
+    return total
+
+
 def verify_esp(path: pathlib.Path) -> dict[str, int]:
-    """Validate GRUP/record/subrecord bounds and assert zero duplicate non-TES4 FormIDs."""
+    """Validate GRUP/record/subrecord bounds, HEDR fields, and assert zero duplicate non-TES4 FormIDs."""
     buf = path.read_bytes()
     counts: dict[str, int] = {}
     seen_fids: dict[int, str] = {}
+    grup_count = 0
+    max_local_fid = 0
+    hedr_info: tuple[int, int] | None = None
 
     def walk(start: int, end: int) -> None:
+        nonlocal grup_count, max_local_fid, hedr_info
         off = start
         while off + 24 <= end:
             sig = buf[off : off + 4]
             sz = struct.unpack_from("<I", buf, off + 4)[0]
             if sig == b"GRUP":
                 assert off + sz <= end, f"{path.name}: GRUP overflow at {off}"
+                grup_count += 1
                 walk(off + 24, off + sz)
                 off += sz
                 continue
@@ -207,6 +237,8 @@ def verify_esp(path: pathlib.Path) -> dict[str, int]:
                         f"{path.name}: duplicate FormID 0x{rfid:08X} ({seen_fids[rfid]} vs {sig_str})"
                     )
                 seen_fids[rfid] = sig_str
+                if (rfid >> 24) != 0:
+                    max_local_fid = max(max_local_fid, rfid & 0xFFFFFF)
 
             payload = buf[off + 24 : off + 24 + sz]
             if flags & 0x00040000:
@@ -218,6 +250,9 @@ def verify_esp(path: pathlib.Path) -> dict[str, int]:
                 assert soff + 6 + ssz <= len(payload), (
                     f"{path.name}: subrecord {ssig!r} overflow in {sig_str} 0x{rfid:08X}"
                 )
+                if sig == b"TES4" and ssig == b"HEDR" and ssz == 12:
+                    _ver, num_rec, next_obj = struct.unpack_from("<fII", payload, soff + 6)
+                    hedr_info = (num_rec, next_obj)
                 soff += 6 + ssz
             assert soff == len(payload), (
                 f"{path.name}: trailing {len(payload) - soff} subrecord byte(s) in {sig_str} 0x{rfid:08X}"
@@ -226,4 +261,17 @@ def verify_esp(path: pathlib.Path) -> dict[str, int]:
         assert off == end, f"{path.name}: trailing {end - off} byte(s) at end of GRUP/file (end={end})"
 
     walk(0, len(buf))
+    assert hedr_info is not None, f"{path.name}: missing or malformed TES4 HEDR"
+    hedr_num_rec, hedr_next_obj = hedr_info
+    expected_num_rec = len(seen_fids) + grup_count
+    assert hedr_num_rec == expected_num_rec, (
+        f"{path.name}: HEDR.numRecords={hedr_num_rec}, expected {expected_num_rec} "
+        f"({len(seen_fids)} records + {grup_count} GRUPs)"
+    )
+    assert (hedr_next_obj >> 24) == 0, (
+        f"{path.name}: HEDR.nextObject=0x{hedr_next_obj:08X} must be a 24-bit local FormID"
+    )
+    assert hedr_next_obj > max_local_fid, (
+        f"{path.name}: HEDR.nextObject=0x{hedr_next_obj:06X} must exceed max local FormID 0x{max_local_fid:06X}"
+    )
     return counts

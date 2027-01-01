@@ -1,12 +1,12 @@
 # AI Handoff — Mojave Margin Mods
 
-_Last updated: 2026-12-26_
+_Last updated: 2027-01-01_
 
 ## Snapshot
 - **Repo:** `sophiashadow/mojave-margin-mods`
-- **Branch:** `main`
-- **Suite version:** `v3.2.0` published; pre-playtest candidate on `main` (4 merged plugins, 14 systems + *False Light: Convergence* cross-system synergy)
-- **Canonical local clone:** `/home/lux/Development/Mojave-Margin-Mods`
+- **Branch:** `fix/inquisitor-audit-build` (branched from `main` `91a1f66`, incorporates PR #3 `93fe32f` + binary ESP & handler audit pass; awaiting review/playtest)
+- **Suite version:** `v3.2.0` published; pre-playtest candidate (4 merged plugins, 14 systems + *False Light: Convergence* cross-system synergy)
+- **Canonical local clone:** `Mojave-Margin-Mods` (repo root)
 
 ## Included plugins
 1. `MojaveFieldcraft.esp` — pure zero-script crafting ESP (4 `ALCH` incl. Trail Jerky with vanilla `IsHardcore` `0x024A` conditions, 15 `RCPE` incl. Field Antivenom, no-Wrench Improvised Repair Kit, Flamer Fuel)

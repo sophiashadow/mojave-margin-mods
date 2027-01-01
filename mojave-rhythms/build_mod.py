@@ -25,6 +25,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from esp_lib import (  # noqa: E402
     DATA_DIR,
     FNV_ESM,
+    count_records_and_grups,
     cstr,
     fid,
     index_edids,
@@ -609,9 +610,13 @@ def main() -> None:
         ]),
     ]
 
-    num_records = len(glob_recs) + len(spel_recs)
+    body = (
+        make_grup(b"GLOB", 0, b"".join(glob_recs))
+        + make_grup(b"SPEL", 0, b"".join(spel_recs))
+    )
+    num_records = count_records_and_grups(body)
     tes4_payload = b"".join([
-        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, fid(0x50))),
+        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, fid(0x50) & 0xFFFFFF)),
         sub(b"CNAM", cstr("Lux / Venefica Lux")),
         sub(
             b"SNAM",
@@ -627,13 +632,9 @@ def main() -> None:
     ])
 
     MOD_DIR.mkdir(parents=True, exist_ok=True)
-    esp = (
-        make_rec(b"TES4", 0, tes4_payload)
-        + make_grup(b"GLOB", 0, b"".join(glob_recs))
-        + make_grup(b"SPEL", 0, b"".join(spel_recs))
-    )
+    esp = make_rec(b"TES4", 0, tes4_payload) + body
     ESP_PATH.write_bytes(esp)
-    print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {num_records} records)")
+    print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {num_records} records/GRUPs)")
 
     # Clean up obsolete split tick scripts
     for stale in ("MV_Tick.txt", "MC_Tick.txt", "MDos_Tick.txt", "MW_Tick.txt"):

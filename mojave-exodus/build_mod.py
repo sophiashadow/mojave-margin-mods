@@ -39,6 +39,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from esp_lib import (  # noqa: E402
     FNV_ESM,
+    count_records_and_grups,
     cstr,
     fid,
     make_ability,
@@ -259,11 +260,13 @@ def make_flst(form_id: int, edid: str, items: list[int]) -> bytes:
 
 
 def make_tool_alch(tmpl_payload: bytes, form_id: int, edid: str, full: str) -> bytes:
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
     subs = [
-        (s, v) for s, v in parse_subs(tmpl_payload)
-        if s not in (b"EDID", b"FULL", b"EFID", b"EFIT", b"CTDA", b"DATA", b"ENIT", b"SCRI")
+        (s, v) for s, v in parsed
+        if s not in (b"EDID", b"OBND", b"FULL", b"EFID", b"EFIT", b"CTDA", b"DATA", b"ENIT", b"SCRI")
     ]
-    out = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))] + subs + [
+    out = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full))] + subs + [
         (b"DATA", struct.pack("<f", 0.0)),
         (b"ENIT", struct.pack("<IB3xIfI", 0, 0x01, 0, 0.0, 0)),
         (b"EFID", struct.pack("<I", MGEF_RESTORE_HP)),
@@ -281,12 +284,14 @@ def make_misc_relic(
     weight: float,
     modl_override: str | None = None,
 ) -> bytes:
-    drop = {b"EDID", b"FULL", b"DATA", b"SCRI"}
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
+    drop = {b"EDID", b"OBND", b"FULL", b"DATA", b"SCRI"}
     if modl_override is not None:
         drop.add(b"MODL")
         drop.add(b"MODT")
-    subs = [(s, v) for s, v in parse_subs(tmpl_payload) if s not in drop]
-    out = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))]
+    subs = [(s, v) for s, v in parsed if s not in drop]
+    out = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full))]
     if modl_override is not None:
         out.append((b"MODL", cstr(modl_override)))
     out.extend(subs)
@@ -295,16 +300,22 @@ def make_misc_relic(
 
 
 def make_acti(tmpl_payload: bytes, form_id: int, edid: str, full: str, modl: str) -> bytes:
-    subs = [(s, v) for s, v in parse_subs(tmpl_payload) if s not in (b"EDID", b"FULL", b"MODL", b"MODT", b"SNAM", b"VNAM", b"WNAM", b"SCRI")]
-    out = [(b"EDID", cstr(edid)), (b"FULL", cstr(full)), (b"MODL", cstr(modl))] + subs
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
+    subs = [(s, v) for s, v in parsed if s not in (b"EDID", b"OBND", b"FULL", b"MODL", b"MODT", b"SNAM", b"VNAM", b"WNAM", b"SCRI")]
+    out = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full)), (b"MODL", cstr(modl))] + subs
     return make_rec(b"ACTI", form_id, rebuild_subs(out))
 
 
 def make_cont(tmpl_payload: bytes, form_id: int, edid: str, full: str, items: list[tuple[int, int]]) -> bytes:
-    subs = [(s, v) for s, v in parse_subs(tmpl_payload) if s not in (b"EDID", b"FULL", b"CNTO", b"SCRI")]
-    out = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))] + subs
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
+    data_subs = [(s, v) for s, v in parsed if s == b"DATA"]
+    subs = [(s, v) for s, v in parsed if s not in (b"EDID", b"OBND", b"FULL", b"CNTO", b"DATA", b"SCRI")]
+    out = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full))] + subs
     for item_fid, count in items:
         out.append((b"CNTO", struct.pack("<Ii", item_fid, count)))
+    out.extend(data_subs)
     return make_rec(b"CONT", form_id, rebuild_subs(out))
 
 
@@ -319,18 +330,28 @@ def make_note(form_id: int, edid: str, full: str, text: str) -> bytes:
 
 
 def clone_actor(sig: bytes, tmpl_payload: bytes, form_id: int, edid: str, full: str) -> bytes:
-    drop = {b"EDID", b"FULL", b"SCRI", b"SNAM"}
+    drop = {b"EDID", b"OBND", b"FULL", b"SCRI", b"SNAM"}
     if sig == b"NPC_":
         drop.add(b"CNTO")
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
     subs = []
-    for s, v in parse_subs(tmpl_payload):
+    for s, v in parsed:
         if s in drop:
             continue
-        if s == b"AIDT" and len(v) >= 1:
-            # Clamp aggression to 1 (Aggressive) so StartCombat Player focuses cleanly without town riots
-            v = b"\x01" + v[1:]
+        if s == b"ACBS" and len(v) >= 4:
+            # Clear Respawn (0x0008) so defeated Adversaries never respawn from template flags
+            acbs_flags = struct.unpack_from("<I", v, 0)[0] & ~0x0008
+            v = struct.pack("<I", acbs_flags) + v[4:]
+        elif s == b"AIDT" and len(v) >= 15:
+            # Aggression=1 (Aggressive), Responsibility=0 (no crime reporting), Assistance=0 (Helps Nobody)
+            aidt = bytearray(v)
+            aidt[0] = 1
+            aidt[3] = 0
+            aidt[14] = 0
+            v = bytes(aidt)
         subs.append((s, v))
-    out = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))] + subs
+    out = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full))] + subs
     return make_rec(sig, form_id, rebuild_subs(out))
 
 
@@ -368,19 +389,36 @@ def make_armo(
     weight: float = 0.5,
     biped_mask: int | None = None,
 ) -> bytes:
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
+    bmdt = []
+    bnam = []
     subs = []
-    for sig, val in parse_subs(tmpl_payload):
-        if sig in (b"EDID", b"FULL", b"EITM", b"SCRI", b"REPL", b"DATA", b"DNAM"):
+    for sig, val in parsed:
+        if sig in (b"EDID", b"OBND", b"FULL", b"EITM", b"SCRI", b"REPL", b"DATA", b"DNAM"):
             continue
-        if sig == b"BMDT" and biped_mask is not None and len(val) >= 4:
-            val = struct.pack("<I", biped_mask) + val[4:]
+        if sig == b"BMDT":
+            if biped_mask is not None and len(val) >= 4:
+                val = struct.pack("<I", biped_mask) + val[4:]
+            bmdt.append((sig, val))
+            continue
+        if sig == b"BNAM":
+            bnam.append((sig, val))
+            continue
         subs.append((sig, val))
-    subs.insert(0, (b"EDID", cstr(edid)))
-    subs.append((b"FULL", cstr(full)))
-    subs.append((b"EITM", struct.pack("<I", ench_fid)))
-    subs.append((b"DATA", struct.pack("<IIf", value, health, weight)))
-    subs.append((b"DNAM", struct.pack("<Iff", 0, dt, 0.0)))
-    return make_rec(b"ARMO", form_id, rebuild_subs(subs))
+    out = (
+        [(b"EDID", cstr(edid))]
+        + obnd
+        + [(b"FULL", cstr(full)), (b"EITM", struct.pack("<I", ench_fid))]
+        + bmdt
+        + subs
+        + [
+            (b"DATA", struct.pack("<IIf", value, health, weight)),
+            (b"DNAM", struct.pack("<Iff", 0, dt, 0.0)),
+        ]
+        + bnam
+    )
+    return make_rec(b"ARMO", form_id, rebuild_subs(out))
 
 
 def make_weap(
@@ -395,17 +433,18 @@ def make_weap(
     health: int = 180,
     weight: float = 0.8,
 ) -> bytes:
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
     subs = []
-    for sig, val in parse_subs(tmpl_payload):
-        if sig in (b"EDID", b"FULL", b"REPL", b"EITM"):
+    for sig, val in parsed:
+        if sig in (b"EDID", b"OBND", b"FULL", b"REPL", b"EITM"):
             continue
         if sig == b"DATA" and len(val) == 15:
             val = struct.pack("<IIfHB", value, health, weight, damage, 0)
         elif sig == b"CRDT" and len(val) == 16:
             val = struct.pack("<HHfB3xI", crit_dmg, 0, crit_mult, 0, 0)
         subs.append((sig, val))
-    clean = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))]
-    clean.extend([(s, v) for s, v in subs if s not in (b"EDID", b"FULL")])
+    clean = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full))] + subs
     return make_rec(b"WEAP", form_id, rebuild_subs(clean))
 
 
@@ -419,12 +458,14 @@ def make_alch(
     effects: list[tuple[int, int, int]],
     enit_flags: int = 0x01,
 ) -> bytes:
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
     subs = [
         (sig, val)
-        for sig, val in parse_subs(tmpl_payload)
-        if sig not in (b"EDID", b"FULL", b"EFID", b"EFIT", b"CTDA", b"DATA", b"ENIT")
+        for sig, val in parsed
+        if sig not in (b"EDID", b"OBND", b"FULL", b"EFID", b"EFIT", b"CTDA", b"DATA", b"ENIT")
     ]
-    clean = [(b"EDID", cstr(edid)), (b"FULL", cstr(full))]
+    clean = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full))]
     clean.extend(subs)
     clean.append((b"DATA", struct.pack("<f", weight)))
     clean.append((b"ENIT", struct.pack("<IB3xIfI", value, enit_flags, 0, 0.0, 0)))
@@ -907,9 +948,10 @@ def build_esp() -> int:
         make_grup(TMPL_CELL_DOC_MITCHELL, 8, return_anchor_refr)
         + make_grup(TMPL_CELL_DOC_MITCHELL, 9, footlocker_refr),
     )
+    doc_local_fid = TMPL_CELL_DOC_MITCHELL & 0xFFFFFF
     doc_block = make_grup(
-        TMPL_CELL_DOC_MITCHELL % 10, 2,
-        make_grup((TMPL_CELL_DOC_MITCHELL // 10) % 10, 3, doc_cell_rec + doc_children),
+        doc_local_fid % 10, 2,
+        make_grup((doc_local_fid // 10) % 10, 3, doc_cell_rec + doc_children),
     )
 
     # 9b. Brand-new Custom Interior CELL: 0x01000900 EX_TolerantChapel
@@ -960,9 +1002,10 @@ def build_esp() -> int:
         chapel_fid, 6,
         make_grup(chapel_fid, 8, chapel_pers) + make_grup(chapel_fid, 9, b"".join(temp_refrs) + b"".join(chapel_navms)),
     )
+    chapel_local_fid = chapel_fid & 0xFFFFFF
     chapel_block = make_grup(
-        chapel_fid % 10, 2,
-        make_grup((chapel_fid // 10) % 10, 3, chapel_cell_rec + chapel_children),
+        chapel_local_fid % 10, 2,
+        make_grup((chapel_local_fid // 10) % 10, 3, chapel_cell_rec + chapel_children),
     )
 
     cell_top = make_grup(b"CELL", 0, doc_block + chapel_block)
@@ -985,14 +1028,10 @@ def build_esp() -> int:
         cell_top,
     ]
 
-    num_records = (
-        len(glob_recs) + len(ench_recs) + len(spel_recs) + len(acti_recs)
-        + len(armo_recs) + len(cont_recs) + len(misc_recs) + len(alch_recs)
-        + len(weap_recs) + len(flst_recs) + len(note_recs) + len(rcpe_recs)
-        + len(npc_recs) + len(crea_recs) + 2 + 2 + 4 + len(temp_refrs) + len(chapel_navms)
-    )
+    body = b"".join(top_grups)
+    num_records = count_records_and_grups(body)
     tes4_payload = b"".join([
-        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, 0x01000A00)),
+        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, 0x00000A00)),
         sub(b"CNAM", cstr("Lux / Venefica Lux")),
         sub(
             b"SNAM",
@@ -1011,9 +1050,9 @@ def build_esp() -> int:
     SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
     UDF_DIR.mkdir(parents=True, exist_ok=True)
 
-    esp = make_rec(b"TES4", 0, tes4_payload) + b"".join(top_grups)
+    esp = make_rec(b"TES4", 0, tes4_payload) + body
     ESP_PATH.write_bytes(esp)
-    print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {num_records} records, {clone_idx} cloned shack REFRs)")
+    print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {num_records} records/GRUPs, {clone_idx} cloned shack REFRs)")
     return num_records
 
 
@@ -1676,6 +1715,15 @@ begin Function { }
 \tif rTarget == 0
 \t\treturn
 \tendif
+\tif (IsFormValid rTarget) == 0
+\t\treturn
+\tendif
+\tif (IsReference rTarget) == 0
+\t\treturn
+\tendif
+\tif rTarget.IsActor == 0
+\t\treturn
+\tendif
 \tlet rAttacker := rTarget.GetHitAttacker
 \tif rTarget != Player && rAttacker != Player
 \t\treturn
@@ -1758,7 +1806,7 @@ begin Function { int iDeadID }
 \tif rBase != (BuildRef iEx 2160) && rBase != (BuildRef iEx 2161) && rBase != (BuildRef iEx 2162) && rBase != (BuildRef iEx 2163)
 \t\treturn
 \tendif
-\tif rActor.GetDead
+\tif rActor.GetDead && rActor.GetDisabled == 0
 \t\trActor.Disable
 \t\trActor.MarkForDelete
 \tendif
@@ -1933,7 +1981,7 @@ begin Function { ref rDead, ref rKiller }
 \t\t\tif MenuMode == 0 && Player.GetLevel >= 5 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2073)) == 0 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 \t\t\t\tSetGlobalValue "EX_AdvClock" 0
 \t\t\t\tMessageExAlt 5.0 "#2|The Clock strikes eight: an Adversary steps out of the glare!"
-\t\t\t\tcall (CompileScript "EX_SpawnAdversary.txt") 0
+\t\t\t\tCallAfterSeconds 0.25 (CompileScript "EX_SpawnAdversary.txt") 0 0
 \t\t\telse
 \t\t\t\tSetGlobalValue "EX_AdvClock" 8
 \t\t\tendif
@@ -1947,7 +1995,7 @@ begin Function { ref rDead, ref rKiller }
 \tlet rGlob := BuildRef iEx 2070
 \tif (GetGlobalValue rGlob) == 1 && MenuMode == 0 && Player.GetLevel >= 5 && Player.IsInInterior == 0 && (GetGlobalValue (BuildRef iEx 2050)) < 4 && (GetGlobalValue (BuildRef iEx 2074)) == 0
 \t\tMessageExAlt 5.0 "#2|The Debt Arrives: A Tithe-House Auditor-Hunter has found you!"
-\t\tcall (CompileScript "EX_SpawnAdversary.txt") 1
+\t\tCallAfterSeconds 0.25 (CompileScript "EX_SpawnAdversary.txt") 0 1
 \tendif
 end
 """)

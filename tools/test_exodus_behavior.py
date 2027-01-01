@@ -34,19 +34,20 @@ ARITY = {
     "getmodindex": 1, "buildref": 2, "getglobalvalue": 1, "setglobalvalue": 2, "compilescript": 1, "getquestrunning": 1,
     "isspelltargetalt": 1, "addspell": 1, "removespell": 1, "getitemcount": 1, "additem": 3, "removeitem": 3,
     "getlevel": 0, "isininterior": 0, "isincombat": 0, "getdead": 0, "getdisabled": 0, "getself": 0, "getbaseobject": 0,
-    "getparentcell": 0, "getsourcemodindex": 1, "getlocalrefindex": 1, "isformvalid": 1, "isreference": 1,
+    "getparentcell": 0, "getsourcemodindex": 1, "getlocalrefindex": 1, "isformvalid": 1, "isreference": 1, "isactor": 0,
     "getdistance": 1, "getinsamecell": 1, "disable": 0, "markfordelete": 0, "moveto": 1, "placeatme": 2, "setpos": 2,
     "getpos": 1, "getangle": 1, "sin": 1, "cos": 1, "getterrainheight": 2, "startcombat": 1, "modav": 2, "getav": 1,
     "getpermav": 1, "getbaseav": 1, "restoreav": 2, "damageav": 2, "equipitem": 3, "geteqobj": 1, "getequipped": 1,
-    "getarmordt": 1, "kill": 1, "gethithealthdamage": 0, "getiscreature": 0, "gethitattacker": 0, "gethitweapon": 0, "getweaponskill": 1, "setnameex": 2, "listgetformindex": 2,
+    "getarmordt": 1, "kill": 1, "gethithealthdamage": 0, "getiscreature": 0, "gethitattacker": 0, "gethitweapon": 0, "getcurrentammo": 0, "getweaponskill": 1, "setnameex": 2, "listgetformindex": 2,
     "listaddform": 2, "getpchasscriptedfasttraveloverride": 0, "getcurrentweather": 0, "getreputation": 2,
 }
 
 
 class Ref:
-    def __init__(self, base: int, distance: float = 400.0) -> None:
+    def __init__(self, base: int, distance: float = 400.0, is_actor: bool = True) -> None:
         self.base, self.distance = base, distance
         self.dead = self.disabled = False
+        self.is_actor = is_actor
 
 
 class Return(Exception):
@@ -75,6 +76,7 @@ class World:
         self.armor_dt: dict[int, float] = {}
         self.self_ref, self.attacker = PLAYER, 0
         self.moved_to: list[int] = []
+        self.disable_calls: list[int] = []
         self.next_ref = 0xFF000900
 
     # --- world helpers ---
@@ -286,12 +288,19 @@ class World:
         elif cmd == "getlocalrefindex":
             return a[0] & 0xFFFFFF
         elif cmd in ("isformvalid", "isreference"):
-            return int(a[0] in self.refs)
+            return int(a[0] == PLAYER or a[0] in self.refs)
+        elif cmd == "isactor":
+            return 1 if obj == PLAYER else int(ref.is_actor if ref else False)
+        elif cmd == "getcurrentammo":
+            if obj != PLAYER and ref and not ref.is_actor:
+                raise AssertionError("GetCurrentAmmo called on non-actor attacker")
+            return 0
         elif cmd == "getdistance":
             return ref.distance
         elif cmd == "getinsamecell":
             return int(ref.distance < 1000)
         elif cmd == "disable":
+            self.disable_calls.append(obj)
             ref.disabled = True
         elif cmd == "moveto" and obj == PLAYER:
             self.moved_to.append(a[0])
@@ -410,6 +419,8 @@ def test_no_ambush_before_level_five() -> None:
     w.globals["EX_HunterPending"] = 0.0
     w.level = 5
     w.kill_npcs(1)
+    assert not w.adversaries(), "ambush should be deferred off OnDeath"
+    w.advance(0.25)
     assert [w.refs[i].base for i in w.adversaries()] == [CATALOGUER] and w.globals["EX_AdvClock"] == 0
 
 
@@ -652,10 +663,44 @@ def test_gilt_calls_auditor_and_auditor_clears_gilt() -> None:
         w.use(VIAL)
     assert w.globals["EX_HunterPending"] == 1
     w.kill_npcs(1)
+    w.advance(0.25)
     auditor = w.adversaries()
     assert [w.refs[i].base for i in auditor] == [AUDITOR]
     w.kill(auditor[0])
     assert w.globals["EX_Gilt"] == 0 and w.globals["EX_HunterPending"] == 0
+
+
+def test_onhit_ignores_non_actors() -> None:
+    w = ready_world(EX_Conduct=1)
+    w.self_ref, w.attacker = 0x555, PLAYER
+    w.refs[0x555] = Ref(0x1234, is_actor=False)
+    w.weapon, w.skill, w.hit_damage, w.health = 42, 41, 25.0, 100.0
+    w.run("MC_OnHit")
+    w.run("EX_OnHit")
+    assert w.health == 100.0 and w.globals["EX_Conduct"] == 1
+    # Non-actor attacker (e.g., mine/trap) hitting an actor must skip GetCurrentAmmo
+    w.self_ref, w.attacker = 0x556, 0x555
+    w.refs[0x556] = Ref(0x1235, is_actor=True)
+    w.run("MC_OnHit")
+
+
+def test_cleanup_is_idempotent() -> None:
+    w = ready_world()
+    w.run("EX_SpawnAdversary", 0)
+    actor = w.adversaries()[0]
+    w.kill(actor)
+    w.run("EX_CleanupActor", actor & 0xFFFFFF)
+    w.run("EX_CleanupActor", actor & 0xFFFFFF)
+    assert w.disable_calls == [actor]
+
+
+def test_deferred_ambush_spawn_single() -> None:
+    w = ready_world()
+    w.kill_npcs(8)
+    assert not w.adversaries() and w.globals["EX_AdvClock"] == 0
+    w.kill_npcs(1)
+    w.advance(0.25)
+    assert len(w.adversaries()) == 1
 
 
 def test_convergence_message_cooldown() -> None:

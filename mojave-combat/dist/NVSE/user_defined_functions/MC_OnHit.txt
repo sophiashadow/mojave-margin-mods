@@ -25,6 +25,15 @@ begin Function { }
 	if rTarget == 0
 		return
 	endif
+	if (IsFormValid rTarget) == 0
+		return
+	endif
+	if (IsReference rTarget) == 0
+		return
+	endif
+	if rTarget.IsActor == 0
+		return
+	endif
 	if rTarget.GetDead
 		return
 	endif
@@ -112,7 +121,12 @@ begin Function { }
 	if iSkill == 41 || iSkill == 34
 		let iMc := GetModIndex "MojaveCombat.esp"
 		if iMc != 255
-			let rAmmo := rAttacker.GetCurrentAmmo
+			let rAmmo := 0
+			if (IsFormValid rAttacker) && (IsReference rAttacker)
+				if rAttacker.IsActor
+					let rAmmo := rAttacker.GetCurrentAmmo
+				endif
+			endif
 			if rAmmo
 				if rAmmo == (BuildRef iMc 2096)
 					; 5.56mm Margin Cold-Load (AMEF: -5 DT, x0.85 CND)

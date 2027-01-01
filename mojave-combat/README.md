@@ -24,4 +24,4 @@ Unified event-driven **Fallout: New Vegas** combat overhaul merging five systems
 
 ### Pending playtest — lethal hits
 
-MC_OnHit skips extra damage when the incoming hit already covers remaining health. Otherwise the bonus leaves at least 1 HP before the original hit resolves. The engine handles the killing blow. Both sides use the same rule. The negative adjustment still uses RestoreAV, so test mitigation at full health separately. MD_OnDeath validates the victim before reading equipment or granting ammo.
+MC_OnHit skips extra damage when the incoming hit already covers remaining health. Otherwise the bonus leaves at least 1 HP before the original hit resolves. The engine handles the killing blow. Both sides use the same rule. Both `MC_OnHit` and `MD_OnDeath` validate target/victim references, and `MC_OnHit` requires `IsActor` on targets and before calling `GetCurrentAmmo`. The negative adjustment still uses RestoreAV, so test mitigation at full health separately.

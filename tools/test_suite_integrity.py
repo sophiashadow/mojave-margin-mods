@@ -167,6 +167,7 @@ def assert_combat() -> None:
     assert "MC_OnLevelMenuOpen.txt" in gr
     assert "if iSkill == 41 || iSkill == 34" in mc_onhit
     assert ".kill " not in mc_onhit.lower() and "fCurHP - 1.0" in mc_onhit
+    assert "rTarget.IsActor == 0" in mc_onhit and "rAttacker.IsActor" in mc_onhit
     assert "GetQuestRunning VCG01" in ma_init
     assert "MT_EndWind.txt" in maw and "MT_CheckRecovery.txt" in maw and "MT_ClearShock.txt" in maw
     assert "begin Function { int iGen }" in mt_clear
@@ -337,6 +338,10 @@ def assert_exodus() -> None:
     assert "iIsBoss" in on_death and "Debt Paid" in on_death and "BuildRef iEx 2074" in on_death
     assert "MenuMode == 0" in on_death and "GetGlobalValue (BuildRef iEx 2050)) < 4" in on_death
     assert "EX_CleanupActor.txt" in on_death and "rHead" not in on_death
+    assert 'CallAfterSeconds 0.25 (CompileScript "EX_SpawnAdversary.txt") 0 0' in on_death
+    assert 'CallAfterSeconds 0.25 (CompileScript "EX_SpawnAdversary.txt") 0 1' in on_death
+    assert "rActor.GetDisabled == 0" in (udf / "EX_CleanupActor.txt").read_text("latin-1")
+    assert "rTarget.IsActor == 0" in on_hit
     assert on_death.index("rBase == rAdv1") < on_death.index("if rKiller != Player"), "Adversary block must precede rKiller != Player"
     assert "BuildRef iMc 2134" in spawn and "BuildRef iMr 2108" in spawn and 'SetGlobalValue "EX_AdvActive" 1' in spawn
     assert "if MenuMode" in spawn and "Player.GetLevel" in spawn and "GetTerrainHeight" in spawn
@@ -402,10 +407,149 @@ def assert_no_orphaned_alch_ctda() -> None:
                     )
 
 
+def assert_binary_schema_and_actors() -> None:
+    """Validate HEDR, canonical subrecord ordering, CELL block hashes, and Adversary ACBS/AIDT."""
+    esp_paths = [
+        ROOT / "mojave-fieldcraft/dist/MojaveFieldcraft.esp",
+        ROOT / "mojave-combat/dist/MojaveCombat.esp",
+        ROOT / "mojave-rhythms/dist/MojaveRhythms.esp",
+        ROOT / "mojave-exodus/dist/MojaveExodus.esp",
+    ]
+    for esp_path in esp_paths:
+        # Enforces exact HEDR.numRecords == records + GRUPs and 24-bit HEDR.nextObject
+        esp_lib.verify_esp(esp_path)
+        recs = read_esp_records(esp_path)
+        for rfid, (sig, subs) in recs.items():
+            sigs = [s for s, _ in subs]
+            if sig in {"ALCH", "AMMO", "ARMO", "ACTI", "CONT", "MISC", "WEAP", "NPC_", "CREA"}:
+                assert sigs[0] == b"EDID", f"{esp_path.name} {sig} 0x{rfid:08X}: EDID must be first"
+                if b"OBND" in sigs:
+                    assert sigs[1] == b"OBND", f"{esp_path.name} {sig} 0x{rfid:08X}: OBND must follow EDID"
+                    if b"FULL" in sigs:
+                        assert sigs[2] == b"FULL", f"{esp_path.name} {sig} 0x{rfid:08X}: FULL must follow OBND"
+            if sig == "ARMO":
+                assert sigs.index(b"FULL") < sigs.index(b"BMDT")
+                assert sigs.index(b"EITM") < sigs.index(b"BMDT")
+                assert sigs.index(b"DATA") < sigs.index(b"DNAM")
+                if b"BNAM" in sigs:
+                    assert sigs[-1] == b"BNAM", f"{esp_path.name} ARMO 0x{rfid:08X}: BNAM must be last"
+            if sig == "CONT" and b"CNTO" in sigs:
+                last_cnto = len(sigs) - 1 - sigs[::-1].index(b"CNTO")
+                assert last_cnto < sigs.index(b"DATA"), f"{esp_path.name} CONT 0x{rfid:08X}: CNTO must precede DATA"
+            if sig == "AMMO":
+                assert sigs.index(b"DAT2") < sigs.index(b"ONAM")
+                if b"RCIL" in sigs:
+                    assert sigs.index(b"ONAM") < sigs.index(b"RCIL")
+
+    # Verify interior CELL block/sub-block hashing matches (local_fid % 10, (local_fid // 10) % 10)
+    ex_path = ROOT / "mojave-exodus/dist/MojaveExodus.esp"
+    ex_buf = ex_path.read_bytes()
+    cell_locations: dict[int, tuple[int, int]] = {}
+
+    def walk_cells(start: int, end: int, blk: int = -1, sblk: int = -1) -> None:
+        off = start
+        while off + 24 <= end:
+            sig = ex_buf[off : off + 4]
+            sz = struct.unpack_from("<I", ex_buf, off + 4)[0]
+            if sig == b"GRUP":
+                gtype = struct.unpack_from("<I", ex_buf, off + 12)[0]
+                lbl = struct.unpack_from("<I", ex_buf, off + 8)[0]
+                if gtype == 0 and ex_buf[off + 8 : off + 12] != b"CELL":
+                    off += sz
+                    continue
+                walk_cells(off + 24, off + sz, lbl if gtype == 2 else blk, lbl if gtype == 3 else sblk)
+                off += sz
+                continue
+            if sig == b"CELL":
+                rfid = struct.unpack_from("<I", ex_buf, off + 12)[0]
+                cell_locations[rfid] = (blk, sblk)
+            off += 24 + sz
+
+    walk_cells(0, len(ex_buf))
+    for cfid in (0x00103DF9, 0x01000900):
+        local = cfid & 0xFFFFFF
+        expected = (local % 10, (local // 10) % 10)
+        assert cell_locations.get(cfid) == expected, (
+            f"MojaveExodus.esp CELL 0x{cfid:08X} in block/subblock {cell_locations.get(cfid)}, expected {expected}"
+        )
+
+    # Verify cloned Adversaries have Respawn cleared, neutral AI crime/assist flags, and no SNAM/SCRI
+    ex_recs = read_esp_records(ex_path)
+    for adv_fid in (0x01000870, 0x01000871, 0x01000872, 0x01000873):
+        sig, subs = ex_recs[adv_fid]
+        sub_sigs = {s for s, _ in subs}
+        assert b"SNAM" not in sub_sigs, f"{sig} 0x{adv_fid:08X} leaked SNAM faction"
+        assert b"SCRI" not in sub_sigs, f"{sig} 0x{adv_fid:08X} leaked SCRI script"
+        acbs = next(v for s, v in subs if s == b"ACBS")
+        acbs_flags = struct.unpack_from("<I", acbs, 0)[0]
+        assert (acbs_flags & 0x0008) == 0, f"{sig} 0x{adv_fid:08X} must not have Respawn flag set"
+        aidt = next(v for s, v in subs if s == b"AIDT")
+        assert aidt[0] == 1 and aidt[3] == 0 and aidt[14] == 0, (
+            f"{sig} 0x{adv_fid:08X} unexpected AIDT bytes: aggr={aidt[0]} resp={aidt[3]} assist={aidt[14]}"
+        )
+
+
+def assert_local_master_refs() -> None:
+    """When FalloutNV.esm is present locally, verify all vanilla refs and zero unintended overrides."""
+    if not esp_lib.FNV_ESM.is_file():
+        return
+    buf = esp_lib.FNV_ESM.read_bytes()
+    fnv_fids: set[int] = set()
+
+    def index_fids(start: int, end: int) -> None:
+        off = start
+        while off + 24 <= end:
+            sig = buf[off : off + 4]
+            sz = struct.unpack_from("<I", buf, off + 4)[0]
+            if sig == b"GRUP":
+                index_fids(off + 24, off + sz)
+                off += sz
+                continue
+            if sig != b"TES4":
+                fnv_fids.add(struct.unpack_from("<I", buf, off + 12)[0])
+            off += 24 + sz
+
+    index_fids(0, len(buf))
+    single_fids = {b"NAME", b"EITM", b"EFID", b"RCIL", b"RCOD", b"TPLT", b"SCRI", b"RNAM", b"CNAM", b"VTCK", b"ZNAM", b"INAM", b"PKID", b"REPL"}
+    for mod_dir, esp_name, allowed_overrides in (
+        ("mojave-fieldcraft", "MojaveFieldcraft.esp", set()),
+        ("mojave-combat", "MojaveCombat.esp", set()),
+        ("mojave-rhythms", "MojaveRhythms.esp", set()),
+        ("mojave-exodus", "MojaveExodus.esp", {0x00103DF9}),
+    ):
+        recs = read_esp_records(ROOT / mod_dir / "dist" / esp_name)
+        overrides = {rfid for rfid in recs if (rfid >> 24) == 0}
+        assert overrides == allowed_overrides, (
+            f"{esp_name}: unexpected vanilla overrides {[hex(x) for x in sorted(overrides ^ allowed_overrides)]}"
+        )
+        for rfid, (sig, subs) in recs.items():
+            for s, v in subs:
+                targets: list[int] = []
+                if s in single_fids and len(v) == 4:
+                    targets.append(struct.unpack("<I", v)[0])
+                elif s == b"CNTO" and len(v) >= 4:
+                    targets.append(struct.unpack("<I", v[:4])[0])
+                elif s == b"LNAM" and sig != "CELL" and len(v) == 4:
+                    targets.append(struct.unpack("<I", v)[0])
+                elif s == b"DATA" and sig == "RCPE" and len(v) == 16:
+                    targets.extend(struct.unpack("<II", v[8:16]))
+                for tf in targets:
+                    if tf != 0 and (tf >> 24) == 0:
+                        assert tf in fnv_fids, f"{esp_name} {sig} 0x{rfid:08X} {s.decode()} -> missing 0x{tf:08X}"
+
+    for txt_path in sorted(ROOT.glob("mojave-*/dist/NVSE/**/*.txt")):
+        text = txt_path.read_bytes().decode("latin-1")
+        for m in re.finditer(r"BuildRef\s+0\s+(\d+)", text):
+            tf = int(m.group(1))
+            assert tf in fnv_fids, f"{txt_path.name}: BuildRef 0 {tf} (0x{tf:08X}) missing from FalloutNV.esm"
+
+
 def main() -> None:
     assert_scripts_global()
     assert_rcpe_skills()
     assert_no_orphaned_alch_ctda()
+    assert_binary_schema_and_actors()
+    assert_local_master_refs()
     assert_fieldcraft()
     assert_combat()
     assert_rhythms()

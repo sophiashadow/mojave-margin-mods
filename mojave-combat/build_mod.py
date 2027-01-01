@@ -25,6 +25,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from esp_lib import (  # noqa: E402
     FNV_ESM,
+    count_records_and_grups,
     cstr,
     fid,
     index_templates,
@@ -174,8 +175,15 @@ def make_ammo(
     onam: str,
     amef_fids: list[int] | None = None,
 ) -> bytes:
-    subs = [(s, v) for s, v in parse_subs(tmpl_payload) if s not in (b"EDID", b"FULL", b"ONAM", b"SCRI", b"RCIL")]
-    out = [(b"EDID", cstr(edid)), (b"FULL", cstr(full)), (b"ONAM", cstr(onam))] + subs
+    parsed = parse_subs(tmpl_payload)
+    obnd = [(s, v) for s, v in parsed if s == b"OBND"]
+    data_subs = [(s, v) for s, v in parsed if s in (b"DATA", b"DAT2")]
+    subs = [
+        (s, v)
+        for s, v in parsed
+        if s not in (b"EDID", b"OBND", b"FULL", b"ONAM", b"SCRI", b"DATA", b"DAT2", b"RCIL")
+    ]
+    out = [(b"EDID", cstr(edid))] + obnd + [(b"FULL", cstr(full))] + subs + data_subs + [(b"ONAM", cstr(onam))]
     if amef_fids:
         for amef in amef_fids:
             out.append((b"RCIL", struct.pack("<I", amef)))
@@ -410,9 +418,16 @@ def build_esp() -> int:
                   [(TMPL_44, 15), (MISC_TIN_CAN, 1)], [(f_44, 15)]),
     ]
 
-    num_records = len(glob_recs) + len(spel_recs) + len(perk_recs) + len(ammo_recs) + len(rcpe_recs)
+    body = (
+        make_grup(b"GLOB", 0, b"".join(glob_recs))
+        + make_grup(b"SPEL", 0, b"".join(spel_recs))
+        + make_grup(b"PERK", 0, b"".join(perk_recs))
+        + make_grup(b"AMMO", 0, b"".join(ammo_recs))
+        + make_grup(b"RCPE", 0, b"".join(rcpe_recs))
+    )
+    num_records = count_records_and_grups(body)
     tes4_payload = b"".join([
-        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, fid(0x70))),
+        sub(b"HEDR", struct.pack("<fII", 1.34, num_records, fid(0x70) & 0xFFFFFF)),
         sub(b"CNAM", cstr("Lux / Venefica Lux")),
         sub(
             b"SNAM",
@@ -426,16 +441,9 @@ def build_esp() -> int:
     ])
 
     MOD_DIR.mkdir(parents=True, exist_ok=True)
-    esp = (
-        make_rec(b"TES4", 0, tes4_payload)
-        + make_grup(b"GLOB", 0, b"".join(glob_recs))
-        + make_grup(b"SPEL", 0, b"".join(spel_recs))
-        + make_grup(b"PERK", 0, b"".join(perk_recs))
-        + make_grup(b"AMMO", 0, b"".join(ammo_recs))
-        + make_grup(b"RCPE", 0, b"".join(rcpe_recs))
-    )
+    esp = make_rec(b"TES4", 0, tes4_payload) + body
     ESP_PATH.write_bytes(esp)
-    print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {num_records} records)")
+    print(f"Wrote {ESP_PATH} ({len(esp)} bytes, {num_records} records/GRUPs)")
     return num_records
 
 
@@ -570,6 +578,15 @@ begin Function { }
 \tif rTarget == 0
 \t\treturn
 \tendif
+\tif (IsFormValid rTarget) == 0
+\t\treturn
+\tendif
+\tif (IsReference rTarget) == 0
+\t\treturn
+\tendif
+\tif rTarget.IsActor == 0
+\t\treturn
+\tendif
 \tif rTarget.GetDead
 \t\treturn
 \tendif
@@ -657,7 +674,12 @@ begin Function { }
 \tif iSkill == 41 || iSkill == 34
 \t\tlet iMc := GetModIndex "MojaveCombat.esp"
 \t\tif iMc != 255
-\t\t\tlet rAmmo := rAttacker.GetCurrentAmmo
+\t\t\tlet rAmmo := 0
+\t\t\tif (IsFormValid rAttacker) && (IsReference rAttacker)
+\t\t\t\tif rAttacker.IsActor
+\t\t\t\t\tlet rAmmo := rAttacker.GetCurrentAmmo
+\t\t\t\tendif
+\t\t\tendif
 \t\t\tif rAmmo
 \t\t\t\tif rAmmo == (BuildRef iMc 2096)
 \t\t\t\t\t; 5.56mm Margin Cold-Load (AMEF: -5 DT, x0.85 CND)

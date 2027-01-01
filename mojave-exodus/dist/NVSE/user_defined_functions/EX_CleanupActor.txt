@@ -18,7 +18,7 @@ begin Function { int iDeadID }
 	if rBase != (BuildRef iEx 2160) && rBase != (BuildRef iEx 2161) && rBase != (BuildRef iEx 2162) && rBase != (BuildRef iEx 2163)
 		return
 	endif
-	if rActor.GetDead
+	if rActor.GetDead && rActor.GetDisabled == 0
 		rActor.Disable
 		rActor.MarkForDelete
 	endif
