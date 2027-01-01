@@ -1,0 +1,11 @@
+begin Function { int iBtn }
+	int iAction
+	if iBtn == 6
+		call (CompileScript "EX_OpenLedger.txt")
+	elseif iBtn == 5
+		MessageBoxExAlt (CompileScript "EX_TransmuteRelic.txt") "^Permanent Transmutation^Destroy one relic for its permanent boon. The Chapel cannot restore it.|Back|Destroy Ophite Key|Destroy Broken Halo|Destroy Severed Crown|Destroy Ward-Keeper's Lamp|Destroy Almoner's Purse"
+	elseif iBtn >= 0 && iBtn < 5
+		let iAction := iBtn * 2
+		call (CompileScript "EX_MenuRelics.txt") iAction
+	endif
+end

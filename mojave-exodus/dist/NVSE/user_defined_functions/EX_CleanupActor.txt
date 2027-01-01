@@ -1,5 +1,24 @@
-begin Function { ref rActor }
-	if rActor != 0 && rActor.GetDead
+begin Function { int iDeadID }
+	int iEx
+	ref rActor
+	ref rBase
+
+	let iEx := GetModIndex "MojaveExodus.esp"
+	if iEx == 255 || iDeadID <= 0
+		return
+	endif
+	let rActor := BuildRef 255 iDeadID
+	if (IsFormValid rActor) == 0
+		return
+	endif
+	if (IsReference rActor) == 0
+		return
+	endif
+	let rBase := rActor.GetBaseObject
+	if rBase != (BuildRef iEx 2160) && rBase != (BuildRef iEx 2161) && rBase != (BuildRef iEx 2162) && rBase != (BuildRef iEx 2163)
+		return
+	endif
+	if rActor.GetDead
 		rActor.Disable
 		rActor.MarkForDelete
 	endif

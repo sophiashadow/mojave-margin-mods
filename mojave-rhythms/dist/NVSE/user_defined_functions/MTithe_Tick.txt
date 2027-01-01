@@ -112,7 +112,8 @@ begin Function { }
 		let fDropPool := GetGlobalValue rDropPool
 		let fDropTick := GetGlobalValue rDropTick
 
-		let fExpected := fHeld + fBarterNet
+		; Remove known transfers before matching pickups, including same-tick returns.
+		let fExpected := fHeld + fBarterNet - fDropTick
 		let fDelta := fCaps - fExpected
 		SetGlobalValue "MT_BarterNet" 0
 		SetGlobalValue "MT_DroppedTick" 0
@@ -132,7 +133,7 @@ begin Function { }
 				SetGlobalValue "MT_Earned" fEarned
 			endif
 		elseif fDelta < -0.5
-			let fSpendDelta := (-fDelta) - fDropTick
+			let fSpendDelta := -fDelta
 			if fSpendDelta > 0.5
 				; Merchant-cap shortfall or barter rounding gap: deduct from MT_Earned rather than inflating MT_Spent
 				if fBarterNet > 0 && fSpendDelta <= fBarterNet

@@ -15,5 +15,5 @@ begin Function { }
 
 	let fAct := GetGlobalValue (BuildRef iEx 2050)
 	let fSlain := GetGlobalValue (BuildRef iEx 2073)
-	MessageBoxExAlt (CompileScript "EX_MenuChapel.txt") "^The Tolerant Chapel^Prepare restores spent Relic charges (never Transmuted ones).%rAct: %g | Current Adversary Broken: %g|Prepare (Recharge Relics & Clear Counters)|Act II Road: Chapter House (False Shepherd)|Act II Road: Tithe-Houses (The Ledger)|Act II Road: Measured Gate (Geometry Sentinel)|Advance to Act III: Temperance|Back" fAct fSlain
+	MessageBoxExAlt (CompileScript "EX_MenuChapel.txt") "^The Tolerant Chapel^Prepare restores spent Relic charges (never Transmuted ones).%rAct: %g   Current Adversary Broken: %g|Prepare (Recharge Relics & Clear Counters)|Act II Road: Chapter House (False Shepherd)|Act II Road: Tithe-Houses (The Ledger)|Act II Road: Measured Gate (Geometry Sentinel)|Advance to Act III: Temperance|Back" fAct fSlain
 end

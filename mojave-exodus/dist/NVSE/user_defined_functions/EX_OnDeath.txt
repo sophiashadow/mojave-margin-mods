@@ -3,6 +3,7 @@ begin Function { ref rDead, ref rKiller }
 	int iAct
 	int iRoad
 	int iIsBoss
+	int iDeadID
 	ref rBase
 	ref rAdv1
 	ref rAdv2
@@ -24,6 +25,12 @@ begin Function { ref rDead, ref rKiller }
 	if rDead == 0 || rDead == Player
 		return
 	endif
+	if (IsFormValid rDead) == 0
+		return
+	endif
+	if (IsReference rDead) == 0
+		return
+	endif
 	let iEx := GetModIndex "MojaveExodus.esp"
 	if iEx == 255
 		return
@@ -36,6 +43,14 @@ begin Function { ref rDead, ref rKiller }
 	let rAdv3 := BuildRef iEx 2162
 	let rAdv4 := BuildRef iEx 2163
 	if rBase == rAdv1 || rBase == rAdv2 || rBase == rAdv3 || rBase == rAdv4
+		; Only the current hunt can pay out. Ignore repeated or stale events.
+		let iDeadID := GetLocalRefIndex rDead
+		if iDeadID <= 0 || (GetGlobalValue (BuildRef iEx 2074)) == 0
+			return
+		endif
+		if (BuildRef 255 iDeadID) != rDead || (GetGlobalValue (BuildRef iEx 2079)) != iDeadID
+			return
+		endif
 		SetGlobalValue "EX_AdvActive" 0
 		SetGlobalValue "EX_AdvRefID" 0
 		if rBase == rAdv2
@@ -75,7 +90,7 @@ begin Function { ref rDead, ref rKiller }
 				MessageExAlt 5.0 "#4|Adversary defeated."
 			endif
 		endif
-		CallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 rDead
+		CallAfterSeconds 90 (CompileScript "EX_CleanupActor.txt") 0 iDeadID
 		return
 	endif
 

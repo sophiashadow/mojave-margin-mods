@@ -16,6 +16,12 @@ begin Function { ref rDead, ref rKiller }
 		return
 	endif
 
+	if (IsFormValid rDead) == 0
+		return
+	endif
+	if (IsReference rDead) == 0
+		return
+	endif
 	let iModIdx := GetModIndex "MojaveCombat.esp"
 	if iModIdx == 255
 		return

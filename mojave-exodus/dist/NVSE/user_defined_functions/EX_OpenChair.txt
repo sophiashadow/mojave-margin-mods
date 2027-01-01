@@ -23,5 +23,5 @@ begin Function { }
 	let fNamed := GetGlobalValue (BuildRef iEx 2055)
 	let fChains := GetGlobalValue (BuildRef iEx 2058)
 
-	MessageBoxExAlt (CompileScript "EX_MenuChair.txt") "^The Empty Chair^Act %g | Gnosis %g | Untaggable %g | Pull %g | Named %g | Chains Cut %g%rIn Act III, choose how the Unmaking ends. At Pull 6, only By Decree remains.|The Return (Gnosis>=5, Pull<=1, Named>=1)|The Open Gate (Named>=2, Pull<=3)|A Door They Can't Close (Untaggable>=3)|The Sun Flickers (Chains>=2, Pull<=2)|Ordinary Time (Named>=3 or early quiet exit)|By Decree: Sit in the Chair (Always open)|Step Back" fAct fGnosis fUntag fPull fNamed fChains
+	MessageBoxExAlt (CompileScript "EX_MenuChair.txt") "^The Empty Chair^Act %g   Gnosis %g   Untaggable %g   Pull %g   Named %g   Chains Cut %g%rIn Act III, choose how the Unmaking ends. At Pull 6, only By Decree remains.|The Return (Gnosis>=5, Pull<=1, Named>=1)|The Open Gate (Named>=2, Pull<=3)|A Door They Can't Close (Untaggable>=3)|The Sun Flickers (Chains>=2, Pull<=2)|Ordinary Time (Named>=3 or early quiet exit)|By Decree: Sit in the Chair (Always open)|Step Back" fAct fGnosis fUntag fPull fNamed fChains
 end

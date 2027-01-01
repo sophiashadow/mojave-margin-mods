@@ -284,3 +284,14 @@ Use a separate MO2 profile and a new save. Console commands are for testing only
 
 Also watch for: leveling up during a Reckoning (perk requirements should read your real attributes and the crash should
 come back afterwards), and outrunning a debt Auditor (it should come again on a later outdoor kill).
+
+## Killing-blow regression pass (unreleased)
+
+Use an isolated profile with matching suite files. Keep a pre-fight save untouched. Restart the game between comparisons. Never remove an ESP from a live save for this test.
+
+1. Compare the same Cataloguer fight before and after the script changes. Try a low-health target with one high-damage shot, then a companion finish. Record weapon, VATS, kill camera, active plugins and whether the reward appeared. A native crash log is needed for attribution.
+2. Verify one chain, one boss flag and +2 Gnosis below Pull 6. Check loot immediately. Wait 90 seconds, then repeat with a cell change and a separate save/reload trial. Expect no duplicate reward. Timers can be lost on reload.
+3. Check Ledger button order, reversible relic use, canceling permanent transmutation, Chapel advancement and a single Chair ending. Use disposable saves for irreversible choices.
+4. Check the Rhythms transfer example and Fieldcraft mode checks in their READMEs. Compare full-health and injured armor mitigation separately.
+
+The package command now runs the script simulation as well as lint, balance, integrity and cross-checks. Simulation cannot establish native crash resolution. See [hit timing](https://geckwiki.com/index.php/OnHit) and [dialog syntax](https://geckwiki.com/index.php/MessageBoxExAlt).

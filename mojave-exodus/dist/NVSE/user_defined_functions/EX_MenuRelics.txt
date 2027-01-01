@@ -9,8 +9,7 @@ begin Function { int iBtn }
 	ref rClock
 	ref rNamed
 
-	if iBtn == 10
-		call (CompileScript "EX_OpenLedger.txt")
+	if iBtn < 0 || iBtn > 9
 		return
 	endif
 

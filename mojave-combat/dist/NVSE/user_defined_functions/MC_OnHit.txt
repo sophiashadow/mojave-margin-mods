@@ -22,7 +22,10 @@ begin Function { }
 	float fCurHP
 
 	let rTarget := GetSelf
-	if rTarget == 0 || rTarget.GetDead
+	if rTarget == 0
+		return
+	endif
+	if rTarget.GetDead
 		return
 	endif
 	let rAttacker := rTarget.GetHitAttacker
@@ -189,11 +192,14 @@ begin Function { }
 	let fDelta := fHitDmg * ((fTypeMult * fAmmoMult * (1.0 - fDR)) - 1.0)
 	if fDelta > 0.10
 		let fCurHP := rTarget.GetAV Health
-		if fCurHP > fDelta
-			rTarget.DamageAV Health fDelta
-		else
-			rTarget.Kill rAttacker
+		; Never force a second death from inside hit processing.
+		if fCurHP <= fHitDmg || fCurHP <= 1.0
+			return
 		endif
+		if fDelta > (fCurHP - 1.0)
+			let fDelta := fCurHP - 1.0
+		endif
+		rTarget.DamageAV Health fDelta
 	elseif fDelta < -0.10
 		let fCurHP := rTarget.GetAV Health
 		if fCurHP > 0.0
